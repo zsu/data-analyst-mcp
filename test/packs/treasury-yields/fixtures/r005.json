@@ -1,0 +1,3204 @@
+{
+  "schema_version": 1,
+  "pipeline": "dfu-rates-publisher",
+  "complete": true,
+  "source": {
+    "type": "s3",
+    "bucket": "daily-interest-rates-intake-prod",
+    "prefix": "interest-rates",
+    "years": [
+      "2024",
+      "2025",
+      "2026"
+    ]
+  },
+  "effective_date": "2026-12-01",
+  "published_at": "2026-12-01T20:46:43.083Z",
+  "manifest_path": "/api/rates/manifest.json",
+  "artifacts": [
+    {
+      "path": "/api/rates/all-current.json",
+      "content_type": "application/json",
+      "sha256": "8a87d535448e64e6db17282799610130cb3519e31bbdd46fa98ef5d3bf5f506a",
+      "bytes": 10248,
+      "source_keys": []
+    },
+    {
+      "path": "/api/rates/current.json",
+      "content_type": "application/json",
+      "sha256": "31168771b72b4561cd8772f9c15b3c75dcbcf1f83c4ce00895a3289580d84a51",
+      "bytes": 2516,
+      "source_keys": []
+    },
+    {
+      "path": "/api/rates/daily_treasury_bill_rates/current.json",
+      "content_type": "application/json",
+      "sha256": "fbf8bb2e8778aac04e28df45258520b6639fd3989298a727d4ad96b1567e18c0",
+      "bytes": 1183,
+      "source_keys": []
+    },
+    {
+      "path": "/api/rates/daily_treasury_long_term_rate/current.json",
+      "content_type": "application/json",
+      "sha256": "aa699a501ef6e5ad4172143d04a0db84e73b635c9b1c4648289da83ceba831d1",
+      "bytes": 735,
+      "source_keys": []
+    },
+    {
+      "path": "/api/rates/daily_treasury_real_long_term/current.json",
+      "content_type": "application/json",
+      "sha256": "06be3e3819d61a5cbb3273c558c798235927a748c8f15fff3fa8c630850fc67c",
+      "bytes": 734,
+      "source_keys": []
+    },
+    {
+      "path": "/api/rates/daily_treasury_real_yield_curve/current.json",
+      "content_type": "application/json",
+      "sha256": "60876d759e3fc6607f3807454ce8d3c6af67e001cf965164ba547c86924c6c27",
+      "bytes": 804,
+      "source_keys": []
+    },
+    {
+      "path": "/api/rates/daily_treasury_yield_curve/current.json",
+      "content_type": "application/json",
+      "sha256": "742921e8bbabceca87d5a5c0f3c65158318c508bb4172f619750f88d2e38859d",
+      "bytes": 958,
+      "source_keys": []
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/bill-rates/csv/current-month.csv",
+      "content_type": "text/csv",
+      "sha256": "dca9416649b4df623140acfd7eff1c372d42ecdee775404d701a85454f75b20c",
+      "bytes": 457,
+      "source_keys": [
+        "interest-rates/current-month/bill-rates/csv/current-month.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/bill-rates/view-xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "3741749556e73d58de528582d446b96606bd2397c8951ccc370447f61f6af67e",
+      "bytes": 4545,
+      "source_keys": [
+        "interest-rates/current-month/bill-rates/view-xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/bill-rates/xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "7000395b5479db74f659a3da1476f817fdd8d70ab1e0ee84bced6d6ed5a7890a",
+      "bytes": 4531,
+      "source_keys": [
+        "interest-rates/current-month/bill-rates/xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/long-term-rates/csv/current-month.csv",
+      "content_type": "text/csv",
+      "sha256": "a6f0c99ebe01978e130e9e956405af8e2d481adafd5fdcf43aac93e137a6344f",
+      "bytes": 71,
+      "source_keys": [
+        "interest-rates/current-month/long-term-rates/csv/current-month.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/long-term-rates/view-xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "b4b039c3ed20f09269a15f091ed1082a47e3626bb70e98005f6266f2668226a7",
+      "bytes": 3161,
+      "source_keys": [
+        "interest-rates/current-month/long-term-rates/view-xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/long-term-rates/xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "7c2976ce78b71589bcd4b901fafb6a85b3b4f60d3cd93f69050beab70e15d704",
+      "bytes": 3147,
+      "source_keys": [
+        "interest-rates/current-month/long-term-rates/xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/par-real-yield-curve/csv/current-month.csv",
+      "content_type": "text/csv",
+      "sha256": "c05fae46f7c2457da3b2f4e0a5623ed324b0a57753bfe97b5c3b49ab71084aae",
+      "bytes": 78,
+      "source_keys": [
+        "interest-rates/current-month/par-real-yield-curve/csv/current-month.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/par-real-yield-curve/view-xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "dcc7b88253ba26b9569ff65da0f1a1b7583afbff46d296021ced8211ca63e1a3",
+      "bytes": 1804,
+      "source_keys": [
+        "interest-rates/current-month/par-real-yield-curve/view-xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/par-real-yield-curve/xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "9175c56848a5cdef042e1e163c8bdb19c9378a2ed5347626d61a2012c6d1203e",
+      "bytes": 1790,
+      "source_keys": [
+        "interest-rates/current-month/par-real-yield-curve/xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/csv/current-month.csv",
+      "content_type": "text/csv",
+      "sha256": "ebf700ad7ed707e147490cf9932372df87b0ab0e5921a560b584e27c944dcb06",
+      "bytes": 191,
+      "source_keys": [
+        "interest-rates/current-month/par-yield-curve/csv/current-month.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/view-xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "19ea2f444f74ac66d9476d45eeb74214e0df5adb822bda09e017a6d46ed4ab31",
+      "bytes": 2231,
+      "source_keys": [
+        "interest-rates/current-month/par-yield-curve/view-xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "070051cdd50957b6149908fc36b66b8796c68c7a218721d1e70b6946fb3fc319",
+      "bytes": 2217,
+      "source_keys": [
+        "interest-rates/current-month/par-yield-curve/xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/real-long-term-rates/csv/current-month.csv",
+      "content_type": "text/csv",
+      "sha256": "8ebff41da6e9f29404f04bb1f4e22e0b19d4edd11151fcfc826477edde7ce5b1",
+      "bytes": 48,
+      "source_keys": [
+        "interest-rates/current-month/real-long-term-rates/csv/current-month.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/real-long-term-rates/view-xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "150d572a3c4a73b1fb14c6710f071fffdafc289b7ffc7a3c34301a859fb14fee",
+      "bytes": 1086,
+      "source_keys": [
+        "interest-rates/current-month/real-long-term-rates/view-xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/current-month/real-long-term-rates/xml/current-month.xml",
+      "content_type": "application/xml",
+      "sha256": "c118ccaf338351acfcad093a0e3df9a8b5b5229a75d89b4ca12a9e20f286cfcd",
+      "bytes": 1054,
+      "source_keys": [
+        "interest-rates/current-month/real-long-term-rates/xml/current-month.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.csv",
+      "content_type": "text/csv",
+      "sha256": "3bd36c7a72320396474183cfa2ec32cab77591e9e2c0f2df6982c2744e1712bb",
+      "bytes": 88185,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.csv"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2002-2009",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "02bf151447be1e024660885a1ad5e4ec1e480ff1cdcbaa1fd1e152177901ff5a",
+      "bytes": 4601687,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2002-2009",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "6864f9c98fa85285678eccc950f64041df6574b60c001a4075f9cd7e36fb18df",
+      "bytes": 298966,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2002-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "12ccb34ebad1c292627b73a2d6735e525de5b956f6edada49eb72598cca28fd3",
+      "bytes": 14608931,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2002-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.csv",
+      "content_type": "text/csv",
+      "sha256": "47e51e0d82fe2c992c7732eb417a84b9f947bc2a69223d5a217adf9842abe8b5",
+      "bytes": 127889,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.csv"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2010-2019",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "d90bd53121f314b1c0ab4c068990d203f64c38816170dc0c51f7908b979bd586",
+      "bytes": 6703807,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2010-2019",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "89d35892b7c834a06067b05f2e9d0b4799da8cbae987c82e9f6b595183fe86aa",
+      "bytes": 64798,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2020-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "cb779040ef8860b0e4faa6a032f29469091b8fd96d90e6d0dea850e2770c37a6",
+      "bytes": 3304084,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2020-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2024.csv",
+      "content_type": "text/csv",
+      "sha256": "47cc8985d9474bbdaea37266ac5658f6b1b276d3310c54c7efd70358e80bc37b",
+      "bytes": 18074,
+      "source_keys": [
+        "interest-rates/csv/bill_rates-2024.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "85ef31d4b9add2fcef128188b9309dd7603c4b06cb058ac32905916e7c237502",
+      "bytes": 770654,
+      "source_keys": [
+        "interest-rates/xml/bill-rates/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2025.csv",
+      "content_type": "text/csv",
+      "sha256": "aa024dfde7700a971b287d7cc8284fd8c34f4dd6c66cb009cf39f501be33b562",
+      "bytes": 20297,
+      "source_keys": [
+        "interest-rates/csv/bill_rates-2025.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "0be6f2b3eb1f13e873a7cf26f26b6cf13709e8e45431dc875d66cbb3e474021e",
+      "bytes": 909930,
+      "source_keys": [
+        "interest-rates/xml/bill-rates/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2026.csv",
+      "content_type": "text/csv",
+      "sha256": "b5a2a94629b4ba14cacd9fb51d9778aac5b39e5842dfbc3c8b0589b0d9622a73",
+      "bytes": 18925,
+      "source_keys": [
+        "interest-rates/csv/bill_rates-2026.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "5d72da0385ae6af246c9cc0e8d72bda74cee869103ff2c71bd32950b820dbf2f",
+      "bytes": 888711,
+      "source_keys": [
+        "interest-rates/xml/bill-rates/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "7743250c5b5a536ce2e0f566c2f13727c2d8658ccefeea6caa2ae2d7377a767f",
+      "bytes": 8040328,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2002-2009",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "e0ee02e606922084a515de7e61209be001e443bc6e094536817aa87b63d45c48",
+      "bytes": 25473264,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2002-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "846e4c2ee9888b224320616f67e323f4ddd9cd6ab0aa8e2e994d82a7bffb97a8",
+      "bytes": 11884525,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-render-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2010-2019",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "50f6c4880335c1c9a5a43e79e95c4d63d3a096426ec9a11c65c7f855b49a7262",
+      "bytes": 5548513,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/bill-rates-render-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "bill_rates",
+        "title": "Daily Treasury Bill Rates",
+        "period": "2020-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "b28cffa92b318bb0c74e1618d627265fa09e4bb8562046f580cc1e987bc1ab67",
+      "bytes": 1453885,
+      "source_keys": [
+        "interest-rates/xmlview/bill-rates/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "7b845174524fab7b642461ae8e07ed139552ec008154b8005e6a3c1fc42d1a9f",
+      "bytes": 1683036,
+      "source_keys": [
+        "interest-rates/xmlview/bill-rates/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "f95f84ce25b5d54a54d285dbb1838a62c59eecf3d09adb47bd0bd6e7eb5df27a",
+      "bytes": 888725,
+      "source_keys": [
+        "interest-rates/xmlview/bill-rates/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/index.html",
+      "content_type": "text/html",
+      "sha256": "ba19754f6bacdcb79908c6c1a0a8d6a32ee090305bb14e2a8f42f334418b7bd9",
+      "bytes": 61447,
+      "source_keys": []
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.csv",
+      "content_type": "text/csv",
+      "sha256": "9663cedc4384b2eda8988d4b8176d8b458bc337b62ac771eade8f60918be43ca",
+      "bytes": 58813,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.csv"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2000-2009",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "17e2ec0dcf839fa64f1947c5a30c06123e6c248319d54f5856c51f57f4485337",
+      "bytes": 6181794,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2000-2009",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "9737bd6ed459ba4157fba65c371a4c4c74924c56cc5307a3e6d0296f0f765a14",
+      "bytes": 135167,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2000-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "b602707e5d5975dcf8b65f9309ba112b7df63d6f0c837e3bf88de127904f8a74",
+      "bytes": 14855989,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2000-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.csv",
+      "content_type": "text/csv",
+      "sha256": "6662d141a2a36795407818566a665005b1a54e44ec0aeddab688944de185f51d",
+      "bytes": 52068,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.csv"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2010-2019",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "8b04f497cb5c7f2b5f73ec6035c4a0c9bfab558c0a083da2185f374b0691bdb3",
+      "bytes": 6196211,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2010-2019",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "4d81d84f5392fef9b7090ad840f08a77cadcc6a6f07a8c5b60b5ab73496f14dd",
+      "bytes": 20878,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2020-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "82e13fde494fe6d8b9c11a1bc4e45e880a13475cbf5dc892c3d12775390fe0a6",
+      "bytes": 2478628,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2020-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2024.csv",
+      "content_type": "text/csv",
+      "sha256": "35606943932cdd254c4449d2afd938df99f314d2adc158134ca2417936debe17",
+      "bytes": 5300,
+      "source_keys": [
+        "interest-rates/csv/long_term_rates-2024.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "08d1d040709b4d1fc4640baee8b815c6f843a6e16b7c8ba50cb8fbaf2b01c0e1",
+      "bytes": 620495,
+      "source_keys": [
+        "interest-rates/xml/long-term-rates/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2025.csv",
+      "content_type": "text/csv",
+      "sha256": "1d0a3cb0bd3064678a25054f739927c5ffa6b3aa853117ee40354308a12679a9",
+      "bytes": 5279,
+      "source_keys": [
+        "interest-rates/csv/long_term_rates-2025.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "ac0289c4203f79ae3665b7f4e99f0e99b4703fbfa540403e69367e051c4f5020",
+      "bytes": 618688,
+      "source_keys": [
+        "interest-rates/xml/long-term-rates/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2026.csv",
+      "content_type": "text/csv",
+      "sha256": "d0415313beee5582c0352eb6a2ba43fbda4b92c750215766f77b20ec4a55c652",
+      "bytes": 4859,
+      "source_keys": [
+        "interest-rates/csv/long_term_rates-2026.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "86e7769542d28182a3565c94b52d556a6690003040a477ecde7578ba8e85b14f",
+      "bytes": 569033,
+      "source_keys": [
+        "interest-rates/xml/long-term-rates/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "bccc10412e4431d4cd0ecf247ee092466c716d9d17ffe77fde31679ff9f94094",
+      "bytes": 9897888,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2000-2009",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "349c907a9465fea00093aa0a27c945bc3a891f908a4db1a6d95b1332fa5f9f7c",
+      "bytes": 23775886,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2000-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "2597de0d41a03cbe648bc7dc54dcecfc7af25616fa0516a7c9c1931081fab254",
+      "bytes": 9912305,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2010-2019",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "7a5393c2f9de389fc5954b5992625df66be3ba5e85406a14b72bf2b15f8e6a36",
+      "bytes": 3965795,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "long_term_rates",
+        "title": "Daily Treasury Long-Term Rates",
+        "period": "2020-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "c2f371ff5c3895ac9587096ec586a760b8fad9438ed243c3436db650d7b9112b",
+      "bytes": 994726,
+      "source_keys": [
+        "interest-rates/xmlview/long-term-rates/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "b4c62e3124aa269eeed0dc6ab19f1d69f1ba8df4736ba358e9e8b8de37aab477",
+      "bytes": 991422,
+      "source_keys": [
+        "interest-rates/xmlview/long-term-rates/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "ddfa3ea60a569f4247c30ad4a5e8abc8905e4341416c7ee9beda85f52732a761",
+      "bytes": 569047,
+      "source_keys": [
+        "interest-rates/xmlview/long-term-rates/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.csv",
+      "content_type": "text/csv",
+      "sha256": "8d8af78bcd2989a3949dc7beb5509bc990f3358247f826ac9eb1cf352b0593c1",
+      "bytes": 52105,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.csv"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2003-2009",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "9e012b9fb517dc0e2c8f34d2c8cbc8fef60ed9d7d5decec3138f72ec70bfaf79",
+      "bytes": 1811711,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2003-2009",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "68def62bf3c32a32e874ca33d6ffa60bc29c6a5a52c7cf8595e102f0d2cd6e0e",
+      "bytes": 183085,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2003-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "c2e61168c4047d00cc08f3ffa864195d72d69f5ec6a531bd1f4f97b853ad8fe5",
+      "bytes": 5532730,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2003-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.csv",
+      "content_type": "text/csv",
+      "sha256": "be24c7e1edc5d7c9ded8f0a9bba59b146c13f89f9d484bb044d1eebe2daf1e21",
+      "bytes": 91007,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.csv"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2010-2019",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "79c8925ac48bfc09e4cae44e54ad49c282c6aef6ecd71466205d6c9bf12c7571",
+      "bytes": 2750464,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2010-2019",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "ed5adee626d63a6c9bafa3d565b7fb772489e3158f3be2a1c11e80cae050d43d",
+      "bytes": 38281,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2020-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "969cc592b9707e4cabd545dfe4175d28436970a1c8ab4738c82a6a398a21d0c6",
+      "bytes": 971199,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2020-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2024.csv",
+      "content_type": "text/csv",
+      "sha256": "d3ff00a9287ebf68fdc80e72fb2d1895a73c84b3ff2a6ca8c6d64648cb470f16",
+      "bytes": 9042,
+      "source_keys": [
+        "interest-rates/csv/par_real_yield_curve-2024.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "06afdb927757977f6bd27fb4782e0095e54b4ebb1b2ffb2688c54663b240d706",
+      "bytes": 166440,
+      "source_keys": [
+        "interest-rates/xml/par-real-yield-curve/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2025.csv",
+      "content_type": "text/csv",
+      "sha256": "d3d3131c41e1f93f4661d227ce7079049d51888b395aaff863b6ad8e08838b64",
+      "bytes": 9006,
+      "source_keys": [
+        "interest-rates/csv/par_real_yield_curve-2025.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "01304173a52438a601594005bd2eedec01887491bb82d59b1e870b81e67aeddc",
+      "bytes": 226335,
+      "source_keys": [
+        "interest-rates/xml/par-real-yield-curve/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2026.csv",
+      "content_type": "text/csv",
+      "sha256": "668e5410b385705db5c8037bb74c10ec73f66287cdd61659675624959e4c1abf",
+      "bytes": 8286,
+      "source_keys": [
+        "interest-rates/csv/par_real_yield_curve-2026.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "0c2f3c949fd278918eacc5725c169ded2102c3c0bfe739d45f0ea0ec1fde44ff",
+      "bytes": 252814,
+      "source_keys": [
+        "interest-rates/xml/par-real-yield-curve/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "0794fdb7956a357bc20e4c3b50bb6337aecc17654705f422c0b6a9864b15bc72",
+      "bytes": 2644782,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2003-2009",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "5f155b3175112b72783cd82885512bdf56ea8f2722225acb7b6ebdd7bcd11f41",
+      "bytes": 8284672,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2003-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "7c35fca97d75c105ba60a7ddfcad7b8eb7bd1f5de36d5b9e6314c5edcf3a9f9b",
+      "bytes": 4133474,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2010-2019",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "8a7dbf0cdbf114fae83bd760193d73cbe85f86e924264885ed0771b929ea8473",
+      "bytes": 1506518,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_real_yield_curve",
+        "title": "Daily Treasury Par Real Yield Curve Rates",
+        "period": "2020-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "d584c7cf56b1d357d63eb9e9c5588fed067ed983b81fc2f7da1d5d3b31d76fb9",
+      "bytes": 289667,
+      "source_keys": [
+        "interest-rates/xmlview/par-real-yield-curve/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "583fa5cd8ffaa323d89b85a787bfd192ff315d084b8542a642352b691a77b64a",
+      "bytes": 357965,
+      "source_keys": [
+        "interest-rates/xmlview/par-real-yield-curve/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "03ee9aa9e62b4e1453cdc49007c6f4ab1d5ab8ece89e97432bebcca0a89f9358",
+      "bytes": 252828,
+      "source_keys": [
+        "interest-rates/xmlview/par-real-yield-curve/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.csv",
+      "content_type": "text/csv",
+      "sha256": "9037e6d480dceebee55246b45640ad0b206451e85b16c5d1ea80360531810a57",
+      "bytes": 140923,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.csv"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "1990-1999",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.xml",
+      "content_type": "application/xml",
+      "sha256": "464fc1bb22c836b0e1814172fef38d00f2323db7a817f34041316cb2fcf8970c",
+      "bytes": 3280868,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "1990-1999",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "004461bcf87ec7b34daf035f05fc191d7cf2cd84986533df3e39d5dcdb0d62a4",
+      "bytes": 556629,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "1990-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "343f114bfc051424d9b4d0445e006a48a032b1f050d904cacedb7838eb7f13d2",
+      "bytes": 11489218,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "1990-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.csv",
+      "content_type": "text/csv",
+      "sha256": "260156356f50bcc8d48a307c962520cd413605937b4cc5e19f83f7b165733424",
+      "bytes": 151282,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.csv"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2000-2009",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "54a06f4e2acc3d1644eea1babc0be46a34ecce9327560ee61b36e1eb08955bf2",
+      "bytes": 3387223,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2000-2009",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.csv",
+      "content_type": "text/csv",
+      "sha256": "a9278f347b48b819d68f91961e3e1a18431514ae3763ef888cc9f1bdb064b254",
+      "bytes": 160256,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.csv"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2010-2019",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "b7e96f8cf3181b0759c6d81510d3b1680c96d412f18e494b6908c24978fdf8ca",
+      "bytes": 3476506,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2010-2019",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "25877e5541442e8c8c642a3cf9709d8c20eb2c1603556e3ebd84545f1f0acfe2",
+      "bytes": 72257,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2020-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "568e174db82b31e905a8f9b67f8ee1a904e192c130e4daf17350b8b628eb95f7",
+      "bytes": 1345587,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2020-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2024.csv",
+      "content_type": "text/csv",
+      "sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+      "bytes": 19098,
+      "source_keys": [
+        "interest-rates/csv/par_yield_curve-2024.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "f83cea1dd355da1d341bb8d939479e4e3cfe7720b043b4b8d2e80b230819dc3a",
+      "bytes": 284423,
+      "source_keys": [
+        "interest-rates/xml/par-yield-curve/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2025.csv",
+      "content_type": "text/csv",
+      "sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+      "bytes": 20155,
+      "source_keys": [
+        "interest-rates/csv/par_yield_curve-2025.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "cc5379ee3ddf6f0abc6af82804a67a1d0a85f9b9b5c2fcc9d6755615c2e56972",
+      "bytes": 345104,
+      "source_keys": [
+        "interest-rates/xml/par-yield-curve/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.csv",
+      "content_type": "text/csv",
+      "sha256": "0adfeebf6eda05852afc567b1b82486ca06110443dd4363dce7afbca3c27cd2e",
+      "bytes": 18659,
+      "source_keys": [
+        "interest-rates/csv/par_yield_curve-2026.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "69d392739e24ce78d43bdb1bf6d94802b065b878c162722b9090ab6748a5d3f9",
+      "bytes": 354473,
+      "source_keys": [
+        "interest-rates/xml/par-yield-curve/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-1999.xml",
+      "content_type": "application/xml",
+      "sha256": "963d89ffba9ba3a8589e21e9ffeb16e45859b84000ebe7683d6fabce0220a006",
+      "bytes": 5568142,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-1999.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "1990-1999",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "eb372c800ae947e13aebe4c16c1ff363710e2beec99e4cebd499e1e3d008a16f",
+      "bytes": 19785861,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "1990-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2000-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "5cf24486d030a1689bd8043d4724736d545f3f4ba95fa6fa8ee911c5bf9073ce",
+      "bytes": 5803631,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2000-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2000-2009",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "cace756c8c40091dcb7c6150b57f02d77c0742c48c4bbb1fdda85114cf9d219d",
+      "bytes": 6001627,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2010-2019",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "a9500e79129c23ee48807a122eaf74247b9c405ee2b714670fd89387c6c81549",
+      "bytes": 2412614,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "par_yield_curve",
+        "title": "Daily Treasury Par Yield Curve CMT Rates",
+        "period": "2020-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "10adfd690b870e913fe626da76ba8f1beb256c9750afadd4e091397b9fc6402d",
+      "bytes": 551649,
+      "source_keys": [
+        "interest-rates/xmlview/par-yield-curve/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "f2f77575004e8fbac525df98dca1ab566ba4bd1b8b4c530a18303083aee5f5ca",
+      "bytes": 634237,
+      "source_keys": [
+        "interest-rates/xmlview/par-yield-curve/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "6b7d3c4f76b3ad50d6acd8adcbe5438cd842df43b08e8b31b4968650403e050d",
+      "bytes": 354487,
+      "source_keys": [
+        "interest-rates/xmlview/par-yield-curve/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.csv",
+      "content_type": "text/csv",
+      "sha256": "325a36935250129ffcfb2073ead73ac887e7cbb71bff444930fd494371b595dd",
+      "bytes": 39808,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.csv"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2000-2009",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "d285537df8f7ac652b34b0ff982a14891222e26764920ef3b133f2ed3dd5d2a0",
+      "bytes": 1967530,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2000-2009",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "c5ac19e1e0d5dc123047d3270a12072e2c076adb22cea327864d9378b14e97aa",
+      "bytes": 96032,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2000-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "bcb87b3e6e48bbc2d51ca62382835161480da0d82144a9d4a7d759a7d2a6beae",
+      "bytes": 4723357,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2000-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.csv",
+      "content_type": "text/csv",
+      "sha256": "00c677b875f229e9174046c74cfb99d0d0e889cb7650d320393aaeac378979b9",
+      "bytes": 39870,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.csv"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2010-2019",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "15f572606acebcb3f539aea4e560733b4bdf1c8d3e43280039524b29b9f101aa",
+      "bytes": 1969836,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2010-2019",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.csv",
+      "content_type": "text/csv",
+      "sha256": "4daec0eb47e75df0b50ce08d150f46083c249acbfcde39b5d66f9d3fb4aca396",
+      "bytes": 16416,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.csv"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2020-2023",
+        "format": "csv"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "b51a823a2efaeaf9cfbc9e93611e73ecfc280225c1bd0dc2cf861abf6c44165c",
+      "bytes": 786635,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2020-2023",
+        "format": "xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2024.csv",
+      "content_type": "text/csv",
+      "sha256": "73e0812bdcba68885f3b9df3cc69b2502e730bf14c81c60a734254ed35202239",
+      "bytes": 4032,
+      "source_keys": [
+        "interest-rates/csv/real_long_term_rates-2024.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "ec1b0afe9d93ea33b032339af02c8ffdd420b49d9773de44307825965c54feb4",
+      "bytes": 199703,
+      "source_keys": [
+        "interest-rates/xml/real-long-term-rates/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2025.csv",
+      "content_type": "text/csv",
+      "sha256": "dc7c94af9edf6c441a22a6f1b2f3c9c0679e013827da26d29bcc09ba375b080f",
+      "bytes": 4016,
+      "source_keys": [
+        "interest-rates/csv/real_long_term_rates-2025.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "db336826f44b364f35f7559d84004865ea4d72d74b6d61ff4c521c8cf3d8bb31",
+      "bytes": 199525,
+      "source_keys": [
+        "interest-rates/xml/real-long-term-rates/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2026.csv",
+      "content_type": "text/csv",
+      "sha256": "42525525627d6e534d814c36e0fe38bba186bb461d2c04f72203700066b3a92a",
+      "bytes": 3696,
+      "source_keys": [
+        "interest-rates/csv/real_long_term_rates-2026.csv"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "14054c0dcb2e8fb62df87c9c6eb08c6e725fb6a6f666ead9e8b6d42fdf8069bc",
+      "bytes": 180054,
+      "source_keys": [
+        "interest-rates/xml/real-long-term-rates/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2009.xml",
+      "content_type": "application/xml",
+      "sha256": "88e4e6c0614f70dbdc34fd6174e9be2f27159fee39f1f5b82b29dbcd53155b3f",
+      "bytes": 2554763,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2009.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2000-2009",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "5a337d72d883f14f2400663b50d303317214bd195a004113808f24a3c91cb7ea",
+      "bytes": 6133237,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2000-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2010-2019.xml",
+      "content_type": "application/xml",
+      "sha256": "1dba9c9323ad3d6dfee627732b459be7247498a9bcb36b6ad81318b2f5ccf003",
+      "bytes": 2557069,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-render-2010-2019.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2010-2019",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2020-2023.xml",
+      "content_type": "application/xml",
+      "sha256": "59634a24d4da928b64cc4d8289233204bdd9f1d43598ad6b09cca9daa935c2ce",
+      "bytes": 1021507,
+      "source_keys": [
+        "interest-rates/daily-treasury-rate-archives/real-long-term-render-2020-2023.xml"
+      ],
+      "archive": {
+        "rate_type": "real_long_term_rates",
+        "title": "Daily Treasury Real Long-Term Rates",
+        "period": "2020-2023",
+        "format": "rendered_xml"
+      }
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2024.xml",
+      "content_type": "application/xml",
+      "sha256": "7c889d5a3072af3678c6643fb6c52b5cc6df3294699358373bdc6748374ffc9d",
+      "bytes": 261173,
+      "source_keys": [
+        "interest-rates/xmlview/real-long-term-rates/2024.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2025.xml",
+      "content_type": "application/xml",
+      "sha256": "2f76ac5d169b6ff8d907c17cc9a08981195dafc14ec5ec04b852bc6d2064d56a",
+      "bytes": 260749,
+      "source_keys": [
+        "interest-rates/xmlview/real-long-term-rates/2025.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2026.xml",
+      "content_type": "application/xml",
+      "sha256": "0f444253383b457e26db6b34607774a830a970d29b102aa0433d339c19d6c784",
+      "bytes": 180086,
+      "source_keys": [
+        "interest-rates/xmlview/real-long-term-rates/2026.xml"
+      ]
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/TextView/assets/dfu-textview.min.55b25b04679bfc85406262fb599f8e1a071d5fb1f8cbc9b4f622f39fb4022e8a.css",
+      "content_type": "text/css",
+      "sha256": "55b25b04679bfc85406262fb599f8e1a071d5fb1f8cbc9b4f622f39fb4022e8a",
+      "bytes": 9097,
+      "source_keys": []
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/TextView/assets/dfu-textview.min.b97907ad3fc13472517db7177ccfa48742220bfb1503a27eec452ed868a191a7.js",
+      "content_type": "application/javascript",
+      "sha256": "b97907ad3fc13472517db7177ccfa48742220bfb1503a27eec452ed868a191a7",
+      "bytes": 22128,
+      "source_keys": []
+    },
+    {
+      "path": "/resource-center/data-chart-center/interest-rates/TextView/index.html",
+      "content_type": "text/html",
+      "sha256": "e5861269d24dc2d7e983e31df6dd51a9bdb8de157387ab9f178bccc7988d4a71",
+      "bytes": 76401,
+      "source_keys": []
+    },
+    {
+      "path": "/sites/default/files/interest-rates/daily_treas_bill_rates.xml",
+      "content_type": "application/xml",
+      "sha256": "05537180c0a05612eb335a6f7948e6d366f8f75e3db4ddf469629f6419c36e9f",
+      "bytes": 2240,
+      "source_keys": [
+        "interest-rates/daily/2026-12-01/daily_treas_bill_rates.xml"
+      ]
+    },
+    {
+      "path": "/sites/default/files/interest-rates/ltcompositeindex.xml",
+      "content_type": "application/xml",
+      "sha256": "5c09c69187ee0b2326f0b2a4945016016e38ff57a2e2fb3fda3714afc737d6c3",
+      "bytes": 656,
+      "source_keys": [
+        "interest-rates/daily/2026-12-01/ltcompositeindex.xml"
+      ]
+    },
+    {
+      "path": "/sites/default/files/interest-rates/real_ltcompositeindex.xml",
+      "content_type": "application/xml",
+      "sha256": "5c09c69187ee0b2326f0b2a4945016016e38ff57a2e2fb3fda3714afc737d6c3",
+      "bytes": 656,
+      "source_keys": [
+        "interest-rates/daily/2026-12-01/real_ltcompositeindex.xml"
+      ]
+    },
+    {
+      "path": "/sites/default/files/interest-rates/real_yield.xml",
+      "content_type": "application/xml",
+      "sha256": "47ff82ef168090a78b2131177861a637c126fce7fd054c75e692ea9c4f59aad5",
+      "bytes": 361,
+      "source_keys": [
+        "interest-rates/daily/2026-12-01/real_yield.xml"
+      ]
+    },
+    {
+      "path": "/sites/default/files/interest-rates/yield.xml",
+      "content_type": "application/xml",
+      "sha256": "9b7f8e32ca2c3de6c870e1062c3441f1944538bb20e04ab5c49c9e1cc3974eed",
+      "bytes": 8518,
+      "source_keys": [
+        "interest-rates/daily/2026-12-01/yield.xml"
+      ]
+    }
+  ],
+  "source_files": [
+    {
+      "key": "interest-rates/daily/2026-11-30/yield.xml",
+      "required_key": "interest-rates/daily/2026-11-30/yield.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "9404f4313c7d8a39288b43e860466031dab95950e51cf17a328a0cb19042a7dd",
+      "bytes": 25689
+    },
+    {
+      "key": "interest-rates/current-month/par-yield-curve/xml/current-month.xml",
+      "required_key": "interest-rates/current-month/par-yield-curve/xml/current-month.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "current-month-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "070051cdd50957b6149908fc36b66b8796c68c7a218721d1e70b6946fb3fc319",
+      "bytes": 2217
+    },
+    {
+      "key": "interest-rates/current-month/par-yield-curve/view-xml/current-month.xml",
+      "required_key": "interest-rates/current-month/par-yield-curve/view-xml/current-month.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "current-month-view-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "19ea2f444f74ac66d9476d45eeb74214e0df5adb822bda09e017a6d46ed4ab31",
+      "bytes": 2231
+    },
+    {
+      "key": "interest-rates/current-month/par-yield-curve/csv/current-month.csv",
+      "required_key": "interest-rates/current-month/par-yield-curve/csv/current-month.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "current-month-csv",
+      "year": null,
+      "content_type": "text/csv",
+      "sha256": "ebf700ad7ed707e147490cf9932372df87b0ab0e5921a560b584e27c944dcb06",
+      "bytes": 191
+    },
+    {
+      "key": "interest-rates/xml/par-yield-curve/2024.xml",
+      "required_key": "interest-rates/xml/par-yield-curve/2024.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "year-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "f83cea1dd355da1d341bb8d939479e4e3cfe7720b043b4b8d2e80b230819dc3a",
+      "bytes": 284423
+    },
+    {
+      "key": "interest-rates/xmlview/par-yield-curve/2024.xml",
+      "required_key": "interest-rates/xmlview/par-yield-curve/2024.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "year-view-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "10adfd690b870e913fe626da76ba8f1beb256c9750afadd4e091397b9fc6402d",
+      "bytes": 551649
+    },
+    {
+      "key": "interest-rates/csv/par_yield_curve-2024.csv",
+      "required_key": "interest-rates/csv/par_yield_curve-2024.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "year-csv",
+      "year": "2024",
+      "content_type": "text/csv",
+      "sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+      "bytes": 19098
+    },
+    {
+      "key": "interest-rates/xml/par-yield-curve/2025.xml",
+      "required_key": "interest-rates/xml/par-yield-curve/2025.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "year-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "cc5379ee3ddf6f0abc6af82804a67a1d0a85f9b9b5c2fcc9d6755615c2e56972",
+      "bytes": 345104
+    },
+    {
+      "key": "interest-rates/xmlview/par-yield-curve/2025.xml",
+      "required_key": "interest-rates/xmlview/par-yield-curve/2025.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "year-view-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "f2f77575004e8fbac525df98dca1ab566ba4bd1b8b4c530a18303083aee5f5ca",
+      "bytes": 634237
+    },
+    {
+      "key": "interest-rates/csv/par_yield_curve-2025.csv",
+      "required_key": "interest-rates/csv/par_yield_curve-2025.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "year-csv",
+      "year": "2025",
+      "content_type": "text/csv",
+      "sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+      "bytes": 20155
+    },
+    {
+      "key": "interest-rates/xml/par-yield-curve/2026.xml",
+      "required_key": "interest-rates/xml/par-yield-curve/2026.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "year-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "69d392739e24ce78d43bdb1bf6d94802b065b878c162722b9090ab6748a5d3f9",
+      "bytes": 354473
+    },
+    {
+      "key": "interest-rates/xmlview/par-yield-curve/2026.xml",
+      "required_key": "interest-rates/xmlview/par-yield-curve/2026.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "year-view-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "6b7d3c4f76b3ad50d6acd8adcbe5438cd842df43b08e8b31b4968650403e050d",
+      "bytes": 354487
+    },
+    {
+      "key": "interest-rates/csv/par_yield_curve-2026.csv",
+      "required_key": "interest-rates/csv/par_yield_curve-2026.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "year-csv",
+      "year": "2026",
+      "content_type": "text/csv",
+      "sha256": "0adfeebf6eda05852afc567b1b82486ca06110443dd4363dce7afbca3c27cd2e",
+      "bytes": 18659
+    },
+    {
+      "key": "interest-rates/daily/2026-11-30/daily_treas_bill_rates.xml",
+      "required_key": "interest-rates/daily/2026-11-30/daily_treas_bill_rates.xml",
+      "rate_type": "bill_rates",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "39ecee8c3405a19011871e8cf08acef7e06512536c7d0010028d4c635b2767c7",
+      "bytes": 33993
+    },
+    {
+      "key": "interest-rates/current-month/bill-rates/xml/current-month.xml",
+      "required_key": "interest-rates/current-month/bill-rates/xml/current-month.xml",
+      "rate_type": "bill_rates",
+      "kind": "current-month-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "7000395b5479db74f659a3da1476f817fdd8d70ab1e0ee84bced6d6ed5a7890a",
+      "bytes": 4531
+    },
+    {
+      "key": "interest-rates/current-month/bill-rates/view-xml/current-month.xml",
+      "required_key": "interest-rates/current-month/bill-rates/view-xml/current-month.xml",
+      "rate_type": "bill_rates",
+      "kind": "current-month-view-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "3741749556e73d58de528582d446b96606bd2397c8951ccc370447f61f6af67e",
+      "bytes": 4545
+    },
+    {
+      "key": "interest-rates/current-month/bill-rates/csv/current-month.csv",
+      "required_key": "interest-rates/current-month/bill-rates/csv/current-month.csv",
+      "rate_type": "bill_rates",
+      "kind": "current-month-csv",
+      "year": null,
+      "content_type": "text/csv",
+      "sha256": "dca9416649b4df623140acfd7eff1c372d42ecdee775404d701a85454f75b20c",
+      "bytes": 457
+    },
+    {
+      "key": "interest-rates/xml/bill-rates/2024.xml",
+      "required_key": "interest-rates/xml/bill-rates/2024.xml",
+      "rate_type": "bill_rates",
+      "kind": "year-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "85ef31d4b9add2fcef128188b9309dd7603c4b06cb058ac32905916e7c237502",
+      "bytes": 770654
+    },
+    {
+      "key": "interest-rates/xmlview/bill-rates/2024.xml",
+      "required_key": "interest-rates/xmlview/bill-rates/2024.xml",
+      "rate_type": "bill_rates",
+      "kind": "year-view-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "b28cffa92b318bb0c74e1618d627265fa09e4bb8562046f580cc1e987bc1ab67",
+      "bytes": 1453885
+    },
+    {
+      "key": "interest-rates/csv/bill_rates-2024.csv",
+      "required_key": "interest-rates/csv/bill_rates-2024.csv",
+      "rate_type": "bill_rates",
+      "kind": "year-csv",
+      "year": "2024",
+      "content_type": "text/csv",
+      "sha256": "47cc8985d9474bbdaea37266ac5658f6b1b276d3310c54c7efd70358e80bc37b",
+      "bytes": 18074
+    },
+    {
+      "key": "interest-rates/xml/bill-rates/2025.xml",
+      "required_key": "interest-rates/xml/bill-rates/2025.xml",
+      "rate_type": "bill_rates",
+      "kind": "year-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "0be6f2b3eb1f13e873a7cf26f26b6cf13709e8e45431dc875d66cbb3e474021e",
+      "bytes": 909930
+    },
+    {
+      "key": "interest-rates/xmlview/bill-rates/2025.xml",
+      "required_key": "interest-rates/xmlview/bill-rates/2025.xml",
+      "rate_type": "bill_rates",
+      "kind": "year-view-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "7b845174524fab7b642461ae8e07ed139552ec008154b8005e6a3c1fc42d1a9f",
+      "bytes": 1683036
+    },
+    {
+      "key": "interest-rates/csv/bill_rates-2025.csv",
+      "required_key": "interest-rates/csv/bill_rates-2025.csv",
+      "rate_type": "bill_rates",
+      "kind": "year-csv",
+      "year": "2025",
+      "content_type": "text/csv",
+      "sha256": "aa024dfde7700a971b287d7cc8284fd8c34f4dd6c66cb009cf39f501be33b562",
+      "bytes": 20297
+    },
+    {
+      "key": "interest-rates/xml/bill-rates/2026.xml",
+      "required_key": "interest-rates/xml/bill-rates/2026.xml",
+      "rate_type": "bill_rates",
+      "kind": "year-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "5d72da0385ae6af246c9cc0e8d72bda74cee869103ff2c71bd32950b820dbf2f",
+      "bytes": 888711
+    },
+    {
+      "key": "interest-rates/xmlview/bill-rates/2026.xml",
+      "required_key": "interest-rates/xmlview/bill-rates/2026.xml",
+      "rate_type": "bill_rates",
+      "kind": "year-view-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "f95f84ce25b5d54a54d285dbb1838a62c59eecf3d09adb47bd0bd6e7eb5df27a",
+      "bytes": 888725
+    },
+    {
+      "key": "interest-rates/csv/bill_rates-2026.csv",
+      "required_key": "interest-rates/csv/bill_rates-2026.csv",
+      "rate_type": "bill_rates",
+      "kind": "year-csv",
+      "year": "2026",
+      "content_type": "text/csv",
+      "sha256": "b5a2a94629b4ba14cacd9fb51d9778aac5b39e5842dfbc3c8b0589b0d9622a73",
+      "bytes": 18925
+    },
+    {
+      "key": "interest-rates/daily/2026-11-30/ltcompositeindex.xml",
+      "required_key": "interest-rates/daily/2026-11-30/ltcompositeindex.xml",
+      "rate_type": "long_term_rates",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "053f209e67830b2a21faea958a6289f221f33575f162514aa60decc4de410e6d",
+      "bytes": 9980
+    },
+    {
+      "key": "interest-rates/current-month/long-term-rates/xml/current-month.xml",
+      "required_key": "interest-rates/current-month/long-term-rates/xml/current-month.xml",
+      "rate_type": "long_term_rates",
+      "kind": "current-month-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "7c2976ce78b71589bcd4b901fafb6a85b3b4f60d3cd93f69050beab70e15d704",
+      "bytes": 3147
+    },
+    {
+      "key": "interest-rates/current-month/long-term-rates/view-xml/current-month.xml",
+      "required_key": "interest-rates/current-month/long-term-rates/view-xml/current-month.xml",
+      "rate_type": "long_term_rates",
+      "kind": "current-month-view-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "b4b039c3ed20f09269a15f091ed1082a47e3626bb70e98005f6266f2668226a7",
+      "bytes": 3161
+    },
+    {
+      "key": "interest-rates/current-month/long-term-rates/csv/current-month.csv",
+      "required_key": "interest-rates/current-month/long-term-rates/csv/current-month.csv",
+      "rate_type": "long_term_rates",
+      "kind": "current-month-csv",
+      "year": null,
+      "content_type": "text/csv",
+      "sha256": "a6f0c99ebe01978e130e9e956405af8e2d481adafd5fdcf43aac93e137a6344f",
+      "bytes": 71
+    },
+    {
+      "key": "interest-rates/xml/long-term-rates/2024.xml",
+      "required_key": "interest-rates/xml/long-term-rates/2024.xml",
+      "rate_type": "long_term_rates",
+      "kind": "year-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "08d1d040709b4d1fc4640baee8b815c6f843a6e16b7c8ba50cb8fbaf2b01c0e1",
+      "bytes": 620495
+    },
+    {
+      "key": "interest-rates/xmlview/long-term-rates/2024.xml",
+      "required_key": "interest-rates/xmlview/long-term-rates/2024.xml",
+      "rate_type": "long_term_rates",
+      "kind": "year-view-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "c2f371ff5c3895ac9587096ec586a760b8fad9438ed243c3436db650d7b9112b",
+      "bytes": 994726
+    },
+    {
+      "key": "interest-rates/csv/long_term_rates-2024.csv",
+      "required_key": "interest-rates/csv/long_term_rates-2024.csv",
+      "rate_type": "long_term_rates",
+      "kind": "year-csv",
+      "year": "2024",
+      "content_type": "text/csv",
+      "sha256": "35606943932cdd254c4449d2afd938df99f314d2adc158134ca2417936debe17",
+      "bytes": 5300
+    },
+    {
+      "key": "interest-rates/xml/long-term-rates/2025.xml",
+      "required_key": "interest-rates/xml/long-term-rates/2025.xml",
+      "rate_type": "long_term_rates",
+      "kind": "year-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "ac0289c4203f79ae3665b7f4e99f0e99b4703fbfa540403e69367e051c4f5020",
+      "bytes": 618688
+    },
+    {
+      "key": "interest-rates/xmlview/long-term-rates/2025.xml",
+      "required_key": "interest-rates/xmlview/long-term-rates/2025.xml",
+      "rate_type": "long_term_rates",
+      "kind": "year-view-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "b4c62e3124aa269eeed0dc6ab19f1d69f1ba8df4736ba358e9e8b8de37aab477",
+      "bytes": 991422
+    },
+    {
+      "key": "interest-rates/csv/long_term_rates-2025.csv",
+      "required_key": "interest-rates/csv/long_term_rates-2025.csv",
+      "rate_type": "long_term_rates",
+      "kind": "year-csv",
+      "year": "2025",
+      "content_type": "text/csv",
+      "sha256": "1d0a3cb0bd3064678a25054f739927c5ffa6b3aa853117ee40354308a12679a9",
+      "bytes": 5279
+    },
+    {
+      "key": "interest-rates/xml/long-term-rates/2026.xml",
+      "required_key": "interest-rates/xml/long-term-rates/2026.xml",
+      "rate_type": "long_term_rates",
+      "kind": "year-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "86e7769542d28182a3565c94b52d556a6690003040a477ecde7578ba8e85b14f",
+      "bytes": 569033
+    },
+    {
+      "key": "interest-rates/xmlview/long-term-rates/2026.xml",
+      "required_key": "interest-rates/xmlview/long-term-rates/2026.xml",
+      "rate_type": "long_term_rates",
+      "kind": "year-view-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "ddfa3ea60a569f4247c30ad4a5e8abc8905e4341416c7ee9beda85f52732a761",
+      "bytes": 569047
+    },
+    {
+      "key": "interest-rates/csv/long_term_rates-2026.csv",
+      "required_key": "interest-rates/csv/long_term_rates-2026.csv",
+      "rate_type": "long_term_rates",
+      "kind": "year-csv",
+      "year": "2026",
+      "content_type": "text/csv",
+      "sha256": "d0415313beee5582c0352eb6a2ba43fbda4b92c750215766f77b20ec4a55c652",
+      "bytes": 4859
+    },
+    {
+      "key": "interest-rates/daily/2026-11-30/real_ltcompositeindex.xml",
+      "required_key": "interest-rates/daily/2026-11-30/real_ltcompositeindex.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "053f209e67830b2a21faea958a6289f221f33575f162514aa60decc4de410e6d",
+      "bytes": 9980
+    },
+    {
+      "key": "interest-rates/current-month/real-long-term-rates/xml/current-month.xml",
+      "required_key": "interest-rates/current-month/real-long-term-rates/xml/current-month.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "current-month-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "c118ccaf338351acfcad093a0e3df9a8b5b5229a75d89b4ca12a9e20f286cfcd",
+      "bytes": 1054
+    },
+    {
+      "key": "interest-rates/current-month/real-long-term-rates/view-xml/current-month.xml",
+      "required_key": "interest-rates/current-month/real-long-term-rates/view-xml/current-month.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "current-month-view-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "150d572a3c4a73b1fb14c6710f071fffdafc289b7ffc7a3c34301a859fb14fee",
+      "bytes": 1086
+    },
+    {
+      "key": "interest-rates/current-month/real-long-term-rates/csv/current-month.csv",
+      "required_key": "interest-rates/current-month/real-long-term-rates/csv/current-month.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "current-month-csv",
+      "year": null,
+      "content_type": "text/csv",
+      "sha256": "8ebff41da6e9f29404f04bb1f4e22e0b19d4edd11151fcfc826477edde7ce5b1",
+      "bytes": 48
+    },
+    {
+      "key": "interest-rates/xml/real-long-term-rates/2024.xml",
+      "required_key": "interest-rates/xml/real-long-term-rates/2024.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "ec1b0afe9d93ea33b032339af02c8ffdd420b49d9773de44307825965c54feb4",
+      "bytes": 199703
+    },
+    {
+      "key": "interest-rates/xmlview/real-long-term-rates/2024.xml",
+      "required_key": "interest-rates/xmlview/real-long-term-rates/2024.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-view-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "7c889d5a3072af3678c6643fb6c52b5cc6df3294699358373bdc6748374ffc9d",
+      "bytes": 261173
+    },
+    {
+      "key": "interest-rates/csv/real_long_term_rates-2024.csv",
+      "required_key": "interest-rates/csv/real_long_term_rates-2024.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-csv",
+      "year": "2024",
+      "content_type": "text/csv",
+      "sha256": "73e0812bdcba68885f3b9df3cc69b2502e730bf14c81c60a734254ed35202239",
+      "bytes": 4032
+    },
+    {
+      "key": "interest-rates/xml/real-long-term-rates/2025.xml",
+      "required_key": "interest-rates/xml/real-long-term-rates/2025.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "db336826f44b364f35f7559d84004865ea4d72d74b6d61ff4c521c8cf3d8bb31",
+      "bytes": 199525
+    },
+    {
+      "key": "interest-rates/xmlview/real-long-term-rates/2025.xml",
+      "required_key": "interest-rates/xmlview/real-long-term-rates/2025.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-view-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "2f76ac5d169b6ff8d907c17cc9a08981195dafc14ec5ec04b852bc6d2064d56a",
+      "bytes": 260749
+    },
+    {
+      "key": "interest-rates/csv/real_long_term_rates-2025.csv",
+      "required_key": "interest-rates/csv/real_long_term_rates-2025.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-csv",
+      "year": "2025",
+      "content_type": "text/csv",
+      "sha256": "dc7c94af9edf6c441a22a6f1b2f3c9c0679e013827da26d29bcc09ba375b080f",
+      "bytes": 4016
+    },
+    {
+      "key": "interest-rates/xml/real-long-term-rates/2026.xml",
+      "required_key": "interest-rates/xml/real-long-term-rates/2026.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "14054c0dcb2e8fb62df87c9c6eb08c6e725fb6a6f666ead9e8b6d42fdf8069bc",
+      "bytes": 180054
+    },
+    {
+      "key": "interest-rates/xmlview/real-long-term-rates/2026.xml",
+      "required_key": "interest-rates/xmlview/real-long-term-rates/2026.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-view-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "0f444253383b457e26db6b34607774a830a970d29b102aa0433d339c19d6c784",
+      "bytes": 180086
+    },
+    {
+      "key": "interest-rates/csv/real_long_term_rates-2026.csv",
+      "required_key": "interest-rates/csv/real_long_term_rates-2026.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "year-csv",
+      "year": "2026",
+      "content_type": "text/csv",
+      "sha256": "42525525627d6e534d814c36e0fe38bba186bb461d2c04f72203700066b3a92a",
+      "bytes": 3696
+    },
+    {
+      "key": "interest-rates/daily/2026-11-30/real_yield.xml",
+      "required_key": "interest-rates/daily/2026-11-30/real_yield.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "1b8d8aa8d14660bb6d2a6ae5bc176edc4bacafff3cf6fb49c8afad0e3bfa6250",
+      "bytes": 5671
+    },
+    {
+      "key": "interest-rates/current-month/par-real-yield-curve/xml/current-month.xml",
+      "required_key": "interest-rates/current-month/par-real-yield-curve/xml/current-month.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "current-month-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "9175c56848a5cdef042e1e163c8bdb19c9378a2ed5347626d61a2012c6d1203e",
+      "bytes": 1790
+    },
+    {
+      "key": "interest-rates/current-month/par-real-yield-curve/view-xml/current-month.xml",
+      "required_key": "interest-rates/current-month/par-real-yield-curve/view-xml/current-month.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "current-month-view-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "dcc7b88253ba26b9569ff65da0f1a1b7583afbff46d296021ced8211ca63e1a3",
+      "bytes": 1804
+    },
+    {
+      "key": "interest-rates/current-month/par-real-yield-curve/csv/current-month.csv",
+      "required_key": "interest-rates/current-month/par-real-yield-curve/csv/current-month.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "current-month-csv",
+      "year": null,
+      "content_type": "text/csv",
+      "sha256": "c05fae46f7c2457da3b2f4e0a5623ed324b0a57753bfe97b5c3b49ab71084aae",
+      "bytes": 78
+    },
+    {
+      "key": "interest-rates/xml/par-real-yield-curve/2024.xml",
+      "required_key": "interest-rates/xml/par-real-yield-curve/2024.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "06afdb927757977f6bd27fb4782e0095e54b4ebb1b2ffb2688c54663b240d706",
+      "bytes": 166440
+    },
+    {
+      "key": "interest-rates/xmlview/par-real-yield-curve/2024.xml",
+      "required_key": "interest-rates/xmlview/par-real-yield-curve/2024.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-view-xml",
+      "year": "2024",
+      "content_type": "application/xml",
+      "sha256": "d584c7cf56b1d357d63eb9e9c5588fed067ed983b81fc2f7da1d5d3b31d76fb9",
+      "bytes": 289667
+    },
+    {
+      "key": "interest-rates/csv/par_real_yield_curve-2024.csv",
+      "required_key": "interest-rates/csv/par_real_yield_curve-2024.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-csv",
+      "year": "2024",
+      "content_type": "text/csv",
+      "sha256": "d3ff00a9287ebf68fdc80e72fb2d1895a73c84b3ff2a6ca8c6d64648cb470f16",
+      "bytes": 9042
+    },
+    {
+      "key": "interest-rates/xml/par-real-yield-curve/2025.xml",
+      "required_key": "interest-rates/xml/par-real-yield-curve/2025.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "01304173a52438a601594005bd2eedec01887491bb82d59b1e870b81e67aeddc",
+      "bytes": 226335
+    },
+    {
+      "key": "interest-rates/xmlview/par-real-yield-curve/2025.xml",
+      "required_key": "interest-rates/xmlview/par-real-yield-curve/2025.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-view-xml",
+      "year": "2025",
+      "content_type": "application/xml",
+      "sha256": "583fa5cd8ffaa323d89b85a787bfd192ff315d084b8542a642352b691a77b64a",
+      "bytes": 357965
+    },
+    {
+      "key": "interest-rates/csv/par_real_yield_curve-2025.csv",
+      "required_key": "interest-rates/csv/par_real_yield_curve-2025.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-csv",
+      "year": "2025",
+      "content_type": "text/csv",
+      "sha256": "d3d3131c41e1f93f4661d227ce7079049d51888b395aaff863b6ad8e08838b64",
+      "bytes": 9006
+    },
+    {
+      "key": "interest-rates/xml/par-real-yield-curve/2026.xml",
+      "required_key": "interest-rates/xml/par-real-yield-curve/2026.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "0c2f3c949fd278918eacc5725c169ded2102c3c0bfe739d45f0ea0ec1fde44ff",
+      "bytes": 252814
+    },
+    {
+      "key": "interest-rates/xmlview/par-real-yield-curve/2026.xml",
+      "required_key": "interest-rates/xmlview/par-real-yield-curve/2026.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-view-xml",
+      "year": "2026",
+      "content_type": "application/xml",
+      "sha256": "03ee9aa9e62b4e1453cdc49007c6f4ab1d5ab8ece89e97432bebcca0a89f9358",
+      "bytes": 252828
+    },
+    {
+      "key": "interest-rates/csv/par_real_yield_curve-2026.csv",
+      "required_key": "interest-rates/csv/par_real_yield_curve-2026.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "year-csv",
+      "year": "2026",
+      "content_type": "text/csv",
+      "sha256": "668e5410b385705db5c8037bb74c10ec73f66287cdd61659675624959e4c1abf",
+      "bytes": 8286
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "1990-1999",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "9037e6d480dceebee55246b45640ad0b206451e85b16c5d1ea80360531810a57",
+      "bytes": 140923
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "1990-1999",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "464fc1bb22c836b0e1814172fef38d00f2323db7a817f34041316cb2fcf8970c",
+      "bytes": 3280868
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "1990-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "004461bcf87ec7b34daf035f05fc191d7cf2cd84986533df3e39d5dcdb0d62a4",
+      "bytes": 556629
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "1990-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "343f114bfc051424d9b4d0445e006a48a032b1f050d904cacedb7838eb7f13d2",
+      "bytes": 11489218
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "260156356f50bcc8d48a307c962520cd413605937b4cc5e19f83f7b165733424",
+      "bytes": 151282
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "54a06f4e2acc3d1644eea1babc0be46a34ecce9327560ee61b36e1eb08955bf2",
+      "bytes": 3387223
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "a9278f347b48b819d68f91961e3e1a18431514ae3763ef888cc9f1bdb064b254",
+      "bytes": 160256
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "b7e96f8cf3181b0759c6d81510d3b1680c96d412f18e494b6908c24978fdf8ca",
+      "bytes": 3476506
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.csv",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "25877e5541442e8c8c642a3cf9709d8c20eb2c1603556e3ebd84545f1f0acfe2",
+      "bytes": 72257
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "568e174db82b31e905a8f9b67f8ee1a904e192c130e4daf17350b8b628eb95f7",
+      "bytes": 1345587
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-1999.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-1999.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "1990-1999",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "963d89ffba9ba3a8589e21e9ffeb16e45859b84000ebe7683d6fabce0220a006",
+      "bytes": 5568142
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-2023.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "1990-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "eb372c800ae947e13aebe4c16c1ff363710e2beec99e4cebd499e1e3d008a16f",
+      "bytes": 19785861
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2000-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2000-2009.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "5cf24486d030a1689bd8043d4724736d545f3f4ba95fa6fa8ee911c5bf9073ce",
+      "bytes": 5803631
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2010-2019.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "cace756c8c40091dcb7c6150b57f02d77c0742c48c4bbb1fdda85114cf9d219d",
+      "bytes": 6001627
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2020-2023.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "a9500e79129c23ee48807a122eaf74247b9c405ee2b714670fd89387c6c81549",
+      "bytes": 2412614
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.csv",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2002-2009",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "3bd36c7a72320396474183cfa2ec32cab77591e9e2c0f2df6982c2744e1712bb",
+      "bytes": 88185
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2002-2009",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "02bf151447be1e024660885a1ad5e4ec1e480ff1cdcbaa1fd1e152177901ff5a",
+      "bytes": 4601687
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.csv",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2002-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "6864f9c98fa85285678eccc950f64041df6574b60c001a4075f9cd7e36fb18df",
+      "bytes": 298966
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2002-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "12ccb34ebad1c292627b73a2d6735e525de5b956f6edada49eb72598cca28fd3",
+      "bytes": 14608931
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.csv",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "47e51e0d82fe2c992c7732eb417a84b9f947bc2a69223d5a217adf9842abe8b5",
+      "bytes": 127889
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "d90bd53121f314b1c0ab4c068990d203f64c38816170dc0c51f7908b979bd586",
+      "bytes": 6703807
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.csv",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "89d35892b7c834a06067b05f2e9d0b4799da8cbae987c82e9f6b595183fe86aa",
+      "bytes": 64798
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "cb779040ef8860b0e4faa6a032f29469091b8fd96d90e6d0dea850e2770c37a6",
+      "bytes": 3304084
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2009.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2002-2009",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "7743250c5b5a536ce2e0f566c2f13727c2d8658ccefeea6caa2ae2d7377a767f",
+      "bytes": 8040328
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2023.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2002-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "e0ee02e606922084a515de7e61209be001e443bc6e094536817aa87b63d45c48",
+      "bytes": 25473264
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2010-2019.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "846e4c2ee9888b224320616f67e323f4ddd9cd6ab0aa8e2e994d82a7bffb97a8",
+      "bytes": 11884525
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/bill-rates-render-2020-2023.xml",
+      "rate_type": "bill_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "50f6c4880335c1c9a5a43e79e95c4d63d3a096426ec9a11c65c7f855b49a7262",
+      "bytes": 5548513
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.csv",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "9663cedc4384b2eda8988d4b8176d8b458bc337b62ac771eade8f60918be43ca",
+      "bytes": 58813
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "17e2ec0dcf839fa64f1947c5a30c06123e6c248319d54f5856c51f57f4485337",
+      "bytes": 6181794
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.csv",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "9737bd6ed459ba4157fba65c371a4c4c74924c56cc5307a3e6d0296f0f765a14",
+      "bytes": 135167
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "b602707e5d5975dcf8b65f9309ba112b7df63d6f0c837e3bf88de127904f8a74",
+      "bytes": 14855989
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.csv",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "6662d141a2a36795407818566a665005b1a54e44ec0aeddab688944de185f51d",
+      "bytes": 52068
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "8b04f497cb5c7f2b5f73ec6035c4a0c9bfab558c0a083da2185f374b0691bdb3",
+      "bytes": 6196211
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.csv",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "4d81d84f5392fef9b7090ad840f08a77cadcc6a6f07a8c5b60b5ab73496f14dd",
+      "bytes": 20878
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "82e13fde494fe6d8b9c11a1bc4e45e880a13475cbf5dc892c3d12775390fe0a6",
+      "bytes": 2478628
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2009.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "bccc10412e4431d4cd0ecf247ee092466c716d9d17ffe77fde31679ff9f94094",
+      "bytes": 9897888
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2023.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "349c907a9465fea00093aa0a27c945bc3a891f908a4db1a6d95b1332fa5f9f7c",
+      "bytes": 23775886
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2010-2019.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "2597de0d41a03cbe648bc7dc54dcecfc7af25616fa0516a7c9c1931081fab254",
+      "bytes": 9912305
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/long-term-rates-render-2020-2023.xml",
+      "rate_type": "long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "7a5393c2f9de389fc5954b5992625df66be3ba5e85406a14b72bf2b15f8e6a36",
+      "bytes": 3965795
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "325a36935250129ffcfb2073ead73ac887e7cbb71bff444930fd494371b595dd",
+      "bytes": 39808
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "d285537df8f7ac652b34b0ff982a14891222e26764920ef3b133f2ed3dd5d2a0",
+      "bytes": 1967530
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "c5ac19e1e0d5dc123047d3270a12072e2c076adb22cea327864d9378b14e97aa",
+      "bytes": 96032
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "bcb87b3e6e48bbc2d51ca62382835161480da0d82144a9d4a7d759a7d2a6beae",
+      "bytes": 4723357
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "00c677b875f229e9174046c74cfb99d0d0e889cb7650d320393aaeac378979b9",
+      "bytes": 39870
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "15f572606acebcb3f539aea4e560733b4bdf1c8d3e43280039524b29b9f101aa",
+      "bytes": 1969836
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.csv",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "4daec0eb47e75df0b50ce08d150f46083c249acbfcde39b5d66f9d3fb4aca396",
+      "bytes": 16416
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "b51a823a2efaeaf9cfbc9e93611e73ecfc280225c1bd0dc2cf861abf6c44165c",
+      "bytes": 786635
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2009.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2009",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "88e4e6c0614f70dbdc34fd6174e9be2f27159fee39f1f5b82b29dbcd53155b3f",
+      "bytes": 2554763
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2023.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2000-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "5a337d72d883f14f2400663b50d303317214bd195a004113808f24a3c91cb7ea",
+      "bytes": 6133237
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2010-2019.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "1dba9c9323ad3d6dfee627732b459be7247498a9bcb36b6ad81318b2f5ccf003",
+      "bytes": 2557069
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/real-long-term-render-2020-2023.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "59634a24d4da928b64cc4d8289233204bdd9f1d43598ad6b09cca9daa935c2ce",
+      "bytes": 1021507
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2003-2009",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "8d8af78bcd2989a3949dc7beb5509bc990f3358247f826ac9eb1cf352b0593c1",
+      "bytes": 52105
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2003-2009",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "9e012b9fb517dc0e2c8f34d2c8cbc8fef60ed9d7d5decec3138f72ec70bfaf79",
+      "bytes": 1811711
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2003-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "68def62bf3c32a32e874ca33d6ffa60bc29c6a5a52c7cf8595e102f0d2cd6e0e",
+      "bytes": 183085
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2003-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "c2e61168c4047d00cc08f3ffa864195d72d69f5ec6a531bd1f4f97b853ad8fe5",
+      "bytes": 5532730
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "be24c7e1edc5d7c9ded8f0a9bba59b146c13f89f9d484bb044d1eebe2daf1e21",
+      "bytes": 91007
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "79c8925ac48bfc09e4cae44e54ad49c282c6aef6ecd71466205d6c9bf12c7571",
+      "bytes": 2750464
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.csv",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.csv",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "csv",
+      "content_type": "text/csv",
+      "sha256": "ed5adee626d63a6c9bafa3d565b7fb772489e3158f3be2a1c11e80cae050d43d",
+      "bytes": 38281
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "xml",
+      "content_type": "application/xml",
+      "sha256": "969cc592b9707e4cabd545dfe4175d28436970a1c8ab4738c82a6a398a21d0c6",
+      "bytes": 971199
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2009.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2009.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2003-2009",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "0794fdb7956a357bc20e4c3b50bb6337aecc17654705f422c0b6a9864b15bc72",
+      "bytes": 2644782
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2023.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2003-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "5f155b3175112b72783cd82885512bdf56ea8f2722225acb7b6ebdd7bcd11f41",
+      "bytes": 8284672
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2010-2019.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2010-2019.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2010-2019",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "7c35fca97d75c105ba60a7ddfcad7b8eb7bd1f5de36d5b9e6314c5edcf3a9f9b",
+      "bytes": 4133474
+    },
+    {
+      "key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2020-2023.xml",
+      "required_key": "interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2020-2023.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "legacy-archive",
+      "year": null,
+      "period": "2020-2023",
+      "format": "rendered_xml",
+      "content_type": "application/xml",
+      "sha256": "8a7dbf0cdbf114fae83bd760193d73cbe85f86e924264885ed0771b929ea8473",
+      "bytes": 1506518
+    },
+    {
+      "key": "interest-rates/daily/2026-12-01/yield.xml",
+      "required_key": "interest-rates/daily/2026-12-01/yield.xml",
+      "rate_type": "par_yield_curve",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "9b7f8e32ca2c3de6c870e1062c3441f1944538bb20e04ab5c49c9e1cc3974eed",
+      "bytes": 8518
+    },
+    {
+      "key": "interest-rates/daily/2026-12-01/daily_treas_bill_rates.xml",
+      "required_key": "interest-rates/daily/2026-12-01/daily_treas_bill_rates.xml",
+      "rate_type": "bill_rates",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "05537180c0a05612eb335a6f7948e6d366f8f75e3db4ddf469629f6419c36e9f",
+      "bytes": 2240
+    },
+    {
+      "key": "interest-rates/daily/2026-12-01/ltcompositeindex.xml",
+      "required_key": "interest-rates/daily/2026-12-01/ltcompositeindex.xml",
+      "rate_type": "long_term_rates",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "5c09c69187ee0b2326f0b2a4945016016e38ff57a2e2fb3fda3714afc737d6c3",
+      "bytes": 656
+    },
+    {
+      "key": "interest-rates/daily/2026-12-01/real_ltcompositeindex.xml",
+      "required_key": "interest-rates/daily/2026-12-01/real_ltcompositeindex.xml",
+      "rate_type": "real_long_term_rates",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "5c09c69187ee0b2326f0b2a4945016016e38ff57a2e2fb3fda3714afc737d6c3",
+      "bytes": 656
+    },
+    {
+      "key": "interest-rates/daily/2026-12-01/real_yield.xml",
+      "required_key": "interest-rates/daily/2026-12-01/real_yield.xml",
+      "rate_type": "par_real_yield_curve",
+      "kind": "compatibility-xml",
+      "year": null,
+      "content_type": "application/xml",
+      "sha256": "47ff82ef168090a78b2131177861a637c126fce7fd054c75e692ea9c4f59aad5",
+      "bytes": 361
+    }
+  ],
+  "cache_invalidation": {
+    "strategy": "changed_paths_only",
+    "paths": [
+      "/api/rates/all-current.json",
+      "/api/rates/current.json",
+      "/api/rates/daily_treasury_bill_rates/current.json",
+      "/api/rates/daily_treasury_long_term_rate/current.json",
+      "/api/rates/daily_treasury_real_long_term/current.json",
+      "/api/rates/daily_treasury_real_yield_curve/current.json",
+      "/api/rates/daily_treasury_yield_curve/current.json",
+      "/api/rates/manifest.json",
+      "/resource-center/data-chart-center/interest-rates/TextView",
+      "/resource-center/data-chart-center/interest-rates/TextView/",
+      "/resource-center/data-chart-center/interest-rates/TextView/assets/dfu-textview.min.55b25b04679bfc85406262fb599f8e1a071d5fb1f8cbc9b4f622f39fb4022e8a.css",
+      "/resource-center/data-chart-center/interest-rates/TextView/assets/dfu-textview.min.b97907ad3fc13472517db7177ccfa48742220bfb1503a27eec452ed868a191a7.js",
+      "/resource-center/data-chart-center/interest-rates/TextView/index.html",
+      "/resource-center/data-chart-center/interest-rates/current-month/bill-rates/csv/current-month.csv",
+      "/resource-center/data-chart-center/interest-rates/current-month/bill-rates/view-xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/bill-rates/xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/long-term-rates/csv/current-month.csv",
+      "/resource-center/data-chart-center/interest-rates/current-month/long-term-rates/view-xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/long-term-rates/xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/par-real-yield-curve/csv/current-month.csv",
+      "/resource-center/data-chart-center/interest-rates/current-month/par-real-yield-curve/view-xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/par-real-yield-curve/xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/csv/current-month.csv",
+      "/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/view-xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/real-long-term-rates/csv/current-month.csv",
+      "/resource-center/data-chart-center/interest-rates/current-month/real-long-term-rates/view-xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/current-month/real-long-term-rates/xml/current-month.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2002-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2026.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2002-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/bill-rates-render-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/index.html",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2000-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2026.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2000-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/long-term-rates-render-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2003-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2026.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-rates-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2003-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-real-yield-curve-render-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-1999.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-1990-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-1999.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-1990-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2000-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-render-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2000-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2026.csv",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-rates-2026.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2009.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2000-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2010-2019.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2020-2023.xml",
+      "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/real-long-term-render-2026.xml",
+      "/sites/default/files/interest-rates/daily_treas_bill_rates.xml",
+      "/sites/default/files/interest-rates/ltcompositeindex.xml",
+      "/sites/default/files/interest-rates/real_ltcompositeindex.xml",
+      "/sites/default/files/interest-rates/real_yield.xml",
+      "/sites/default/files/interest-rates/yield.xml"
+    ]
+  }
+}

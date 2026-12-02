@@ -11,11 +11,15 @@ Depth: standard. Key: none. Treasury's daily market rates: the par yield curve (
   market yields); policy rates, corporate yields and long FRED histories before 1990 (fred).
 
 ## Endpoints and datasets
-One CSV per feed and calendar year (verified live 2026-10-20):
-`https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/<year>/all?type=<feed>&field_tdr_date_value=<year>&_format=csv`.
+One CSV per feed and calendar year (verified live 2026-12-02):
+`https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/<archive>-<year>.csv`,
+listed in https://home.treasury.gov/api/rates/manifest.json. **Since the site's redesign (seen 2026-12-02) it
+publishes only 2024 on**; the old `daily-treasury-rates.csv/<year>/all` links answer 404. A year the site does
+not publish is refused with `not_found` naming the years the manifest lists; for earlier daily history of the
+same series use fred (DGS1MO ... DGS30, DFII5 ... DFII30). The "From" years below are when each feed starts.
 The adapter requests every year from `start_year` to `end_year` and stacks them.
 
-| Endpoint (alias) | Feed `type` | Columns (percent) | From |
+| Endpoint (alias) | Feed `type` (TextView page) | Columns (percent) | From |
 |---|---|---|---|
 | `par_yield_curve` (`par`) | `daily_treasury_yield_curve` | 1 Mo, 1.5 Month, 2 Mo, 3 Mo, 4 Mo, 6 Mo, 1 Yr, 2 Yr, 3 Yr, 5 Yr, 7 Yr, 10 Yr, 20 Yr, 30 Yr | 1990 |
 | `real_yield_curve` (`real`) | `daily_treasury_real_yield_curve` | 5 YR, 7 YR, 10 YR, 20 YR, 30 YR | 2003 |
@@ -67,13 +71,13 @@ the current year. A year before a feed starts is refused (`invalid_request`).
 - Treasury occasionally corrects a day's values; the current year's file grows each business day. Record the
   retrieval date.
 - The site is slow for clients whose User-Agent contains a URL (about 8 s per request); this pack sends a
-  plain one. A year in the future, or before a feed starts, returns HTTP 200 with an empty body.
+  plain one. A year with no file returns HTTP 404.
 
 ## Access
 No key. `fetch` works when home.treasury.gov answers (one request per feed and year, 5-20 KB each). Manual:
 `manual_bundle`'s INSTRUCTIONS.md lists one CSV link per year, saved as `<name>_<year>.csv`; or open
-https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics, choose the rate
-type and the year, Download CSV, and upload each file; then `ingest`.
+https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=<feed>, choose the
+year, Download CSV, and upload each file; then `ingest`.
 
 ## Citation and terms
 "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates (or the feed used), home.treasury.gov,

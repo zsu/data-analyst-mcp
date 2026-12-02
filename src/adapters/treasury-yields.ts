@@ -2,21 +2,24 @@
  * treasury-yields adapter (port of the Python adapter.py): one CSV request per calendar year, stacked into one
  * tidy table per request.
  *
- * home.treasury.gov serves each interest-rate feed as one CSV per calendar year:
- *   .../interest-rates/daily-treasury-rates.csv/<year>/all?type=<feed>&field_tdr_date_value=<year>&_format=csv
- * Rows come newest first with a "Date" column in MM/DD/YYYY. This adapter
+ * home.treasury.gov serves each interest-rate feed as one CSV per calendar year (since 2026-12):
+ *   .../interest-rates/daily-treasury-rate-archives/<archive>-<year>.csv
+ * listed in /api/rates/manifest.json (verified 2026-12-02: 2024 on only; the old daily-treasury-rates.csv/<year>/all
+ * links answer 404). Rows come newest first with a "Date" column in MM/DD/YYYY. This adapter
  *   - requests every year from start_year to end_year (default: the current year),
  *   - writes `date` as YYYY-MM-DD and keeps every maturity column with the published header,
- *   - stacks the years oldest first; maturities a year did not publish are empty cells; a published 0.00 is kept.
+ *   - stacks the years oldest first; maturities a year did not publish are empty cells; a published 0.00 is kept;
+ *   - on a year the site does not publish (404), names the years the manifest lists instead of returning part.
  */
 import fs from "node:fs";
 import path from "node:path";
 import * as gr from "../core/generic-rest.js";
-import { DataError } from "../core/http.js";
+import { Client, DataError } from "../core/http.js";
 import type { Adapter, Pack, Row, Spec, SpecRequest, Tables } from "../core/packs.js";
 import { decodeText, readCsv } from "../core/tabular.js";
 
 const SPEC_ONLY = ["start_year", "end_year", "year"];
+const MANIFEST = "https://home.treasury.gov/api/rates/manifest.json";
 
 /** Python int() of a spec value (throws as int() raises). */
 function pyInt(v: unknown): number {
@@ -100,6 +103,22 @@ function checkSpec(spec: Spec, pack: Pack): string[] {
   return probs;
 }
 
+/** The years the site publishes for an endpoint's archive, from the manifest ([] when it cannot be read). */
+async function published(client: Client, ep: any): Promise<number[]> {
+  const name = String(ep.path || "").split("/").pop()!.replace("{year}.csv", "");
+  try {
+    const m: any = await client.getJson(MANIFEST);
+    const ys = (Array.isArray(m?.artifacts) ? m.artifacts : []).map((a: any) => String(a?.path ?? ""))
+      .map((p: string) => p.split("/").pop()!)
+      .filter((f: string) => f.startsWith(name) && /^\d{4}\.csv$/.test(f.slice(name.length)))
+      .map((f: string) => parseInt(f.slice(name.length, name.length + 4), 10));
+    return [...new Set<number>(ys)].sort((a, b) => a - b);
+  } catch (e) {
+    if (e instanceof DataError) return [];
+    throw e;
+  }
+}
+
 async function fetch(spec: Spec, pack: Pack, _route: string): Promise<[Tables, string[]]> {
   const client = gr.clientFor(pack);
   const tables: Tables = {};
@@ -108,12 +127,24 @@ async function fetch(spec: Spec, pack: Pack, _route: string): Promise<[Tables, s
     const [ep, params, probs] = gr.resolve(pack, r);
     if (probs.length) throw new DataError(probs.join("; "), "bad_request");
     const base = Object.fromEntries(Object.entries(params).filter(([k]) => !SPEC_ONLY.includes(k)));
-    const chunks: Row[][] = [], empty: number[] = [];
+    const chunks: Row[][] = [], empty: number[] = [], gone: number[] = [];
     for (const y of years(r)) {
-      const [rows] = await gr.fetchRequest(client, ep, { ...base, year: y, field_tdr_date_value: y });
-      if (rows.length) chunks.push(rows);
-      else empty.push(y);
+      try {
+        const [rows] = await gr.fetchRequest(client, ep, { ...base, year: y });
+        if (rows.length) chunks.push(rows);
+        else empty.push(y);
+      } catch (e) {
+        if (!(e instanceof DataError) || e.kind !== "not_found") throw e;
+        gone.push(y);
+      }
     }
+    if (gone.length && !r.allow_empty) {
+      const ys = await published(client, ep);
+      throw new DataError(`request '${r.name}': Treasury does not publish ${r.endpoint} for ${gone.join(", ")} ` +
+        `(HTTP 404). ${ys.length ? `Its site lists only ${ys[0]}-${ys[ys.length - 1]} (${MANIFEST}): ask for those years; ` : ""}` +
+        "for older daily history of the same series use fred (e.g. DGS10, DFII10).", "not_found", 404);
+    }
+    if (gone.length) notes.push(`${r.name}: not published for ${gone.join(", ")} (HTTP 404)`);
     if (empty.length) notes.push(`${r.name}: no rows published for ${empty.join(", ")}`);
     const rows = tidy(chunks);
     if (!rows.length && !r.allow_empty) {
@@ -132,14 +163,14 @@ function manualItems(spec: Spec, pack: Pack): any[] {
   const base = String(pack.endpoints?.base_url || "").replace(/\/+$/, "");
   const items: any[] = [];
   for (const r of spec.requests || []) {
-    const [, params, probs] = gr.resolve(pack, r);
+    const [, , probs] = gr.resolve(pack, r);
     if (probs.length) continue;
-    const feed = params.type;
+    const ep = pack.endpoints?.endpoints?.[r.endpoint || ""] || {};
     for (const y of years(r)) {
       items.push({ name: `${r.name}#${y}`, request: r.name,
-        url: `${base}/daily-treasury-rates.csv/${y}/all?type=${feed}&field_tdr_date_value=${y}&_format=csv`,
+        url: base + String(ep.path || "").replace("{year}", String(y)),
         filename: `${r.name}_${y}.csv`, needs_key: false, method: "GET", body: null,
-        note: "or: Interest Rate Statistics page > choose the rate type and the year > Download CSV" });
+        note: `or: ${base}/TextView?type=${ep.feed}&field_tdr_date_value=${y} > Download CSV` });
     }
   }
   return items;

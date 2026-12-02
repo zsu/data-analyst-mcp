@@ -1,6 +1,7 @@
 /** treasury-yields: ported from tests/sources/treasury-yields/test_treasury_yields.py (same fixtures and values).
  * Fixtures r001-r003.csv were recorded live on 2026-10-20 (par yield curve 2024 and 2025, long-term rates 2025),
- * full yearly files as served. */
+ * full yearly files as served. On 2026-12-02 the same files (byte for byte) moved to daily-treasury-rate-archives/;
+ * r004 (the 404 page for 2023) and r005 (the site's manifest) were recorded then. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as gr from "../../src/core/generic-rest.js";
 import { load } from "../../src/core/packs.js";
 import * as T from "../../src/tools.js";
-import { csv, fetchOk, isolate, newSession, prepare, TEST_DIR } from "../helpers.js";
+import { csv, failure, fetchOk, isolate, newSession, prepare, TEST_DIR } from "../helpers.js";
 
 beforeAll(() => isolate());
 
@@ -54,7 +55,16 @@ describe("treasury-yields", () => {
   it("the manual bundle has one link per year", async () => {
     const r: any = await T.manualBundle(newSession(), { sources: [{ source: "treasury-yields", spec: SPEC }] });
     expect(r.items.map((i: any) => i.filename)).toEqual(["par_2024.csv", "par_2025.csv", "lt_2025.csv"]);
-    expect(r.items[0].url).toContain("daily-treasury-rates.csv/2024/all?type=daily_treasury_yield_curve");
+    expect(r.items[0].url).toContain("daily-treasury-rate-archives/par-yield-curve-rates-2024.csv");
+  });
+
+  it("a year the site does not publish names the published years", async () => {
+    const spec = { description: "2023", requests: [{ name: "par", endpoint: "par_yield_curve", params: { year: 2023 } }] };
+    const f = await failure(fetchOk(newSession(), "treasury-yields", spec));
+    expect(f.code).toBe("not_found");
+    expect(f.message).toContain("does not publish par_yield_curve for 2023");
+    expect(f.message).toContain("lists only 2024-2026");
+    expect(f.message).toContain("fred");
   });
 
   it("ingests the downloaded files", async () => {
