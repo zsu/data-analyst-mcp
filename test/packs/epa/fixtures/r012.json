@@ -1,0 +1,24 @@
+[
+{
+  "address1": "31226 INTREPID ROAD",
+  "address2": null,
+  "city": "MACON",
+  "co2e_emission": 0.298,
+  "county": "MACON COUNTY",
+  "county_fips": "29121",
+  "facility_id": 1003038,
+  "facility_name": "ADVANCED DISPOSAL MAPLE HILL LANDFILL, LLC",
+  "gas_code": "N2O",
+  "gas_name": "Nitrous Oxide",
+  "latitude": 39.73376,
+  "longitude": -92.53825,
+  "sector_name": "Waste",
+  "sector_type": "E",
+  "state": "MO",
+  "subsector_desc": "Municipal Landfills",
+  "subsector_name": "HH",
+  "upper": "MISSOURI",
+  "year": 2019,
+  "zip": "63552"
+}
+]

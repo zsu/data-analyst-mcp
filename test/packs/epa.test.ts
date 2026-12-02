@@ -4,7 +4,7 @@ import adapter from "../../src/adapters/epa.js";
 import * as gr from "../../src/core/generic-rest.js";
 import { load } from "../../src/core/packs.js";
 import * as T from "../../src/tools.js";
-import { csv, fetchOk, isolate, newSession } from "../helpers.js";
+import { csv, failure, fetchOk, isolate, newSession } from "../helpers.js";
 
 beforeAll(() => isolate());
 
@@ -105,5 +105,17 @@ describe("epa", () => {
   it("an ECHO error in a 200 answer", () => {
     const body = Buffer.from('{"Results":{"Error":{"ErrorMessage":"Queryset Limit would be exceeded"}}}');
     expect(adapter.checkError!(200, body)).toContain("Queryset Limit");
+  });
+
+  // recorded 2026-12-02, when every sems.envirofacts_site query answered []
+  it("an Envirofacts table with no rows at all is an outage, not a wrong value", async () => {
+    const spec = (name: string, table: string, f: unknown) => ({ description: "empty", requests: [
+      { name, endpoint: "envirofacts", params: { table, filters: f }, max_rows: 3 }] });
+    const down = await failure(fetchOk(newSession(), "epa", spec("nh_sites", "superfund_sites", { fk_ref_state_code: "NH" })));
+    expect(down.code).toBe("agency_unavailable");
+    expect(down.message).toContain("sems.envirofacts_site returns no rows at all");
+    const none = await failure(fetchOk(newSession(), "epa", spec("zz_ghg", "ghg_emitters", [["state", "equals", "ZZ"]])));
+    expect(none.code).toBe("agency_rejected");
+    expect(none.message).toContain("'zz_ghg' returned no rows");
   });
 });

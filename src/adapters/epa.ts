@@ -129,6 +129,21 @@ async function dmap(c: Client, ep: any, params: Record<string, unknown>, maxRows
   return [gr.clean(rows.slice(0, limit), ep), true];
 }
 
+/**
+ * A query that matched nothing: is the table itself empty? Envirofacts sometimes serves a table with no rows at all
+ * (emptied while it is reloaded). That is an outage, not a wrong filter value, so it is reported as one.
+ */
+async function emptyTable(c: Client, params: Record<string, unknown>, name: string): Promise<void> {
+  const table = pyStr(params.table);
+  if (filters(params.filters).length) {
+    const got = await c.getJson(`${DMAP}${dmapPath(table, undefined)}/1:1/JSON`);
+    if (Array.isArray(got) && got.length) return;
+  }
+  throw new DataError(`request ${pyRepr(name)}: the Envirofacts table ${table} returns no rows at all right now, even ` +
+    "with no filter, so the agency's table is empty (being reloaded or withdrawn); this is not a wrong filter value. " +
+    "Try again later.", "http");
+}
+
 function echoPaths(ep: any, params: Record<string, unknown>): [string, string] {
   let [p] = gr.split(ep, Object.fromEntries(Object.entries(params).filter(([k]) => k === "program")));
   if (params.program === "sdw") p = p.replace(".get_facilities", ".get_systems");
@@ -214,8 +229,10 @@ async function fetch(spec: Spec, pack: Pack, _route: string): Promise<[Tables, s
     if (probs.length) throw new DataError(probs.join("; "), "bad_request");
     const kind = ep.kind;
     let rows: Row[], more: boolean;
-    if (kind === "dmap") [rows, more] = await dmap(c, ep, params, r.max_rows);
-    else if (kind === "echo") {
+    if (kind === "dmap") {
+      [rows, more] = await dmap(c, ep, params, r.max_rows);
+      if (!rows.length && !r.allow_empty) await emptyTable(c, params, r.name);
+    } else if (kind === "echo") {
       [rows, more] = await echo(c, ep, params, r.max_rows, r.name, notes);
       rows = normalize(r, ep, rows);
     } else {
