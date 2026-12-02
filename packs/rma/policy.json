@@ -1,6 +1,6 @@
 {
   "id": "rma",
-  "title": "USDA RMA federal crop insurance: Summary of Business (liability, premium, subsidy, indemnity) and reinsurance results",
+  "title": "USDA RMA federal crop insurance: Summary of Business (liability, premium, subsidy, indemnity), cause of loss and reinsurance results",
   "agency": "U.S. Department of Agriculture, Risk Management Agency",
   "depth": "standard",
   "domains": [
@@ -29,7 +29,11 @@
     "coverage level",
     "standard reinsurance agreement",
     "underwriting gains",
-    "approved insurance providers"
+    "approved insurance providers",
+    "cause of loss",
+    "crop losses",
+    "drought losses",
+    "indemnities by cause"
   ],
   "questions": [
     "federal crop insurance premium subsidies by state or crop",
@@ -37,7 +41,8 @@
     "how much would raising the premium subsidy rate cost",
     "insured acres and liability for corn in Iowa",
     "crop insurance companies' underwriting gains",
-    "coverage levels farmers buy by crop"
+    "coverage levels farmers buy by crop",
+    "crop insurance indemnities by cause of loss, such as drought or hail, by state and month"
   ],
   "homepage": "https://www.rma.usda.gov/tools-reports/summary-of-business",
   "terms_url": "https://pubfs-rma.fpac.usda.gov/pub/Web_Data_Files/",

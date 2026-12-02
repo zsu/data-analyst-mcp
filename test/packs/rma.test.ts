@@ -56,6 +56,37 @@ describe("rma", () => {
       "Subsidy Amount": "156189", "Indemnity Amount": "0", "Loss Ratio": ".00" });
   });
 
+  // lines of colsom_2023.txt (downloaded 2026-12-02; the zip is 6 MB)
+  const COL = [
+    "2023|19|IA|001|Adair                         |0041|Corn                          |02|RP        |A|H |01|Decline in Price|09|SEP|2023|6|6|1825.4000000000|.0000000000|1871730.0000000000|161426.0000000000|95442.0000000000|65984.0000000000|.0000000000|.0000000000|.0000000000|1825.4000000000|166534.0000000000|1.03",
+    "2023|19|IA|001|Adair                         |0041|Corn                          |02|RP        |A|H |01|Decline in Price|10|OCT|2023|4|4|642.0640000000|.0000000000|540669.2000000000|35699.8000000000|15420.0000000000|20279.8000000000|.0000000000|.0000000000|.0000000000|642.0640000000|93752.6000000000|2.63",
+    "2023|19|IA|001|Adair                         |0081|Soybeans                      |02|RP        |A|H |01|Decline in Price|08|AUG|2023|3|3|100.0375000000|.0000000000|66697.0000000000|3493.0000000000|1795.0000000000|1698.0000000000|.0000000000|.0000000000|.0000000000|100.0375000000|2914.0000000000|.83",
+    "2023|31|NE|001|Adams                         |0011|Wheat                         |02|RP        |A|H |11|Drought|01|JAN|2023|2|2|54.7300000000|.0000000000|16413.0000000000|2958.0000000000|1353.0000000000|1532.0000000000|.0000000000|.0000000000|.0000000000|54.7300000000|6383.0000000000|2.16",
+    "2023|01|AL|011|Bullock                       |0041|Corn                          |02|RP        |A|UH|01|Decline in Price|07|JUL|2023|1|1|61.3900000000|.0000000000|29060.0000000000|6553.0000000000|1507.0000000000|5046.0000000000|.0000000000|.0000000000|.0000000000|61.3900000000|-12592.0000000000|-1.92",
+  ];
+
+  it("names the cause of loss fields and filters by state, crop, cause and month", async () => {
+    const spec = { description: "Iowa corn price losses 2023", requests: [{ name: "ia_corn_col", endpoint: "cause_of_loss",
+      params: { year: "2023", state: "ia", commodity: "0041", cause: "decline in price", month_of_loss: ["10", "SEP"] } }] };
+    const s = newSession();
+    fixtures("rma");
+    await prepare(s, "rma", spec);
+    const up = fs.mkdtempSync(path.join(os.tmpdir(), "rma-col-"));
+    fs.writeFileSync(path.join(up, "colsom_2023.zip"), zipSync({ "colsom_2023.txt": Buffer.from(COL.join("\r\n") + "\r\n") }));
+    const r: any = await T.ingest(s, { source: "rma", spec, files: [up] });
+    expect(r.status).toBe("ok");
+    const rows = csv(s, "rma", "ia_corn_col");
+    expect(rows.map((x) => x["Month of Loss Name"])).toEqual(["SEP", "OCT"]);
+    expect(rows[0]).toMatchObject({ "State Abbreviation": "IA", "County Name": "Adair", "Stage Code": "H",
+      "Cause of Loss Code": "01", "Cause of Loss Description": "Decline in Price", "Year of Loss": "2023",
+      "Policies Indemnified": "6", "Total Premium": "161426.0000000000", "Subsidy": "65984.0000000000",
+      "Indemnity Amount": "166534.0000000000", "Loss Ratio": "1.03" });
+    const neg = adapter.normalize!({ name: "x", endpoint: "cause_of_loss", params: { state: "01", cause: "01" } }, {},
+      [{ "State Code": "01", "Cause of Loss Code": "01", "Indemnity Amount": "-12592" },
+        { "State Code": "01", "Cause of Loss Code": "11" }]);
+    expect(neg).toEqual([{ "State Code": "01", "Cause of Loss Code": "01", "Indemnity Amount": "-12592" }]);
+  });
+
   it("keeps negative indemnities and refuses a layout with more fields", () => {
     const rows = adapter.normalize!({ name: "x", endpoint: "coverage", params: { state: "AL" } }, {},
       [{ "Location State Abbreviation": "AL", "Indemnity Amount": "-6461" }, { "Location State Abbreviation": "IA" }]);
@@ -66,9 +97,11 @@ describe("rma", () => {
 
   it("checks the year and level", async () => {
     const s = newSession();
-    const spec = { description: "bad", requests: [{ name: "x", endpoint: "reinsurance", params: { year: "24", level: "county" } }] };
+    const spec = { description: "bad", requests: [{ name: "x", endpoint: "reinsurance", params: { year: "24", level: "county" } },
+      { name: "y", endpoint: "cause_of_loss", params: { year: "23" } }] };
     const f = await failure(fetchOk(s, "rma", spec));
     expect(f.message).toMatch(/4-digit year/);
     expect(f.message).toMatch(/National or State/);
+    expect(f.message).toMatch(/request "y": year is a 4-digit year/);
   });
 });

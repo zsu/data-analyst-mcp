@@ -26,6 +26,31 @@
    "paging": {"type": "none"},
    "max_rows": 2000000
   },
+  "cause_of_loss": {
+   "path": "/pub/Web_Data_Files/Summary_of_Business/cause_of_loss/colsom_{year}.zip",
+   "method": "GET",
+   "description": "Federal crop insurance indemnities by cause of loss and month of loss, by commodity year, state, county, crop, insurance plan, coverage category and stage: policies indemnified, determined (lost) quantity and indemnity, dollars, with the liability, premium and subsidy of the indemnified units only (RMA, 1989 on; updated weekly for open years).",
+   "params": {
+    "year": {"in": "path", "required": true, "desc": "commodity year, 1989 on (the current and next years are partial)"},
+    "state": {"in": "spec", "desc": "keep these states (USPS abbreviation or 2-digit FIPS code; a list works)"},
+    "county": {"in": "spec", "desc": "keep these 3-digit county FIPS codes"},
+    "commodity": {"in": "spec", "desc": "keep these commodities (name as published, e.g. Corn, or the 4-digit RMA code; case-insensitive)"},
+    "plan": {"in": "spec", "desc": "keep these insurance plans (abbreviation, e.g. RP, YP, or the plan code)"},
+    "coverage_category": {"in": "spec", "desc": "keep A (buy-up), C (CAT), E (existing coverage policy) or L (limited)"},
+    "cause": {"in": "spec", "desc": "keep these causes of loss (description as published, e.g. Drought, Hail, or the 2-digit code; case-insensitive)"},
+    "month_of_loss": {"in": "spec", "desc": "keep these months of loss (2-digit, e.g. 07, or the 3-letter name, e.g. JUL)"}
+   },
+   "records": "$zip:*.txt",
+   "delimiter": "|",
+   "columns": ["Commodity Year", "State Code", "State Abbreviation", "County Code", "County Name", "Commodity Code",
+    "Commodity Name", "Insurance Plan Code", "Insurance Plan Name Abbreviation", "Coverage Category", "Stage Code",
+    "Cause of Loss Code", "Cause of Loss Description", "Month of Loss", "Month of Loss Name", "Year of Loss",
+    "Policies Earning Premium", "Policies Indemnified", "Net Planted Quantity", "Net Endorsed Acres", "Liability",
+    "Total Premium", "Producer Paid Premium", "Subsidy", "State/Private Subsidy", "Additional Subsidy",
+    "EFA Premium Discount", "Net Determined Quantity", "Indemnity Amount", "Loss Ratio"],
+   "paging": {"type": "none"},
+   "max_rows": 2000000
+  },
   "reinsurance": {
    "path": "/pub/Web_Data_Files/Reinsurance_Reports/standard_reinsurance_agreement_reports/{year}_Standard_Reinsurance_Report_{level}.xls",
    "method": "GET",
