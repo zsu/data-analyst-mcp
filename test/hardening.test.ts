@@ -255,3 +255,18 @@ describe("extra files an adapter writes beside its tables", () => {
     expect(fs.readFileSync(path.join(pkg.dataDir(out, pack.id), "t.geojson"), "utf8")).toBe("{}");
   });
 });
+
+describe("a damaged or crafted SAS file", () => {
+  it("is refused as a data error before a page buffer is sized from its header", async () => {
+    const { sasInfo } = await import("../src/adapters/_fjc-idb_sas.js");
+    const h = Buffer.alloc(2048);
+    h.write("SAS FILE", 84, "latin1");
+    h[37] = 0x01;                                    // little-endian
+    h.writeUInt32LE(1024, 196);                      // header length
+    h.writeUInt32LE(0x7fffffff, 200);                // a page of 2 GB
+    h.writeUInt32LE(1000, 204);                      // 1000 pages, in a 2 KB file
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sas-")), "bad.sas7bdat");
+    fs.writeFileSync(f, h);
+    expect(() => sasInfo(f)).toThrow(/header does not fit the file/);
+  });
+});

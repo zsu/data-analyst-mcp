@@ -43,9 +43,25 @@ function layout(fd: number): Layout {
   const align1 = h[35] === 0x33 ? 4 : 0; // a 4-byte pad before the header and page sizes
   const le = h[37] === 0x01;
   const r = new Bytes(h, le);
-  return { u64, le, intLen: u64 ? 8 : 4, bitOffset: u64 ? 32 : 16, ptrLen: u64 ? 24 : 12,
+  const L = { u64, le, intLen: u64 ? 8 : 4, bitOffset: u64 ? 32 : 16, ptrLen: u64 ? 24 : 12,
     headerLength: r.u(196 + align1, 4), pageLength: r.u(200 + align1, 4), pageCount: r.u(204 + align1, 4),
     encoding: ENCODINGS[h[70]] ?? "windows-1252", name: h.toString("latin1", 92, 156).replace(/[\s\0]+$/, "") };
+  // a downloaded file's header is not trusted: its sizes must fit the file (a page buffer is allocated from them)
+  const size = fs.fstatSync(fd).size;
+  if (L.headerLength < 288 || L.headerLength > MAX_PART || L.pageLength < 1024 || L.pageLength > MAX_PART ||
+    L.headerLength + L.pageCount * L.pageLength > size) {
+    throw new DataError(`the SAS file's header does not fit the file (header ${L.headerLength}, ${L.pageCount} pages of ` +
+      `${L.pageLength} bytes, file ${size} bytes): the file is damaged or cut short`, "api");
+  }
+  return L;
+}
+
+/** The largest header or page accepted (SAS writes 1 KB to 1 MB). */
+const MAX_PART = 16 * 1024 * 1024;
+
+/** A read past a part's end (a damaged file whose offsets point outside it) is the file's fault, not the server's. */
+function damaged(e: unknown): unknown {
+  return e instanceof RangeError ? new DataError("the SAS file is damaged: one of its parts points outside it", "api") : e;
 }
 
 type Pointer = { off: number; len: number; comp: number; type: number; sig: number };
@@ -188,6 +204,8 @@ export function sasInfo(file: string): SasInfo {
   try {
     const { mixRows: _m, compression: _c, ...info } = describe(fd, layout(fd));
     return info;
+  } catch (e) {
+    throw damaged(e);
   } finally {
     fs.closeSync(fd);
   }
@@ -242,6 +260,8 @@ export async function* sasRows(file: string): AsyncGenerator<string[]> {
       if (p % 64 === 63) await new Promise((res) => setImmediate(res));
     }
     if (done !== info.rowCount) throw new DataError(`the SAS file holds ${info.rowCount} rows but ${done} were read`, "api");
+  } catch (e) {
+    throw damaged(e);
   } finally {
     fs.closeSync(fd);
   }

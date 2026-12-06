@@ -55,23 +55,47 @@ owns its pack data, code and recorded fixtures.
 ## Status
 - **Checks.** Every test file passes and `npm run typecheck` is clean.
   - test/e2e.test.ts runs the whole answer workflow through MCP to AUDIT PASSED.
+- **Readers and their checks** (each against figures the agency publishes; the tests repeat them on fixtures):
+  - PDF text: `src/core/pdf.ts` (pdfjs-dist 6, which compiles nothing from a file). Lines in reading order, table rows
+    in column order. Pages, text and time are capped; the time limit is checked between pages. The audits read cited
+    PDFs (`withPdfText`) so their quotes and figures are checked.
+  - usda-fna PDFs: checked on the recorded FY 2023 State Activity Report and 17th State Options Report only
+    (www.fna.usda.gov refused this client on 2026-11-25 and 2026-12-06). State rows add up to the printed U.S. row
+    within rounding; FY 2023 Table 8's total leaves out Alaska's state share, and fetch says so.
+  - irs-soi `tax_gap`: Table 1 of Publication 5869, refused unless its columns add up as the IRS defines them.
+  - irs-soi e-file XML (`efile_index`, `efile_return`): index years 2019 on, headline fields of Forms 990, 990-EZ and
+    990-PF on schemas 2018v3.0-2023v4.0, read by HTTP byte range from the batch zips; no DTD or entity is expanded.
+    The 2012-2017 `.dat` extracts are space-delimited; 2014 990-EZ and 2017 990 differ from their documented record
+    counts by 9 and 1. Earlier SOI Bulletin table numbers (1995-2011) map to the current series (`OTHER_NUMBERING`).
+  - compute `design_se`: Taylor-linearized SEs (ultimate clusters, optional fpc, singleton fail/certainty/centered),
+    on a `data/` file's rows as fetched; checked against an independent implementation and the published api SEs
+    (test/fixtures/design_se).
+  - census-geocoder TIGERweb (`geography`, `boundary`): areas as published, checked against the 2023 Gazetteer;
+    GeoJSON is written beside the table (`FetchExtra.files`) and capped by `max_vertices`.
+  - bjs `report_table`: corrections report tables with their notes; summary figures match the tables. A warning
+    names value columns that hold words (side-by-side panels, misprints in BJS's own files).
+  - ncses: NCSES survey tables (18 surveys); HERD FY 2025 matches its InfoBrief, totals equal their parts.
+  - fjc-idb: FJC Integrated Database via its own SAS7BDAT reader (uncompressed and RLE). Terminated and pending
+    counts equal Judicial Business 2025 exactly; filings by filing date are within 0.1-0.4%.
+  - Deep packs write their own manual bundles (`DeepPack.writeBundle`) and report reproduce scripts
+    (`DeepPack.writeReproduce`); `manual_bundle` removes a bundle with a file outside the workspace or holding a key.
+  - usda-outlook and actuaries look up their newest links live and keep the pinned links, with a note, when a page
+    fails. www.ssa.gov answered this client on 2026-12-06, but SSA fetching stays manual-only.
 - **Open:**
-  - usda-fna's PDF endpoints (no PDF text reader).
-  - Deep packs have no hook to write their own manual bundle: the opm and ipums bundle writers are exported but
-    not reachable from `manual_bundle`.
-  - actuaries and usda-outlook could use `manualItemsAsync` to look up the newest links live.
-  - No design-based (linearized, STRATA/PSU) standard errors: NHIS and MEPS have no replicate weights, so their
-    SEs are not computed here.
-  - ipums has no manual bundle; opm's bundle covers only pinned months; ipums report packages carry no download
-    scripts.
-  - npm publish, and an eval run with a model.
+  - npm publish, and an eval run with a model (they need the maintainer's credentials).
   - Manual only (the sites refuse this server): hud-ahar, cdc-wonder, foreign-assistance, cpsc NEISS. Readers checked
     only on files written in the tests: hud-ahar (huduser.gov refuses scripts) and
     cdc-wonder (wonder.cdc.gov refuses this client). Check them on a real downloaded workbook or export.
-  - Not covered yet: NSF NCSES survey tables, the FJC Integrated Database, TIGERweb boundaries
-    (census-geocoder), BJS corrections reports beyond the listed packages.
-  - irs-soi does not read: Form 990 e-file XML, the tax gap (PDF only), the Corporation Source Book (frozen at
-    2013), fixed-width `.dat` Form 990 extracts (some of 2012-2017), older table series under other numbers
-    (e.g. Publication 1304 `in01ar` before 2012).
+  - usda-fna PDF years other than FY 2023 and the 17th edition: check once the site answers, or on uploaded PDFs.
+  - irs-soi does not read: tax gap detail by type of tax (report Tables 2-5), Form 990-T and the 990 schedules, e-file
+    schemas before 2013. The Corporation Source Book ends with 2013 at the source.
+  - `design_se`: the MOE uses a normal z (df is reported); strata built in a step are refused, so NHIS cannot be pooled
+    across design periods; no SEs for medians or quantiles. NEISS and NCVS designs are not checked against the
+    agencies' own variance methods.
+  - fjc-idb: the criminal and bankruptcy cumulative files are Deflate64 (not read; the per-year files are); ORGFLCHP
+    is not decoded; the civil 1970-1987 dataset is not read; RDC-compressed SAS files are refused. ncses: tables only
+    in the Table Builder are not read, and its ingest returns the main table without `__notes`.
+  - TIGERweb is checked against the Gazetteer for ACS2023 counties only.
+  - pdfjs parses in the server's own thread: one very slow page can hold it until the page ends.
 - **Pack-specific redaction patterns** (`keys.addPattern(re, pack)`) apply only inside that pack's calls
   (`withPackScope`). In one server process every pack is loaded, so a global pattern would redact other packs' data.
