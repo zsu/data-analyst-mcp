@@ -493,13 +493,14 @@ export async function runFetch(p: Pack, spec0: any, workspace: string, force = f
       const req = JSON.parse(fs.readFileSync(path.join(ex.path, "request.json"), "utf8"));
       return result(p, ex.path, req.tables, req.notes || [], { route: "reuse_existing", citeRoute: req.route,
         retrieved: req.retrieved, requests: req.requests, partial: false, dataset: spec0.description,
+        vintage: req.vintage || undefined, extraFiles: (req.files || []).map((f: string) => path.join(ex.path, f)),
         extraNote: `Already fetched ${pol.localDay(ex.retrieved)}` +
           ((ex.age_days ?? 0) >= 7 ? "; newer data may exist (force: true refetches)." : ".") });
     }
     const route = chooseRoute(p, spec);
-    let tables: packs.Tables = {}, notes: string[] = [];
+    let tables: packs.Tables = {}, notes: string[] = [], extra: packs.FetchExtra = {};
     try {
-      [tables, notes] = p.adapter?.fetch ? await p.adapter.fetch(spec, p, route) : await gr.fetchSpec(p, spec);
+      [tables, notes, extra = {}] = p.adapter?.fetch ? await p.adapter.fetch(spec, p, route) : await gr.fetchSpec(p, spec);
     } catch (e) {
       failWith(e, p, spec);
     }
@@ -507,10 +508,11 @@ export async function runFetch(p: Pack, spec0: any, workspace: string, force = f
     const merged = gr.mergeForEach(spec, tables);
     const requests = trail().slice();
     const res = packages.write(s.workspace, p, merged, collapsed, { route, acquired: route, requests,
-      notes: notes.filter((n) => !truncated.includes(n)), problems: truncated });
+      notes: notes.filter((n) => !truncated.includes(n)), problems: truncated, files: extra.files, vintage: extra.vintage });
     if (changed.length) notes = [refetchNote(changed), ...notes];
     return result(p, res.data_dir, res.tables, notes, { route, retrieved: res.retrieved, requests,
-      partial: truncated.length > 0, dataset: spec0.description, citation: res.citation });
+      partial: truncated.length > 0, dataset: spec0.description, citation: res.citation, vintage: extra.vintage,
+      extraFiles: Object.keys(extra.files || {}).map((f) => path.join(res.data_dir, path.basename(f))) });
   });
 }
 
