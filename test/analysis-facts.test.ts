@@ -87,8 +87,8 @@ describe("facts", () => {
     expect(facts(s, { add: [{ name: "d", table: "data/bea/t.csv", where: { k: "a" }, column: "v" }] }).summary.added.d.pack).toBe("bea");
     // an exhibit made by compute carries its packs
     TOOLS.find((t) => t.name === "compute")!.handler(s, { inputs: { t: "data/bea/t.csv" }, save_as: "exhibits/x.csv", steps: [],
-      packs: ["bls"] });
-    expect(facts(s, { add: [{ name: "x2", table: "exhibits/x.csv", where: { k: "a" }, column: "v" }] }).summary.added.x2.pack).toBe("bls");
+      packs: ["bea"] });
+    expect(facts(s, { add: [{ name: "x2", table: "exhibits/x.csv", where: { k: "a" }, column: "v" }] }).summary.added.x2.pack).toBe("bea");
     // so does a lineage entry in the Python list form
     put(s, "exhibits/y.csv", "k,v\r\na,3.0\r\n");
     const lin = JSON.parse(fs.readFileSync(path.join(s.workspace, "exhibits/lineage.json"), "utf8"));

@@ -10,14 +10,54 @@
  * Refused at parse time: property access (a.b), indexing (a[0]), template strings, assignment, braces, unknown
  * functions, calls of anything but a whitelisted name, and the names constructor, prototype and __proto__.
  * Values: numbers, text, booleans and null (a gap). Arithmetic on text is an error (convert with number()), and
- * a gap propagates (null + 1 is null); a division by zero is null.
+ * a gap propagates (null + 1 is null); a division by zero is null. True/False count as 1/0 against a number, in
+ * == and != as in sum() (pandas does the same).
+ *
+ * Limits (one server process answers many users, so no expression may stall it or fill its memory): a text value a
+ * function makes holds at most MAX_TEXT characters; round() takes digits from -20 to 20; and the text made over one
+ * compute run is capped (withTextBudget).
  */
 import { namesHint } from "../core/compact.js";
 import { pyFloatRepr } from "../core/py.js";
-import { pyRepr, pyRound } from "./pyfmt.js";
+import { MAX_DIGITS, pyRepr, pyRound } from "./pyfmt.js";
 import type { Row, Value } from "./table.js";
 
 export class ExprError extends Error {}
+
+/** The most characters a text value made by a function (concat, replace, zfill, + on text ...) may hold. */
+export const MAX_TEXT = 100_000;
+
+/** Characters of text functions may still make in this run (compute sets it per run; Infinity outside a run). */
+let textLeft = Infinity;
+
+/** Run fn with at most `chars` characters of text made by functions (every value counted, intermediate ones too);
+ * past it an ExprError. compute runs every pipeline under one, so a derive repeated over a large table cannot fill
+ * the server's memory with text. */
+export function withTextBudget<T>(chars: number, fn: () => T): T {
+  const outer = textLeft;
+  textLeft = Math.min(chars, outer);
+  try {
+    return fn();
+  } finally {
+    textLeft = outer;
+  }
+}
+
+/** The default budget of text a compute run may make (characters; about 400 MB in memory). */
+export const TEXT_BUDGET = 200_000_000;
+
+/** Check a text value's length before it is built (`n`) and charge it to the run's budget. */
+function charge(fn: string, n: number): void {
+  if (n > MAX_TEXT) {
+    throw new ExprError(`${fn}: the result would hold ${n.toLocaleString("en-US")} characters, more than the ` +
+      `${MAX_TEXT.toLocaleString("en-US")} a text value may hold`);
+  }
+  textLeft -= n;
+  if (textLeft < 0) {
+    throw new ExprError(`${fn}: this compute makes more than ${TEXT_BUDGET.toLocaleString("en-US")} characters of text in all: ` +
+      "build long text only where it is needed (filter or rollup first)");
+  }
+}
 
 export type Node =
   | { t: "lit"; v: Value }
@@ -393,11 +433,18 @@ function dateOf(fn: string, v: Value): [number, number, number] | null {
   return d;
 }
 
-/** Equality as a reader of the CSV sees it: 2020 equals "2020"; text compares exactly. */
+/** Equality as a reader of the CSV sees it: 2020 equals "2020"; text compares exactly. True/False (or the text
+ * "True"/"False") against a number count as 1/0, as sum() counts them and as pandas compares them: flag == 1. */
 export function looseEq(a: Value, b: Value): boolean {
   if (a === null || b === null) return a === b;
   if (typeof a === typeof b) return a === b;
-  if (typeof a === "number" && typeof b === "string") return toNumber(b) === a && /^[+-]?[\d.eE+-]+$/.test(b.trim());
+  if (typeof a === "number" && typeof b === "boolean") return a === (b ? 1 : 0);
+  if (typeof b === "number" && typeof a === "boolean") return b === (a ? 1 : 0);
+  if (typeof a === "number" && typeof b === "string") {
+    const t = b.trim();
+    if (t === "True" || t === "False") return a === (t === "True" ? 1 : 0);
+    return toNumber(b) === a && /^[+-]?[\d.eE+-]+$/.test(t);
+  }
   if (typeof b === "number" && typeof a === "string") return looseEq(b, a);
   if (typeof a === "boolean" || typeof b === "boolean") return text(a) === text(b);
   return false;
@@ -475,7 +522,10 @@ function aggregate(fn: string, vals: Value[], weights?: Value[]): Value {
 }
 
 function arith(op: string, a: Value, b: Value): Value {
-  if (op === "+" && typeof a === "string" && typeof b === "string") return a + b;
+  if (op === "+" && typeof a === "string" && typeof b === "string") {
+    charge("+", a.length + b.length);
+    return a + b;
+  }
   if (a === null || b === null) return null;
   const x = numArg(op, a)!, y = numArg(op, b)!;
   switch (op) {
@@ -580,15 +630,18 @@ function call(n: Extract<Node, { t: "call" }>, ctx: Ctx): Value {
       if (k === null || !Number.isInteger(k) || k < 0) throw new ExprError(`${fn}: the offset is a whole number >= 0`);
       const j = fn === "lag" ? ctx.i - k : ctx.i + k;
       if (j < 0 || j >= ctx.group.length) return null;
-      return evaluate(n.args[0], { row: ctx.group[j], i: j, group: ctx.group, cache: new Map() });
+      // the group's cache, shared: what it holds (an aggregate, a cumsum) depends only on the group, so lag(sum(x))
+      // sums once per group, not once per row
+      return evaluate(n.args[0], { row: ctx.group[j], i: j, group: ctx.group, cache: ctx.cache });
     }
     // cumsum: running sum of the group up to this row (gaps count as 0 once a value was seen)
     let arr = ctx.cache.get(n) as (number | null)[] | undefined;
     if (!arr) {
       arr = [];
       let s: number | null = null;
+      const sub: Ctx = { row: undefined, i: 0, group: ctx.group, cache: ctx.cache };
       ctx.group.forEach((r, i) => {
-        const x = numArg(fn, evaluate(n.args[0], { row: r, i, group: ctx.group, cache: new Map() }));
+        const x = numArg(fn, evaluate(n.args[0], ((sub.row = r), (sub.i = i), sub)));
         if (x !== null) s = (s ?? 0) + x;
         arr!.push(s);
       });
@@ -616,7 +669,10 @@ function call(n: Extract<Node, { t: "call" }>, ctx: Ctx): Value {
     case "round": {
       const v = num1();
       const d = args[1] === undefined ? 0 : numArg(fn, args[1]);
-      if (d === null || !Number.isInteger(d)) throw new ExprError("round: digits is a whole number");
+      if (d === null || !Number.isInteger(d) || Math.abs(d) > MAX_DIGITS) {
+        throw new ExprError(`round: digits is a whole number from -${MAX_DIGITS} to ${MAX_DIGITS}` +
+          (d === null ? "" : `, not ${show(d)}`));
+      }
       return v === null ? null : pyRound(v, d);
     }
     case "abs": {
@@ -658,7 +714,9 @@ function call(n: Extract<Node, { t: "call" }>, ctx: Ctx): Value {
     case "trim": {
       const s = strArg(fn, x);
       if (s === null) return null;
-      return fn === "lower" ? s.toLowerCase() : fn === "upper" ? s.toUpperCase() : s.trim();
+      const out = fn === "lower" ? s.toLowerCase() : fn === "upper" ? s.toUpperCase() : s.trim();
+      if (out.length > s.length) charge(fn, out.length);
+      return out;
     }
     case "len": {
       const s = strArg(fn, x);
@@ -680,13 +738,23 @@ function call(n: Extract<Node, { t: "call" }>, ctx: Ctx): Value {
     case "replace": {
       const s = strArg(fn, x), a = strArg(fn, args[1]), b = strArg(fn, args[2]);
       if (s === null || a === null || b === null) return null;
-      return a === "" ? s : s.split(a).join(b);
+      if (a === "") return s;
+      const parts = s.split(a);
+      charge(fn, s.length + (parts.length - 1) * (b.length - a.length));
+      return parts.join(b);
     }
-    case "concat":
-      return args.map((v) => text(v) ?? "").join("");
+    case "concat": {
+      const parts = args.map((v) => text(v) ?? "");
+      charge(fn, parts.reduce((k, p) => k + p.length, 0));
+      return parts.join("");
+    }
     case "zfill": {
       const s = strArg(fn, x), w = numArg(fn, args[1]);
+      if (w !== null && !(Number.isInteger(w) && w >= 0 && w <= MAX_TEXT)) {
+        throw new ExprError(`zfill: the width is a whole number from 0 to ${MAX_TEXT.toLocaleString("en-US")}, not ${show(w)}`);
+      }
       if (s === null || w === null) return null;
+      charge(fn, Math.max(s.length, w));
       const neg = /^[+-]/.test(s) ? s[0] : "";
       return neg + s.slice(neg.length).padStart(w - neg.length, "0");
     }

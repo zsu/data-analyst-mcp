@@ -9,9 +9,12 @@
  * Python's --from-file); without it the page is downloaded through core/http.ts.
  *
  * Remote mode: a download never reaches a private or loopback address. The host is resolved first and every
- * address checked (10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, 0/8, 100.64/10, ::1, ::, fc00::/7, fe80::/10,
- * and IPv4-mapped forms), and the connection itself uses a lookup that refuses them again (no DNS rebinding),
- * on every redirect.
+ * address checked (10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, 0/8, 100.64/10, 198.18/15, documentation,
+ * multicast and reserved; ::1, ::, every IPv6 address outside 2000::/3, Teredo, and the IPv4 address inside an
+ * IPv4-mapped, IPv4-compatible, NAT64 or 6to4 address), and the connection itself uses a lookup that refuses them
+ * again (no DNS rebinding), on every redirect.
+ *
+ * The snapshot and its log are written through wspath.ts (no symlink out of the workspace) and scrubbed of keys.
  */
 import crypto from "node:crypto";
 import dns from "node:dns";
@@ -22,7 +25,8 @@ import net from "node:net";
 import path from "node:path";
 import { mode } from "../core/env.js";
 import { Client, DataError, UA } from "../core/http.js";
-import { restricted } from "../core/keys.js";
+import { restricted, scrubBytes } from "../core/keys.js";
+import { readProblem, writeProblem, writeWorkspaceFile } from "./wspath.js";
 
 export const ID_RE = /^[A-Za-z0-9_-]+$/;
 export const MAX_BYTES = 30 * 1024 * 1024;
@@ -46,58 +50,110 @@ function ext(contentType: string, body: Buffer): string {
 export type OpenedRecord = { url: string; file: string; sha256: string; bytes: number; opened: string; via: string;
   content_type: string };
 
-function record(ws: string, refId: string, url: string, data: Buffer, e: string, via: string, contentType: string): OpenedRecord {
-  const d = path.join(ws, "references");
-  fs.mkdirSync(d, { recursive: true });
-  for (const f of fs.readdirSync(d)) {                  // one snapshot per reference: drop an earlier one in another format
-    if (path.parse(f).name === refId && f !== refId + e && f !== "opened.json") fs.rmSync(path.join(d, f));
-  }
+/** Save the snapshot and its log entry. A key in the page or its URL is replaced with [REDACTED] before anything is
+ * written (the hash is of the file as saved); `redacted` names the files that held one. */
+function record(ws: string, refId: string, url: string, raw: Buffer, e: string, via: string, contentType: string):
+  OpenedRecord & { redacted: string[] } {
   const rel = `references/${refId}${e}`;
-  fs.writeFileSync(path.join(ws, rel), data);
-  const logPath = path.join(d, "opened.json");
-  let log: Record<string, OpenedRecord> = {};
-  if (fs.existsSync(logPath)) {
-    try {
-      log = JSON.parse(fs.readFileSync(logPath, "utf8"));
-    } catch {
-      log = {};
+  const logRel = "references/opened.json";
+  for (const r of [rel, logRel]) {
+    const why = writeProblem(ws, r);
+    if (why) throw new CiteError(`will not write ${r}: ${why}`);
+  }
+  const [data, hitPage] = scrubBytes(raw);
+  const [cleanUrl, hitUrl] = scrubBytes(Buffer.from(url, "utf8"));
+  const d = path.join(ws, "references");
+  if (fs.existsSync(d)) {
+    for (const f of fs.readdirSync(d)) {                // one snapshot per reference: drop an earlier one in another format
+      if (path.parse(f).name === refId && f !== refId + e && f !== "opened.json") fs.rmSync(path.join(d, f));
     }
   }
-  const rec: OpenedRecord = { url, file: rel, sha256: crypto.createHash("sha256").update(data).digest("hex"), bytes: data.length,
-    opened: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), via, content_type: contentType };
+  writeWorkspaceFile(ws, rel, data, (m) => new CiteError(m));
+  let log: Record<string, OpenedRecord> = Object.create(null);
+  if (fs.existsSync(path.join(ws, logRel)) && !readProblem(ws, logRel)) {
+    try {
+      const v = JSON.parse(fs.readFileSync(path.join(ws, logRel), "utf8"));
+      if (v && typeof v === "object" && !Array.isArray(v)) for (const k of Object.keys(v)) log[k] = v[k];
+    } catch {
+      log = Object.create(null);
+    }
+  }
+  const rec: OpenedRecord = { url: cleanUrl.toString("utf8"), file: rel, sha256: crypto.createHash("sha256").update(data).digest("hex"),
+    bytes: data.length, opened: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), via, content_type: contentType };
   log[refId] = rec;
-  fs.writeFileSync(logPath, JSON.stringify(log, null, 2));
-  return rec;
+  const [logText, hitLog] = scrubBytes(Buffer.from(JSON.stringify(log, null, 2), "utf8"));
+  writeWorkspaceFile(ws, logRel, logText, (m) => new CiteError(m));
+  return { ...rec, redacted: [...(hitPage ? [rel] : []), ...(hitUrl || hitLog ? [logRel] : [])] };
 }
 
 // ---------------------------------------------------------------------- private addresses
 function v4(a: string): number[] | null {
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(a)) return null;
   const p = a.split(".").map(Number);
-  return p.length === 4 && p.every((x) => Number.isInteger(x) && x >= 0 && x <= 255) ? p : null;
+  return p.every((x) => x >= 0 && x <= 255) ? p : null;
 }
 
-/** Is an address private, loopback, link-local or otherwise not a public host? */
+/** An IPv6 address as its eight 16-bit groups (:: expanded, a trailing dotted IPv4 part read), or null. */
+function v6(a: string): number[] | null {
+  if (!net.isIPv6(a)) return null;
+  let s = a;
+  const dotted = /^(.*:)(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (dotted) {
+    const q = v4(dotted[2]);
+    if (!q) return null;
+    s = `${dotted[1]}${((q[0] << 8) | q[1]).toString(16)}:${((q[2] << 8) | q[3]).toString(16)}`;
+  }
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  const part = (x: string) => (x ? x.split(":").map((h) => parseInt(h, 16)) : []);
+  const head = part(halves[0]), tail = halves.length === 2 ? part(halves[1]) : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 1 ? fill !== 0 : fill < 0) return null;
+  const g = [...head, ...new Array(halves.length === 2 ? fill : 0).fill(0), ...tail];
+  return g.length === 8 && g.every((x) => Number.isInteger(x) && x >= 0 && x <= 0xffff) ? g : null;
+}
+
+/** Is an IPv4 address (as four bytes) private, loopback, link-local, shared, reserved or otherwise not a public host? */
+function privateV4([x, y, z]: number[]): boolean {
+  return x === 0 || x === 10 || x === 127 ||                                   // this network, private, loopback
+    (x === 100 && y >= 64 && y <= 127) ||                                      // 100.64/10 carrier-grade NAT
+    (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) ||           // link-local, private
+    (x === 192 && y === 0 && (z === 0 || z === 2)) ||                          // IETF assignments, documentation
+    (x === 192 && y === 88 && z === 99) || (x === 192 && y === 168) ||         // 6to4 relay, private
+    (x === 198 && (y === 18 || y === 19)) ||                                   // 198.18/15 benchmarking
+    (x === 198 && y === 51 && z === 100) || (x === 203 && y === 0 && z === 113) || // documentation
+    x >= 224;                                                                  // multicast, reserved, broadcast
+}
+
+/** The IPv4 address an IPv6 address carries, when it is a form that reaches it: IPv4-mapped (::ffff:0:0/96),
+ * IPv4-compatible (::/96), IPv4-translated (::ffff:0:0:0/96), NAT64 (64:ff9b::/96) or 6to4 (2002::/16). */
+function embeddedV4(g: number[]): number[] | null {
+  const tail = [g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255];
+  const zero = (from: number, to: number) => g.slice(from, to).every((x) => x === 0);
+  if (zero(0, 5) && (g[5] === 0xffff || g[5] === 0)) return tail;           // ::ffff:a.b.c.d, ::a.b.c.d
+  if (zero(0, 4) && g[4] === 0xffff && g[5] === 0) return tail;             // ::ffff:0:a.b.c.d
+  if (g[0] === 0x64 && g[1] === 0xff9b && zero(2, 6)) return tail;          // 64:ff9b::a.b.c.d
+  if (g[0] === 0x2002) return [g[1] >> 8, g[1] & 255, g[2] >> 8, g[2] & 255]; // 2002:aabb:ccdd::
+  return null;
+}
+
+/** Is an address private, loopback, link-local or otherwise not a public host? Any IPv6 address outside global
+ * unicast (2000::/3) is refused, and so is one that carries a refused IPv4 address. */
 export function privateAddress(addr: string): boolean {
-  let a = addr.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(a);
-  if (mapped) a = mapped[1];
+  const a = addr.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
   const p = v4(a);
-  if (p) {
-    const [x, y] = p;
-    return x === 10 || x === 127 || x === 0 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) ||
-      (x === 169 && y === 254) || (x === 100 && y >= 64 && y <= 127) || x >= 224;
-  }
-  if (net.isIPv6(a)) {
-    if (a === "::1" || a === "::") return true;
-    const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(a);        // ::ffff:7f00:1
-    if (hex) {
-      const n = (parseInt(hex[1], 16) << 16) | parseInt(hex[2], 16);
-      return privateAddress([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."));
-    }
-    const first = parseInt(a.split(":")[0] || "0", 16);
-    return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00;
-  }
-  return true;                                             // not an address at all: refuse
+  if (p) return privateV4(p);
+  const g = v6(a);
+  if (!g) return true;                                     // not an address at all: refuse
+  if (g.every((x) => x === 0) || (g.slice(0, 7).every((x) => x === 0) && g[7] === 1)) return true;   // ::, ::1
+  const inner = embeddedV4(g);
+  if (inner) return privateV4(inner);
+  if (g[0] === 0x64 && g[1] === 0xff9b) return true;       // 64:ff9b:1::/48, local NAT64
+  if ((g[0] & 0xe000) !== 0x2000) return true;             // outside 2000::/3: ULA, link-local, multicast, reserved
+  if (g[0] === 0x2001 && g[1] === 0) return true;          // Teredo: the IPv4 address inside is hidden
+  if (g[0] === 0x2001 && g[1] === 0xdb8) return true;      // documentation
+  if (g[0] === 0x2001 && g[1] >= 0x10 && g[1] <= 0x2f) return true; // ORCHID
+  return false;
 }
 
 const OWN_HOSTS = new Set<string>();
@@ -178,14 +234,14 @@ export async function guardedGet(url: string, timeout: number): Promise<{ status
   throw new CiteError(`too many redirects opening ${url}`, url);
 }
 
-export type CiteResult = { status: "ok"; id: string; next: string } & OpenedRecord;
+export type CiteResult = { status: "ok"; id: string; next: string; redacted: string[] } & OpenedRecord;
 
 /** Save the page and record it. Throws CiteError with cite.py's messages. */
 export async function cite(workspace: string, a: { url: string; id: string; text?: string; timeout?: number }): Promise<CiteResult> {
   const { url, id } = a;
   if (!ID_RE.test(id || "")) throw new CiteError(`id ${JSON.stringify(id)}: letters, digits, _ and - only (the [@id] you cite)`);
   if (!/^https?:\/\//i.test(url || "")) throw new CiteError("cite needs the page's http(s) URL (the url in references)");
-  let rec: OpenedRecord;
+  let rec: OpenedRecord & { redacted: string[] };
   if (a.text !== undefined && a.text !== null) {
     const data = Buffer.from(a.text, "utf8").subarray(0, MAX_BYTES);
     if (!a.text.trim()) throw new CiteError("text is empty: pass the text your fetch tool returned for the page");

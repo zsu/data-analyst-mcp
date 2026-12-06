@@ -168,9 +168,11 @@ resources, for clients that let users pick prompts or attach resources.
 `gate_blocked`, `in_progress` and `server_error`. `in_progress` comes from a rerun (`rerun`, or an audit with
 `rerun: true`) that needs longer than a client waits for one call: the replay continues in a worker thread,
 the same call made again waits on that same replay, and the finished result is kept until the workspace
-changes. `DATA_ANALYST_RERUN_WAIT_S` sets how long a call waits first (default 45 seconds). The replay gets its own heap,
-`DATA_ANALYST_RERUN_HEAP_MB` (default: 60 percent of the memory the process may use, a container's limit when it
-has one); if it runs out, the audit reports that, and the server keeps running.
+changes. `DATA_ANALYST_RERUN_WAIT_S` sets how long a call waits first (default 45 seconds). Replays run in at most
+`DATA_ANALYST_RERUN_WORKERS` worker threads at once (default 2; the rest wait their turn), and share
+`DATA_ANALYST_RERUN_HEAP_MB` among them (default: 60 percent of the memory the process may use, a container's limit
+when it has one; each worker gets an equal part, at least 256 MB). If a replay runs out, the audit reports that, and
+the server keeps running. A finished result is kept for `DATA_ANALYST_RERUN_KEEP_S` (default 1800 seconds).
 
 ## Options
 

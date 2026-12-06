@@ -33,6 +33,7 @@ import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelconte
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { setOwnHost } from "../analysis/cite.js";
+import { dropRerunJobs } from "../analysis/rerun_job.js";
 import { holdsCredential, workspaceFile } from "../core/guard.js";
 import { forget, holdsSecret } from "../core/keys.js";
 import { safeName } from "../core/manual.js";
@@ -325,6 +326,7 @@ export function createApp(o: RemoteOptions): { app: express.Express; close: () =
     const e = sessions.get(id);
     if (!e) return;
     sessions.delete(id);
+    dropRerunJobs(e.session.workspace); // no worker, queue place or kept result outlives the session
     fs.rmSync(e.session.workspace, { recursive: true, force: true });
     // the account's keys leave the redaction set with its last session (they join it again on the next lookup)
     const acct = e.session.account;

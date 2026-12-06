@@ -8,10 +8,11 @@ import type { ToolDef } from "../toolkit.js";
 import { columnList } from "../core/compact.js";
 import { cite, CiteError } from "./cite.js";
 import { compute, ComputeError } from "./compute.js";
-import { FactError, registerFacts } from "./facts.js";
+import { FactError, readFacts, registerFacts } from "./facts.js";
 import { summarize } from "./handoff.js";
 import { awaitRerun, RerunPending } from "./rerun_job.js";
 import { writeTable, WriteTableError } from "./write_table.js";
+import { redactedNote } from "./wspath.js";
 
 
 const COMPUTE_FIX = "Fix the step the message names (verbs and functions: guide(\"compute\")) " +
@@ -37,13 +38,7 @@ export function computeTool(s: Session, a: any) {
 /** The facts tool. `all`: list every fact on every call (the library, which has no earlier results to look back on). */
 export function factsTool(s: Session, a: any, all = false) {
   const file = path.join(s.workspace, "facts.json");
-  const read = (): Record<string, any> => {
-    try {
-      return JSON.parse(fs.readFileSync(file, "utf8"));
-    } catch {
-      return {};                                   // none yet
-    }
-  };
+  const read = (): Record<string, any> => readFacts(s.workspace);   // {} when none yet (or not readable)
   // a call that changes nothing lists the facts and writes nothing (a rewritten facts.json would start the rerun over)
   if (!a?.add?.length && !a?.derived?.length && !a?.remove?.length) {
     const saved = read();
@@ -93,8 +88,9 @@ export async function rerunTool(s: Session) {
 
 export async function citeTool(s: Session, a: any) {
   try {
-    const r = await cite(s.workspace, a);
-    return { status: "ok", summary: r, files: [path.join(s.workspace, r.file)], next: r.next };
+    const { redacted, ...r } = await cite(s.workspace, a);
+    return { status: "ok", summary: r, files: [path.join(s.workspace, r.file)], next: r.next,
+      notes: redacted.length ? [redactedNote(redacted)] : [] };
   } catch (e) {
     if (e instanceof CiteError) {
       const refused = e.message.startsWith("refused");
@@ -126,7 +122,8 @@ const flags = {
   preliminary: z.boolean().optional().describe("An early estimate the agency will revise"),
   vintage: z.string().nullable().optional().describe("The vintage, when not the latest"),
   projection: z.boolean().optional().describe("A projection, not data"),
-  se: z.number().nullable().optional().describe("Standard error"),
+  se: z.union([z.object({ table: z.string(), where: z.record(z.string(), scalar), column: z.string() }), z.number()]).nullable()
+    .optional().describe("Standard error, read from a table cell: {table, where, column} (a typed number is refused)"),
 };
 
 export const TOOLS: ToolDef[] = [
@@ -166,15 +163,17 @@ export const TOOLS: ToolDef[] = [
       "(add) is one cell of a saved CSV: table (exhibits/<x>.csv, data/<id>/<t>.csv or published/<x>.csv), where (the row's " +
       "key values, matched to the CSV's own text) and column; its value is read from the cell. A derived fact (derived) has " +
       "a derivation: written as an expression over fact names (\"deaths_2024 / deaths_2020 - 1\") it is computed here, so " +
-      "leave value out; a prose derivation needs value. Refuses empty cells and NaN, an ambiguous pack, unknown formats and " +
+      "leave value out (an expression naming a fact that is not registered is refused); a prose derivation needs value. Refuses empty cells and NaN, an ambiguous pack, unknown formats and " +
       "units slips (a share given to pct100, millions given to usd_b ...); nothing is saved when any fact is refused. " +
       "Returns this call's facts with their text (the value as the answer prints it: quote it exactly) and notes " +
-      "(rounding ties); with no arguments, every fact registered so far. " +
+      "(rounding ties); with no arguments, every fact registered so far. A standard error is read from a cell, never " +
+      "typed: se_column (same row of a table fact) or se: {table, where, column}. " +
       "fmt codes: raw, num:0, pct:1 (share 0-1), pct100:1 (already percent), pp:1, pp100:1, bp:0, dollars:0, thousands:-3, " +
       "millions:1, billions:1, usd_b:1 (value in dollars), usd_b_scaled:1 (already billions), ratio:2, index:1, year; " +
       "prefixes signed:, abs:, from_millions: ...; suffix :abs. pack is inferred from data/<id>/ or the exhibit's lineage.",
     inputSchema: {
-      add: z.array(z.object({ name: z.string(), table: z.string(), where: z.record(z.string(), scalar), column: z.string(), ...flags }))
+      add: z.array(z.object({ name: z.string(), table: z.string(), where: z.record(z.string(), scalar), column: z.string(),
+        se_column: z.string().optional().describe("The column of the same row holding the standard error (e.g. rate_se)"), ...flags }))
         .optional().describe("Table facts"),
       derived: z.array(z.object({ name: z.string(), derivation: z.string(), value: z.union([z.number(), z.string()]).nullable().optional(),
         ...flags })).optional().describe("Derived facts (after the table facts of this call)"),

@@ -11,17 +11,24 @@
  *
  * exhibits/lineage.json: {"exhibits/<x>.csv": {"packs": [...], "tool": "compute", "from": alias,
  *   "inputs": {alias: {"path", "sha256", "columns"?}}, "steps": [...], "sha256": <the CSV's hash>}}. The older format is
- * {"exhibits/<x>.csv": [packs]}; lineagePacks() reads both.
+ * {"exhibits/<x>.csv": [packs]}; lineagePacks() reads both. compute's entries also hold "columns_from": for each
+ * column of the exhibit, the input columns its values were made from ("<input path>#<column>"; "?" first when that is
+ * not recorded), so a later replicate_se can tell a column made from the weight (replicate.ts).
+ *
+ * Every input is read, and the exhibit and lineage written, through wspath.ts (no symlink out of the workspace, no
+ * secrets place); nothing is written until every check has passed.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { namesHint } from "../core/compact.js";
 import { addStateCodes, alignCheck, CombineError, deflate, fiscalYear, toFiscal } from "./combine.js";
-import { compare, compile, evaluate, ExprError, inspect, isTruthy, parse as parseExpr, type Ctx, type Node } from "./expr.js";
+import { compare, compile, evaluate, ExprError, inspect, isTruthy, parse as parseExpr, TEXT_BUDGET, withTextBudget, type Ctx,
+  type Node } from "./expr.js";
 import { pyRepr } from "./pyfmt.js";
 import { replicateColumns, replicateSe } from "./replicate.js";
 import { cellText, csvGrid, headerOf, newRow, PARQUET_MAX_CELLS, parquetColumns, ParquetInputError, readParquetTable, sha256,
   tableCsv, tableFromGrid, type Row, type Table, type Value } from "./table.js";
+import { readProblem, redactedNote, scrubbed, writeProblem, writeWorkspaceFile } from "./wspath.js";
 
 export class ComputeError extends Error {}
 
@@ -35,7 +42,7 @@ export type Input = string | { path: string; columns?: string[] };
 export type Pipeline = { inputs: Record<string, Input>; steps: Step[]; from?: string };
 export type InputRecord = { path: string; sha256: string; columns?: string[] };
 export type LineageEntry = { packs: string[]; tool: string; from?: string; inputs: Record<string, InputRecord>;
-  steps: Step[]; sha256: string };
+  steps: Step[]; sha256: string; columns_from?: Record<string, string[]> };
 
 // ---------------------------------------------------------------------- paths and lineage
 export function relPath(p: string): string {
@@ -51,6 +58,8 @@ export function inputPath(workspace: string, rel: string): string {
   }
   const abs = path.resolve(workspace, r);
   if (path.relative(workspace, abs).startsWith("..")) throw new ComputeError(`input ${pyRepr(rel)} is outside the workspace`);
+  const why = readProblem(workspace, r);
+  if (why) throw new ComputeError(`input ${pyRepr(rel)}: will not read it: ${why}`);
   return abs;
 }
 
@@ -71,9 +80,10 @@ export function normInput(alias: string, v: unknown): { path: string; columns?: 
 }
 
 /** The Parquet copy fetch writes beside a large data/<id>/<table>.csv, when it is there and not older than the CSV. */
-function parquetCopy(csvAbs: string): string | null {
+function parquetCopy(workspace: string, csvAbs: string): string | null {
   if (!/[\\/]data[\\/][^\\/]+[\\/][^\\/]+\.csv$/i.test(csvAbs)) return null;
   const pq = csvAbs.replace(/\.csv$/i, ".parquet");
+  if (readProblem(workspace, path.relative(workspace, pq))) return null;
   try {
     return fs.statSync(pq).mtimeMs >= fs.statSync(csvAbs).mtimeMs ? pq : null;
   } catch {
@@ -228,6 +238,7 @@ export function neededColumns(p: Pipeline, header: string[]): string[] | null {
 }
 
 export function readLineage(workspace: string): Record<string, any> {
+  if (readProblem(workspace, LINEAGE)) return {};
   try {
     const v = JSON.parse(fs.readFileSync(path.join(workspace, LINEAGE), "utf8"));
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -243,10 +254,12 @@ export function lineagePacks(entry: unknown): string[] {
   return [];
 }
 
-export function writeLineage(workspace: string, lin: Record<string, unknown>): void {
+/** Write exhibits/lineage.json (a key typed into a recipe is replaced with [REDACTED]); true when one was. */
+export function writeLineage(workspace: string, lin: Record<string, unknown>): boolean {
   const sorted = Object.fromEntries(Object.keys(lin).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((k) => [k, lin[k]]));
-  fs.mkdirSync(path.join(workspace, "exhibits"), { recursive: true });
-  fs.writeFileSync(path.join(workspace, LINEAGE), JSON.stringify(sorted, null, 2) + "\n");
+  const [text, hit] = scrubbed(JSON.stringify(sorted, null, 2) + "\n");
+  writeWorkspaceFile(workspace, LINEAGE, text, (m) => new ComputeError(m));
+  return hit;
 }
 
 /** Validated pack ids, deduplicated in order (facts.py _packs). */
@@ -352,7 +365,7 @@ function rollup(t: Table, spec: unknown, by: string[]): Table {
   return { cols: [...by, ...names.filter((n) => !by.includes(n))], rows };
 }
 
-function join(t: Table, right: Table, step: Step): { table: Table; notes: string[] } {
+function join(t: Table, right: Table, step: Step): { table: Table; notes: string[]; origin: Map<string, ["l" | "r", string]> } {
   const how = step.how ?? "inner";
   if (how !== "inner" && how !== "left") throw new ComputeError(`join: how is "inner" or "left", not ${pyRepr(how)}`);
   let lk: string[], rk: string[];
@@ -403,7 +416,9 @@ function join(t: Table, right: Table, step: Step): { table: Table; notes: string
     }
   }
   if (unmatched) notes.push(`join: ${unmatched} left row(s) found no match` + (how === "inner" ? " and were dropped" : " (their right columns are empty)"));
-  return { table: { cols: [...t.cols.map((c) => lName.get(c)!), ...rOther.map((c) => rName.get(c)!)], rows }, notes };
+  const origin = new Map<string, ["l" | "r", string]>([...t.cols.map((c) => [lName.get(c)!, ["l", c]] as [string, ["l", string]]),
+    ...rOther.map((c) => [rName.get(c)!, ["r", c]] as [string, ["r", string]])]);
+  return { table: { cols: [...t.cols.map((c) => lName.get(c)!), ...rOther.map((c) => rName.get(c)!)], rows }, notes, origin };
 }
 
 function pivotWider(t: Table, spec: any): Table {
@@ -524,7 +539,7 @@ function wrap<T>(i: number, verb: string, fn: () => T): T {
   }
 }
 
-export type PipelineResult = { table: Table; notes: string[]; inputs: Record<string, InputRecord> };
+export type PipelineResult = { table: Table; notes: string[]; inputs: Record<string, InputRecord>; columnsFrom: Record<string, string[]> };
 
 /** Read the inputs and run the steps (no file is written). `parsed` keeps each input read once across calls (the
  * rerun replays many recipes over one large microdata file); it is keyed by path, content hash and columns, and is
@@ -570,7 +585,7 @@ export function runPipeline(workspace: string, p: Pipeline, parsed?: Map<string,
     let t = parsed?.get(key);
     if (!t) {
       // only some columns of a fetched CSV that has a Parquet copy: decode those columns from the copy (same table)
-      const pq = want && !x.parquet ? parquetCopy(x.abs) : null;
+      const pq = want && !x.parquet ? parquetCopy(workspace, x.abs) : null;
       t = pq ? readInput(x.alias, pq, { path: relPath(x.inp.path).replace(/\.csv$/, ".parquet"), columns: want },
         fs.readFileSync(pq), x.sha, x.header)
         : readInput(x.alias, x.abs, { path: x.inp.path, columns: want }, x.buf, x.sha, x.header);
@@ -578,8 +593,107 @@ export function runPipeline(workspace: string, p: Pipeline, parsed?: Map<string,
     }
     env.set(x.alias, t);
   }
-  const r = runSteps(p, env, false);
-  return { table: r.table, notes: r.notes, inputs };
+  // where each input column comes from: a data/ or published/ file's columns are as published; an exhibit's are what
+  // its lineage records (unknown, "?", when it records nothing)
+  const lin = prepared.some((x) => relPath(x.inp.path).startsWith("exhibits/")) ? readLineage(workspace) : {};
+  const provs = new Map<string, Prov>();
+  for (const x of prepared) {
+    const rel = relPath(x.inp.path);
+    const from = rel.startsWith("exhibits/") ? lin[rel]?.columns_from : undefined;
+    provs.set(x.alias, new Map(env.get(x.alias)!.cols.map((c) => [c, rel.startsWith("exhibits/")
+      ? new Set(from && Array.isArray(from[c]) ? from[c].map(String) as string[] : [`?${rel}#${c}`])
+      : new Set([`${rel}#${c}`])])));
+  }
+  const r = withTextBudget(TEXT_BUDGET, () => runSteps(p, env, false, provs));
+  const columnsFrom = Object.fromEntries(r.table.cols.map((c) => [c, [...(r.prov?.get(c) ?? [`?${c}`])].sort()]));
+  return { table: r.table, notes: r.notes, inputs, columnsFrom };
+}
+
+/** For each column of a table, the input columns ("<path>#<column>") its values were made from. */
+export type Prov = Map<string, Set<string>>;
+
+function depsOf(p: Prov, cols: Iterable<string>): Set<string> {
+  const out = new Set<string>();
+  for (const c of cols) for (const d of p.get(c) ?? [`?${c}`]) out.add(d);
+  return out;
+}
+
+const exprCols = (src: unknown): string[] => inspect(parseExpr(src)).cols;
+
+/** The provenance of the table a step made, from the one before it (conservative where a verb is not modelled: every
+ * new column then comes from every column before it). */
+function nextProv(verb: string, arg: any, by: string[], prev: Table, cur: Table, prov: Prov, envProv: Map<string, Prov>,
+  origin?: Map<string, ["l" | "r", string]>): Prov {
+  const of = (name: unknown): Prov => (name === "this" ? prov : envProv.get(String(name)) ?? new Map());
+  switch (verb) {
+    case "filter": case "orderby": case "slice": case "dedupe": case "align_check": case "select":
+      return prov;
+    case "as":
+      envProv.set(String(arg), prov);
+      return prov;
+    case "from":
+      return of(arg);
+    case "derive": {
+      const p = new Map(prov);
+      for (const [name, src] of exprs(arg, "derive")) p.set(name, depsOf(p, [...exprCols(src), ...by]));
+      return p;
+    }
+    case "rollup": {
+      const p: Prov = new Map(by.map((k) => [k, depsOf(prov, [k])]));
+      for (const [name, src] of exprs(arg, "rollup")) p.set(name, depsOf(prov, [...exprCols(src), ...by]));
+      return p;
+    }
+    case "rename":
+      return new Map(prev.cols.map((c, j) => [cur.cols[j], depsOf(prov, [c])]));
+    case "join": {
+      const right = of(arg);
+      return new Map(cur.cols.map((c) => {
+        const o = origin?.get(c);
+        return [c, o ? depsOf(o[0] === "l" ? prov : right, [o[1]]) : depsOf(prov, prev.cols)];
+      }));
+    }
+    case "pivot_wider": {
+      const namesFrom = String(arg.names_from), valuesFrom = strList(arg.values_from, "values_from");
+      const ids = arg.id_cols ? strList(arg.id_cols, "id_cols") : prev.cols.filter((c) => c !== namesFrom && !valuesFrom.includes(c));
+      const made = depsOf(prov, [namesFrom, ...valuesFrom]);
+      return new Map(cur.cols.map((c) => [c, ids.includes(c) ? depsOf(prov, [c]) : made]));
+    }
+    case "pivot_longer": {
+      const cols = strList(arg.cols, "cols");
+      const namesTo = String(arg.names_to ?? "name"), valuesTo = String(arg.values_to ?? "value");
+      return new Map(cur.cols.map((c) => [c, c === namesTo ? new Set<string>() : c === valuesTo ? depsOf(prov, cols) : depsOf(prov, [c])]));
+    }
+    case "concat": {
+      const all = [prov, ...(Array.isArray(arg) ? arg : [arg]).map(of)];
+      return new Map(cur.cols.map((c) => {
+        const out = new Set<string>();
+        for (const p of all) for (const d of p.get(c) ?? []) out.add(d);
+        return [c, out];
+      }));
+    }
+    case "fiscal_year": {
+      const o = typeof arg === "string" ? { date: arg } : arg || {};
+      return new Map(prov).set(String(o.as ?? "fiscal_year"), depsOf(prov, [String(o.date)]));
+    }
+    case "state_codes": {
+      const col = typeof arg === "string" ? arg : String(arg?.col);
+      const made = depsOf(prov, [col]);
+      const p = new Map(prov);
+      for (const c of cur.cols) if (!prev.cols.includes(c) || ["state_usps", "state_fips", "state_name"].includes(c)) p.set(c, made);
+      return p;
+    }
+    case "deflate": {
+      const o = arg || {};
+      const idx = of(o.index);
+      const made = depsOf(prov, [String(o.value), String(o.period)]);
+      for (const d of depsOf(idx, [String(o.index_period ?? o.period), String(o.index_value ?? "")])) made.add(d);
+      return new Map(prov).set(String(o.as ?? `${o.value}_real`), made);
+    }
+    default: {                                          // to_fiscal, replicate_se: from everything before
+      const all = depsOf(prov, prev.cols);
+      return new Map(cur.cols.map((c) => [c, by.includes(c) ? depsOf(prov, [c]) : all]));
+    }
+  }
 }
 
 /** Verbs whose result depends on the data's values (new columns from values, lookups, checks): a dry run stops there. */
@@ -588,10 +702,13 @@ const DRY_STOP = new Set(["pivot_wider", "pivot_longer", "to_fiscal", "deflate",
 const STRUCTURAL = /unknown column|no column|is not a table here|is not an input alias/;
 
 /** Run the steps over the tables in env (`dry`: on empty tables, as a check before the inputs are read). */
-function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean): { table: Table; notes: string[] } {
+function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean, provs?: Map<string, Prov>):
+  { table: Table; notes: string[]; prov?: Prov } {
   const start = p.from ?? Object.keys(p.inputs)[0];
   if (!env.has(start)) throw new ComputeError(`from: ${pyRepr(start)} is not an input alias (${Object.keys(p.inputs).join(", ")})`);
   let cur = env.get(start)!;
+  const envProv = provs ? new Map(provs) : undefined;
+  let prov = envProv?.get(start);
   const notes: string[] = [];
   const table = (name: unknown, what: string): Table => {
     if (name === "this") return cur;
@@ -615,9 +732,12 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean): { table: 
     const arg = step[verb];
     if (dry && DRY_STOP.has(verb)) break;
     const before = cur.rows;
+    const prev = cur;
+    let origin: Map<string, ["l" | "r", string]> | undefined;
+    let by: string[] = [];
     try {
     wrap(i, verb, () => {
-      const by = step.groupby === undefined ? [] : strList(step.groupby, "groupby");
+      by = step.groupby === undefined ? [] : strList(step.groupby, "groupby");
       if (by.length) need(cur, by, "groupby");
       switch (verb) {
         case "filter":
@@ -652,6 +772,7 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean): { table: 
         case "join": {
           const r = join(cur, table(arg, "join"), step);
           cur = r.table;
+          origin = r.origin;
           notes.push(...r.notes);
           break;
         }
@@ -726,7 +847,8 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean): { table: 
           break;
         }
         case "replicate_se": {
-          const r = replicateSe(cur, arg, by);
+          const p0 = prov;
+          const r = replicateSe(cur, arg, by, p0 ? (c) => p0.get(c) ?? new Set([`?${c}`]) : undefined);
           cur = r.table;
           notes.push(...r.notes);
           break;
@@ -751,15 +873,42 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean): { table: 
     if (OWNED.has(before) && ["filter", "select", "orderby", "slice", "dedupe"].includes(verb)) OWNED.add(cur.rows);
     // a table kept under a name may be read again: its rows are shared from now on
     if (verb === "as") OWNED.delete(cur.rows);
+    if (prov && envProv) prov = wrap(i, verb, () => nextProv(verb, arg, by, prev, cur, prov!, envProv, origin));
     } catch (e) {
       // the dry run reports only what the data cannot change: a column or table that does not exist
       if (!dry || (e instanceof ComputeError && STRUCTURAL.test(e.message))) throw e;
       break;
     }
   }
-  return { table: cur, notes };
+  return { table: cur, notes, prov };
 }
 
+
+/** The packs a source with no recorded pack may name (a published/ page's figure, an exhibit with no lineage, a
+ * write_table table): the packs this workspace fetched from (data/<id>/). */
+export function fetchedPacks(workspace: string): string[] {
+  const d = path.join(workspace, "data");
+  if (readProblem(workspace, "data") || !fs.existsSync(d)) return [];
+  return fs.readdirSync(d).filter((x) => PACK_ID.test(x) && !readProblem(workspace, `data/${x}`) &&
+    fs.statSync(path.join(d, x)).isDirectory()).sort();
+}
+
+/** The packs a set of workspace files may be attributed to: data/<id>/ is <id>; an exhibit made by compute, the
+ * packs its lineage records; any other source (published/, a write_table table, an exhibit with no lineage), the packs
+ * this workspace fetched from. */
+export function allowedPacks(workspace: string, rels: string[]): string[] {
+  const lin = readLineage(workspace);
+  const out = new Set<string>();
+  for (const rel of rels) {
+    const m = /^data\/([^/]+)\//.exec(rel);
+    const entry = lin[rel];
+    if (m) out.add(m[1]);
+    else if (rel.startsWith("exhibits/") && entry && (Array.isArray(entry) || entry.tool !== "write_table")) {
+      lineagePacks(entry).forEach((p) => out.add(p));
+    } else fetchedPacks(workspace).forEach((p) => out.add(p));
+  }
+  return [...out];
+}
 
 /** The packs an exhibit's inputs come from: data/<id>/ is <id>; an exhibit carries its lineage; published/ none. */
 export function inferPacks(workspace: string, inputs: Record<string, { path: string }>): string[] {
@@ -782,23 +931,37 @@ export function compute(workspace: string, a: ComputeArgs) {
   if (Object.entries(a.inputs || {}).some(([k, r]) => relPath(normInput(k, r).path) === save)) {
     throw new ComputeError(`save_as ${save} is also an input: save to a new name, so the exhibit can be replayed from its inputs`);
   }
+  // every check before anything is written: the exhibit and its lineage entry are written together or not at all
+  const given = a.packs !== undefined && a.packs !== null ? packList(a.packs) : null;
+  for (const why of [writeProblem(workspace, save), writeProblem(workspace, LINEAGE)]) {
+    if (why) throw new ComputeError(`save_as ${save}: will not write it: ${why}`);
+  }
   const r = runPipeline(workspace, a);
-  const text = tableCsv(r.table);
-  const abs = path.join(workspace, save);
-  fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, text);
-  const packs = a.packs !== undefined && a.packs !== null ? packList(a.packs) : inferPacks(workspace, r.inputs);
+  let packs = inferPacks(workspace, r.inputs);
+  if (given) {
+    const allowed = allowedPacks(workspace, Object.values(r.inputs).map((x) => x.path));
+    const bad = given.filter((p) => !allowed.includes(p));
+    if (bad.length) {
+      throw new ComputeError(`packs ${pyRepr(bad)}: none of this step's inputs came from ${bad.length > 1 ? "those sources" : "that source"} ` +
+        `(they come from ${allowed.length ? pyRepr(allowed) : "no fetched source"}); leave packs out to have them inferred`);
+    }
+    packs = given;
+  }
+  // a key typed into the steps (a filter value, a derive text) is replaced in the files, as in fetch's files
+  const [text, hitCsv] = scrubbed(tableCsv(r.table));
   const entry: LineageEntry = { packs, tool: "compute", ...(a.from ? { from: a.from } : {}), inputs: r.inputs, steps: a.steps,
-    sha256: sha256(text) };
+    sha256: sha256(text), columns_from: r.columnsFrom };
   const lin = readLineage(workspace);
   lin[save] = entry;
-  writeLineage(workspace, lin);
+  const abs = writeWorkspaceFile(workspace, save, text, (m) => new ComputeError(m));
+  const hitLin = writeLineage(workspace, lin);
+  const redacted = [...(hitCsv ? [save] : []), ...(hitLin ? [LINEAGE] : [])];
   const n = Math.max(0, Math.min(Number(a.preview ?? 20), 50));
   const pv = previewRows(r.table, n);
   return {
     file: abs, rel: save, rows: r.table.rows.length, columns: r.table.cols,
     preview: pv.rows, ...(pv.note ? { preview_note: pv.note } : {}),
-    notes: r.notes, packs,
+    notes: redacted.length ? [...r.notes, redactedNote(redacted)] : r.notes, packs,
   };
 }
 

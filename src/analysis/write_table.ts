@@ -4,13 +4,13 @@
  *   exhibits/sensitivity.csv  each judgment call's alternative, with both headlines (registered facts)
  *   published/<name>.csv      a figure only an agency page publishes, as the page shows it (source_url, accessed)
  * Every other exhibit comes from compute (its steps are replayed by rerun). A table written here is recorded in
- * exhibits/lineage.json with its hash (tool "write_table"), so rerun can tell it was not edited afterwards.
+ * exhibits/lineage.json with its hash (tool "write_table"), so rerun can tell it was not edited afterwards. The file
+ * is written through wspath.ts (no symlink out of the workspace), with any key in the rows replaced first.
  */
 import { createHash } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { writeCsv } from "../core/tabular.js";
-import { readLineage, writeLineage } from "./compute.js";
+import { LINEAGE, readLineage, writeLineage } from "./compute.js";
+import { redactedNote, scrubbed, writeProblem, writeWorkspaceFile } from "./wspath.js";
 
 export class WriteTableError extends Error {}
 
@@ -40,16 +40,20 @@ export function writeTable(workspace: string, a: { path: string; columns: string
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.accessed))) throw new WriteTableError(`row ${i + 1}: accessed must be YYYY-MM-DD`);
     });
   }
-  const text = writeCsv(rows, cols);
-  const abs = path.join(workspace, rel);
-  fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, text);
+  for (const r of published ? [rel] : [rel, LINEAGE]) {
+    const why = writeProblem(workspace, r);
+    if (why) throw new WriteTableError(`will not write ${r}: ${why}`);
+  }
+  const [text, hit] = scrubbed(writeCsv(rows, cols));
+  const abs = writeWorkspaceFile(workspace, rel, text, (m) => new WriteTableError(m));
+  let hitLin = false;
   if (!published) {
     const lin = readLineage(workspace);
     lin[rel] = { packs: [], tool: "write_table", sha256: createHash("sha256").update(text).digest("hex") };
-    writeLineage(workspace, lin);
+    hitLin = writeLineage(workspace, lin);
   }
-  return { status: "ok", path: abs, rows: rows.length, columns: cols,
+  const redacted = [...(hit ? [rel] : []), ...(hitLin ? [LINEAGE] : [])];
+  return { status: "ok", path: abs, rows: rows.length, columns: cols, ...(redacted.length ? { notes: [redactedNote(redacted)] } : {}),
     next: published ? "Register facts from it like any CSV, and say in the answer that the figure was read from that page."
       : "audit_answer / audit_report check this table against the registered facts." };
 }

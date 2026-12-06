@@ -29,7 +29,7 @@
  * value that rounds to zero never prints a minus sign; "1 percentage point", "0.1 percentage point",
  * "1 basis point" are singular; percent is spelled out; raw never adds digit grouping.
  */
-import { decRound, fixed, gfmt, pyFloat, pyRepr } from "./pyfmt.js";
+import { decRound, fixed, gfmt, MAX_DIGITS, pyFloat, pyRepr } from "./pyfmt.js";
 
 export const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 export const FROM_SCALES: Record<string, number> = { from_thousands: 1e3, from_millions: 1e6, from_billions: 1e9 };
@@ -85,7 +85,15 @@ export function parseFmt(fmt: string): [string[], string, number, boolean] {
       "number: num:0; a rate already in percent: pct100:1; a share 0-1: pct:1)");
   }
   let digits = 0, absolute = false;
-  if (parts.length && /^-?\d+$/.test(parts[0])) digits = parseInt(parts.shift()!, 10);
+  if (parts.length && /^-?\d+$/.test(parts[0])) {
+    // checked before any rounding: num:-30000000 would build a 30-million-digit number
+    const d = parts.shift()!;
+    digits = d.replace(/^-?0*/, "").length > 3 ? Infinity : parseInt(d, 10);
+    if (!(Math.abs(digits) <= MAX_DIGITS)) {
+      throw new FormatError(`fact format ${pyRepr(fmt)}: digits ${d} is out of range: use -${MAX_DIGITS} to ${MAX_DIGITS} ` +
+        "(e.g. num:0, pct:1, dollars:-3)");
+    }
+  }
   if (parts.length && parts[0] === "abs") {
     absolute = true;
     parts.shift();

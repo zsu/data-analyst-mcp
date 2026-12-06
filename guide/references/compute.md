@@ -14,6 +14,9 @@ Each step is an object with one verb:
 - `{orderby: [col, "-col" for descending]}`, `{slice: n | [start, end]}`, `{dedupe: true | [cols]}`,
   `{concat: [aliases]}`.
 - `{as: name}` keeps the current table under a name; `{from: name}` switches to a table.
+- `packs` (optional) names the result's source packs; by default they are inferred from the inputs. A pack none
+  of the inputs came from is refused (a `data/<id>/` input is `<id>`; an exhibit input carries the packs of its
+  lineage; a `published/` input may name a pack this workspace fetched from).
 - Combine helpers:
   - `{fiscal_year: {date, as?}}`.
   - `{to_fiscal: {date, value, how: sum|mean|last, freq: M|Q}}` adds `periods` and `complete`; incomplete years
@@ -27,7 +30,13 @@ Each step is an object with one verb:
 Column names (`col("a b")` for odd names), numbers, `"text"`, `true`/`false`/`null`, `+ - * / % **`,
 `== != < <= > >=`, `&& || !` (and/or/not), `c ? a : b`. Nothing else runs: no property access, no other calls.
 CSV cells that are plain numbers are numbers; `"1,234"` stays text until `number()`; an empty cell is null (a
-gap). Parquet cells are typed the same way. The functions, aggregates and windows are listed at the end.
+gap). Parquet cells are typed the same way. A `True`/`False` column counts as 1/0 against a number, in `==` and
+`!=` as in `sum()`: `flag == 1` matches the True rows. The functions, aggregates and windows are listed at the end.
+
+Limits, so one recipe cannot stall the server for everyone: a text value a function makes (`concat`, `replace`,
+`zfill`, `+` on text, `upper`) holds at most 100,000 characters, and one compute makes at most 200 million
+characters of text in all; `zfill` widths are 0 to 100,000; `round(x, digits)` and fact formats take digits from
+-20 to 20.
 
 ## Big inputs
 Read only the columns needed: `{alias: {path, columns: [...]}}`. compute also reads only the columns a recipe
@@ -46,6 +55,31 @@ and `<name>_moe` (90 percent by default, as Census publishes).
   Use the method the pack's notes name.
 - An SE of a difference or ratio needs it as one estimate, e.g.
   `"sum(W*(YEAR==2024)*X)/sum(W*(YEAR==2024)) - sum(W*(YEAR==2023)*X)/sum(W*(YEAR==2023))"`.
+- Write the weight into the estimate itself. Only the weight column is replaced by each replicate weight, so a
+  column made from the weight in an earlier step (`derive: {WX: "W * X"}`, then `sum(WX) / sum(W)`) would keep
+  the full-sample weight in every replicate and the SE would come out far too small. compute records where each
+  column comes from and refuses an estimate that reads a column made from the weight or a replicate weight, or a
+  column whose origin is not recorded (an exhibit made before compute recorded it: remake it with compute).
+  Columns made from other columns (`derive: {poor: "POVPIP < 100"}`) are fine.
 
 `{replicate_se: {estimate: col, replicates, method, as?}}` instead reads a table that already holds replicate
 estimates (one row per estimate) and adds `<as>_se` and `<as>_moe` to each row.
+
+## Facts
+`facts` registers every number an answer or report cites.
+- A table fact (`add`) is one cell: `{name, table, where, column}`. Its value is read from the cell.
+- A derived fact (`derived`) has a derivation. Written as an expression over fact names (`"d2024 / d2020 - 1"`),
+  it is computed (leave value out) and the rerun recomputes it. An expression that names a fact that is not
+  registered (a typo, a removed fact) is refused, never taken as prose. A prose derivation needs value.
+- A fact that another fact's derivation uses cannot be removed alone: remove both in the same call.
+- A standard error is read from a cell, never typed: `se_column: "rate_se"` (the same row of a table fact, e.g.
+  the `_se` column replicate_se adds) or `se: {table, where, column}`. The fact records the cell (`se_source`) and
+  the rerun reads it again; a typed `se` number is refused.
+- `pack` (or the call's default) must be a pack the fact's source came from: the `data/<id>/` folder, the
+  exhibit's lineage, the facts its derivation uses, or, for prose or a `published/` figure, a pack this workspace
+  fetched from.
+- Names starting with `__`, and `constructor`, `prototype`, `hasOwnProperty`, `toString`, `valueOf`, are refused.
+
+Every path these tools read or write stays inside the workspace: a symlink that leads out of it is refused, and a
+key typed into a recipe, a table row, a label or a cited page is replaced with `[REDACTED]` in the saved file (the
+result says so).

@@ -16,6 +16,11 @@
  *   estimates  {estimate: column, replicates, method, as?, confidence?}: a row per estimate with its published
  *              replicate estimates beside it (Census variance replicate tables); adds <as>_se and <as>_moe to each row.
  * replicates: a list of columns or a range "PWGTP1:PWGTP80".
+ *
+ * Only the weight column itself is replaced by each replicate weight. A column made from the weight in an earlier
+ * step (derive WX = W * X) would keep the full-sample weight in every replicate, and the SE would come out far too
+ * small with no sign of it; so compute passes where each column comes from (its provenance), and an estimate that
+ * reads a column made from the weight or a replicate weight, or a column whose origin is not recorded, is refused.
  */
 import { ComputeError, groupRows, need, strList } from "./compute.js";
 import { compile, evaluate, inspect, substituteColumn, type Node } from "./expr.js";
@@ -102,7 +107,10 @@ function se(theta: number | null, reps: (number | null)[], c: number): number | 
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-export function replicateSe(t: Table, spec: unknown, by: string[]): { table: Table; notes: string[] } {
+/** The input columns ("<path>#<column>", "?..." when not recorded) a column was made from. */
+export type Sources = (col: string) => Set<string>;
+
+export function replicateSe(t: Table, spec: unknown, by: string[], sources?: Sources): { table: Table; notes: string[] } {
   if (!spec || typeof spec !== "object" || Array.isArray(spec)) {
     throw new ComputeError("{estimates: {name: expr}, weight, replicates, method} for microdata, or " +
       "{estimate: column, replicates, method} for a table of replicate estimates");
@@ -120,10 +128,33 @@ export function replicateSe(t: Table, spec: unknown, by: string[]): { table: Tab
   const range = `${reps[0]}-${reps[reps.length - 1]}`;
   const how = `SE = sqrt(${m.text} * sum over r of (estimate_r - estimate)^2) over ${reps.length} replicates ${range} (${m.name}); ` +
     `MOE = ${z} * SE (${conf} percent)`;
-  return micro ? fromMicrodata(t, o, by, reps, m, z, how) : fromEstimates(t, o, by, reps, m, z, how);
+  return micro ? fromMicrodata(t, o, by, reps, m, z, how, sources) : fromEstimates(t, o, by, reps, m, z, how);
 }
 
-function fromMicrodata(t: Table, o: Record<string, any>, by: string[], reps: string[], m: Method, z: number, how: string) {
+/** Refuse an estimate that reads a column made from the weight or a replicate weight (or of unrecorded origin). */
+function checkSources(name: string, cols: string[], weight: string, reps: string[], sources: Sources): void {
+  const weights = new Set<string>();
+  for (const w of [weight, ...reps]) for (const d of sources(w)) weights.add(d);
+  for (const c of cols) {
+    if (c === weight || reps.includes(c)) continue;
+    const from = [...sources(c)];
+    const unknown = from.find((d) => d.startsWith("?"));
+    if (unknown) {
+      const file = /^\?(.*)#/.exec(unknown)?.[1];
+      const where = file ? ` (${file} has no column record in its lineage)` : "";
+      throw new ComputeError(`estimate ${name} reads ${c}, whose origin is not recorded${where}, so it cannot be told whether ` +
+        `it was made from the weight ${weight}: remake that exhibit with compute, or compute the SE from the data file itself`);
+    }
+    if (from.some((d) => weights.has(d))) {
+      throw new ComputeError(`estimate ${name} reads ${c}, which was made from the weight ${weight} (or a replicate weight) in an ` +
+        `earlier step: only ${weight} itself is replaced by each replicate weight, so the SE would come out too small. Write the ` +
+        `weight into the estimate instead, e.g. sum(${weight} * X) / sum(${weight}) rather than sum(WX) / sum(${weight})`);
+    }
+  }
+}
+
+function fromMicrodata(t: Table, o: Record<string, any>, by: string[], reps: string[], m: Method, z: number, how: string,
+  sources?: Sources) {
   const weight = o.weight;
   if (typeof weight !== "string" || !weight) throw new ComputeError("weight names the full-sample weight column (PWGTP, MARSUPWT, PERWT ...)");
   need(t, [weight], "replicate_se weight");
@@ -141,6 +172,7 @@ function fromMicrodata(t: Table, o: Record<string, any>, by: string[], reps: str
         "and it has no replicate standard error: weight it, or put it in also");
     }
     if (!info.agg) throw new ComputeError(`estimate ${name} is not an aggregate (sum, mean, weighted_mean ...) over the rows`);
+    if (sources) checkSources(name, info.cols, weight, reps, sources);
     return { name, node, reps: reps.map((r) => substituteColumn(node, weight, r)) };
   });
   const also = o.also === undefined ? [] : (() => {

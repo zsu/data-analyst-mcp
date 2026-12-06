@@ -71,12 +71,24 @@ function decimalOf(x: number): { m: bigint; e: number } {
 
 const pow10 = (n: number) => 10n ** BigInt(n);
 
+/** The most decimal digits (either way) a rounding takes: round(x, 30000000) would build a 30-million-digit number
+ * per value and stall the whole server. A double holds about 17 significant digits, so 20 loses nothing real. */
+export const MAX_DIGITS = 20;
+
+/** Throws when digits is not a whole number from -MAX_DIGITS to MAX_DIGITS (checked before any BigInt work). */
+export function checkDigits(digits: number, what = "digits"): void {
+  if (!Number.isInteger(digits) || Math.abs(digits) > MAX_DIGITS) {
+    throw new RangeError(`${what} is a whole number from -${MAX_DIGITS} to ${MAX_DIGITS}, not ${digits}`);
+  }
+}
+
 /**
  * x * mul / div rounded to `digits` decimals (negative: tens, hundreds ...), in decimal on the shortest form of x
  * (so 0.145 * 100 is 14.5). mode "half_up" rounds ties away from zero (Decimal ROUND_HALF_UP); "half_even" is
  * Python's round(). div must be a power of ten. A zero result is never negative.
  */
 export function decRound(x: number, digits: number, mul = 1, div = 1, mode: "half_up" | "half_even" = "half_up"): number {
+  checkDigits(digits);
   if (!Number.isFinite(x)) return x;
   let { m, e } = decimalOf(x);
   m *= BigInt(mul);
@@ -120,6 +132,7 @@ function exactBinary(x: number): { num: bigint; exp2: number } {
 
 /** Python round(x, n): the exact binary value rounded half to even (round(2.675, 2) is 2.67, round(0.5) is 0). */
 export function pyRound(x: number, n = 0): number {
+  checkDigits(n);
   if (!Number.isFinite(x) || x === 0) return x;
   const { num, exp2 } = exactBinary(x);
   // x * 10^n = num * 2^exp2 * 10^n = A / B
