@@ -41,6 +41,9 @@
     "parole",
     "capital punishment",
     "death row",
+    "correctional population",
+    "correctional supervision",
+    "community supervision",
     "executions"
   ],
   "questions": [
@@ -52,7 +55,8 @@
     "imprisonment rate per 100,000 residents",
     "jail population and incarceration rate",
     "adults on probation or parole by state",
-    "prisoners under sentence of death by state"
+    "prisoners under sentence of death by state",
+    "persons under correctional supervision (probation, parole, prison, jail) by year"
   ],
   "homepage": "https://bjs.ojp.gov/",
   "terms_url": "https://bjs.ojp.gov/national-crime-victimization-survey-ncvs-api",

@@ -64,6 +64,40 @@
       "params": {"benchmark": {"required": true, "desc": "a benchmark name, e.g. Public_AR_Current"}},
       "records": "vintages",
       "paging": {"type": "none"}
+    },
+    "geography": {
+      "path": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_{vintage}/MapServer/{layer}/query",
+      "method": "GET",
+      "description": "TIGERweb: a geography's attributes in the vintage asked for, one row per feature: geography, vintage, layer, GEOID, NAME, AREALAND and AREAWATER (square meters, the Gazetteer's ALAND and AWATER), INTPTLAT and INTPTLON (internal point, as published), then the layer's other codes (STATE, COUNTY, BASENAME, LSADC, FUNCSTAT, ...).",
+      "params": {
+        "vintage": {"in": "spec", "required": true, "desc": "the TIGERweb service, chosen to match the data the geography is joined to: Current, ACS2012-ACS2026 (no ACS2020), Census2010, Census2020, ECON2012 (e.g. \"ACS2023\"); named in the citation"},
+        "geography": {"in": "spec", "required": true, "enum": ["state", "county", "county_subdivision", "tract", "block_group", "block", "place", "congressional_district", "state_legislative_upper", "state_legislative_lower", "school_district", "school_district_unified", "school_district_secondary", "school_district_elementary", "zcta", "puma", "cbsa", "csa"], "desc": "the geography type (place, school_district and cbsa read every layer of that kind)"},
+        "geoid": {"in": "spec", "desc": "one GEOID or a list (\"24031\", \"24031700101\"); none: every feature within"},
+        "within": {"in": "spec", "desc": "a state (2-digit FIPS) or county (5 digits) to list the features in"},
+        "name": {"in": "spec", "desc": "a name as published (NAME or BASENAME, case ignored), e.g. \"Montgomery County\""},
+        "layer": {"in": "spec", "desc": "optional: the layer's name or id in the service, when the geography has several (e.g. \"Census Designated Places\")"}
+      },
+      "records": "features",
+      "paging": {"type": "none"},
+      "max_rows": 100000
+    },
+    "boundary": {
+      "path": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_{vintage}/MapServer/{layer}/query",
+      "method": "GET",
+      "description": "TIGERweb: the same rows as geography plus vertices and parts, and the boundaries as a GeoJSON FeatureCollection (longitude/latitude, EPSG:4326) written beside the table as <name>.geojson. Refused before download when more than max_rows features match, and stopped when the boundaries pass max_vertices.",
+      "params": {
+        "vintage": {"in": "spec", "required": true, "desc": "the TIGERweb service, chosen to match the data the geography is joined to: Current, ACS2012-ACS2026 (no ACS2020), Census2010, Census2020, ECON2012 (e.g. \"ACS2023\"); named in the citation"},
+        "geography": {"in": "spec", "required": true, "enum": ["state", "county", "county_subdivision", "tract", "block_group", "block", "place", "congressional_district", "state_legislative_upper", "state_legislative_lower", "school_district", "school_district_unified", "school_district_secondary", "school_district_elementary", "zcta", "puma", "cbsa", "csa"], "desc": "the geography type (place, school_district and cbsa read every layer of that kind)"},
+        "geoid": {"in": "spec", "desc": "one GEOID or a list (\"24031\", \"24031700101\"); none: every feature within"},
+        "within": {"in": "spec", "desc": "a state (2-digit FIPS) or county (5 digits) to list the features in"},
+        "name": {"in": "spec", "desc": "a name as published (NAME or BASENAME, case ignored), e.g. \"Montgomery County\""},
+        "layer": {"in": "spec", "desc": "optional: the layer's name or id in the service, when the geography has several (e.g. \"Census Designated Places\")"},
+        "max_vertices": {"in": "spec", "desc": "optional: the most vertices kept in the file (default 250,000; at most 5,000,000); a state or a coastline county has hundreds of thousands"},
+        "max_allowable_offset": {"in": "spec", "desc": "optional: simplify on the server, in degrees (0.001 is about 100 m); the areas in the table stay the published ones"}
+      },
+      "records": "features",
+      "paging": {"type": "none"},
+      "max_rows": 500
     }
   },
   "catalog": {}

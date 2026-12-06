@@ -27,9 +27,15 @@ export type Spec = { description?: string; requests: SpecRequest[]; [k: string]:
  */
 export type PingResult = { auth_ok?: boolean | null; reachable?: boolean; kind: string; detail: string };
 
+/**
+ * What an adapter's fetch may return beside its tables: files written into data/<id>/ as they are (a GeoJSON
+ * boundary, by name), and the vintage the citation names.
+ */
+export type FetchExtra = { files?: Record<string, Buffer>; vintage?: string };
+
 /** Hooks a standard pack's adapter may define (the Python adapter.py hook names, in camelCase). */
 export type Adapter = {
-  fetch?: (spec: Spec, pack: Pack, route: string) => Promise<[Tables, string[]]>;
+  fetch?: (spec: Spec, pack: Pack, route: string) => Promise<[Tables, string[]] | [Tables, string[], FetchExtra]>;
   checkSpec?: (spec: Spec, pack: Pack) => string[];
   beforeRequest?: (req: SpecRequest, ep: any, params: Record<string, unknown>) => Record<string, unknown> | void;
   normalize?: (req: SpecRequest, ep: any, rows: Row[]) => Row[];

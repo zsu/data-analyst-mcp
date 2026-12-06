@@ -181,6 +181,7 @@ export function citation(p: Policy, route = "", vals: Record<string, string> = {
   v.dataset ??= "";
   v.vintage ??= "";
   v.url ??= p.homepage || "";
-  const tmpl = route === "keyless_file" ? p.routes?.manual?.keyless_citation : null;
-  return String(tmpl || p.citation).replace(/\{(\w+)\}/g, (all, k) => (k in v ? v[k] : all));
+  const tmpl = String((route === "keyless_file" ? p.routes?.manual?.keyless_citation : null) || p.citation);
+  // an empty vintage takes its separator with it ("..., {vintage}, ..." reads "..., ...")
+  return (v.vintage ? tmpl : tmpl.replace(/,\s*\{vintage\}/g, "")).replace(/\{(\w+)\}/g, (all, k) => (k in v ? v[k] : all));
 }

@@ -12,7 +12,9 @@
  *     type-of-service-by-source-of-funds files are CSV, the tables are one .xlsx per table.
  *   - www.ssa.gov answers every script with HTTP 403 (Akamai "Access Denied"), so SSA requests are never fetched:
  *     refusedHosts sends fetch to the manual route, fetch raises DataError("blocked"), and parseUpload reads the
- *     workbook the user saves from a browser (SingleYearTRTables_TR<year>.xlsx, one sheet per table).
+ *     workbook the user saves from a browser (SingleYearTRTables_TR<year>.xlsx, one sheet per table). On
+ *     2026-12-06 www.ssa.gov/oact/TR answered this client with HTTP 200, so the manual bundle looks the newest
+ *     workbook up there (manualItemsAsync) and keeps the known link when it is refused again.
  * How a table is read: _actuaries_read.ts.
  */
 import fs from "node:fs";
@@ -28,6 +30,8 @@ const SSA_REFUSED = "www.ssa.gov answers every script with HTTP 403 (Akamai 'Acc
   "2026-10-30; no API key is involved), so Social Security Trustees Report tables (ssa_tr_table) " +
   "cannot be fetched from here";
 const MAX_NOTE_LINES = 6;
+/** when the links in endpoints.json (medicare_known, nhe_downloads, ssa_latest_known) were read */
+const KNOWN_ON = "2026-10-30";
 
 const blank = (v: unknown) => v === null || v === undefined || v === "";
 const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -208,8 +212,8 @@ async function fetch(spec: Spec, pack: Pack): Promise<[Tables, string[]]> {
 }
 
 /**
- * Download links. Python looked the newest ZIP links up on the CMS pages first (falling back to the names in
- * endpoints.json when a page could not be read); this hook is synchronous, so it always gives the known names.
+ * Download links without reading any page: the names in endpoints.json (medicare_known, nhe_downloads, the SSA
+ * workbook of ssa_latest_known). manualItemsAsync reads the pages first and keeps these only where a page fails.
  */
 function manualItems(spec: Spec, pack: Pack): any[] {
   const eps = pack.endpoints;
@@ -249,6 +253,72 @@ function manualItems(spec: Spec, pack: Pack): any[] {
   return items;
 }
 
+/** The SSA single-year tables workbook of a report year (the newest: "Latest Release" on the reports page). */
+async function ssaWorkbook(client: Client, cache: Cache, eps: any, p: Record<string, any>): Promise<[string, number]> {
+  let y = pyInt(p.report_year);
+  if (blank(p.report_year)) {
+    const m = /Latest Release\s*:\s*<a\b[^>]*href="(\d{4})\/index\.html"/i.exec(decode(await get(client, cache, eps.ssa_reports)));
+    if (!m) throw new DataError(`${eps.ssa_reports} names no latest report (the page changed)`, "api");
+    y = parseInt(m[1], 10);
+  }
+  const idx = fmtYear(eps.ssa_index, y as number);
+  const hit = pageLinks(decode(await get(client, cache, idx))).find(([href]) => /SingleYearTRTables_TR\d{4}\.xlsx$/i.test(href));
+  if (!hit) throw new DataError(`${idx} links no single-year tables workbook`, "api");
+  return [new URL(hit[0], idx).href, y as number];
+}
+
+/** The link a request's page gives now (the CMS pages fetch reads, or the SSA report pages). */
+async function liveItem(client: Client, cache: Cache, pack: Pack, r: SpecRequest): Promise<any | null> {
+  const eps = pack.endpoints;
+  const base = String(eps.base_url).replace(/\/+$/, "");
+  const p: Record<string, any> = r.params || {};
+  const e = r.endpoint || "";
+  const item = (url: string, note: string, ext: string) => ({ name: `${r.name}#1`, request: r.name, url,
+    filename: basename(url), also_ext: [ext], needs_key: false, method: "GET", body: null, note });
+  const abs = (href: string) => (href.startsWith("/") ? base + href : href);
+  if (e === "ssa_tr_table") {
+    const [url, y] = await ssaWorkbook(client, cache, eps, p);
+    return item(url, `the ${y} Trustees Report single-year tables (linked as 'Excel' on ${fmtYear(eps.ssa_index, y)}). ` +
+      "www.ssa.gov has refused scripts with HTTP 403: if the download script gets 403, open the link in a web browser. " +
+      "Upload the .xlsx as saved.", ".xlsx");
+  }
+  if (e.startsWith("medicare_tr")) {
+    const years = await medicareZips(client, cache, eps);
+    const y = medicareYear(p, years, r.name);
+    return item(abs(years.get(y)!), `the ${y} Medicare Trustees Report tables ZIP, linked from ${base + eps.pages.medicare}; ` +
+      "upload it as downloaded", ".zip");
+  }
+  if (e.startsWith("nhe_")) {
+    const [zp, t] = await nheZip(client, cache, eps, String(p.file));
+    return item(abs(zp), `'${t}' on ${base + eps.pages[eps.nhe_downloads[p.file].page]}; upload it as downloaded`, ".zip");
+  }
+  return null;
+}
+
+/**
+ * Download links read from the pages: the newest (or asked-for) Medicare Trustees Report ZIP and the NHE ZIPs on
+ * the CMS pages, and the SSA workbook from www.ssa.gov/oact/TR. Where a page cannot be read (www.ssa.gov has
+ * answered scripts with 403), the request keeps manualItems' link, with a note that says so.
+ */
+async function manualItemsAsync(spec: Spec, pack: Pack): Promise<any[]> {
+  const client = gr.clientFor(pack);
+  const cache: Cache = new Map();
+  const items: any[] = [];
+  for (const r of spec.requests || []) {
+    const pinned = manualItems({ ...spec, requests: [r] }, pack);
+    if (!pinned.length) continue;
+    try {
+      const live = await liveItem(client, cache, pack, r);
+      items.push(...(live ? [live] : pinned));
+    } catch (x) {
+      if (!(x instanceof DataError)) throw x;
+      items.push(...pinned.map((i) => ({ ...i, note: `${String(i.note).replace(/\.?$/, ".")} The page could not be read when this bundle was made ` +
+        `(${x.message}), so this is the link known on ${KNOWN_ON}: check that it is the newest.` })));
+    }
+  }
+  return items;
+}
+
 function parseUpload(pack: Pack, req: SpecRequest, files: string[]): Row[] {
   const p: Record<string, any> = req.params || {};
   const notes: string[] = [];
@@ -281,5 +351,5 @@ function parseUpload(pack: Pack, req: SpecRequest, files: string[]): Row[] {
   return asTable(rows);
 }
 
-const adapter: Adapter = { refusedHosts, checkSpec, fetch, manualItems, parseUpload };
+const adapter: Adapter = { refusedHosts, checkSpec, fetch, manualItems, manualItemsAsync, parseUpload };
 export default adapter;

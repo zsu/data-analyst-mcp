@@ -1,4 +1,9 @@
 {
  "GET https://api.ojp.gov/bjsdataset/v1/gcuy-rt5g.json?%24order=%3Aid&%24select=year%2C+newcrime%2C+newoff%2C+seriousviolent%2C+notify%2C+newwgt&%24where=year+%3D+%272024%27+AND+newcrime+%3D+%271%27&%24limit=50000&%24offset=0": "r001.json",
- "GET https://bjs.ojp.gov/document/cv24.zip": "r002.bin"
+ "GET https://bjs.ojp.gov/document/cv24.zip": "r002.bin",
+ "GET https://bjs.ojp.gov/document/cpus23st.zip": "r003.bin",
+ "GET https://bjs.ojp.gov/document/p23st.zip": "r004.bin",
+ "GET https://bjs.ojp.gov/document/cp23st.zip": "r005.bin",
+ "GET https://bjs.ojp.gov/document/ji24st.zip": "r006.bin",
+ "GET https://bjs.ojp.gov/document/ppus24.zip": "r007.bin"
 }

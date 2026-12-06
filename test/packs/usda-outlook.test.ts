@@ -122,21 +122,43 @@ describe("usda-outlook", () => {
     expect(JSON.stringify(f)).toContain("reissued as a corrected v2 report");
   });
 
-  it("manual bundle links (the pages are not read here: the fallback links)", async () => {
-    const s = newSession();
-    const spec = { ...SPEC, requests: [...SPEC.requests, { name: "oct", endpoint: "wasde", params: { report: "2026-10" } }] };
-    const r: any = await T.manualBundle(s, { sources: [{ source: SRC, spec }] });
-    const items = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(r.bundle, "manifest.json"), "utf8")).items
+  const bundleItems = async (spec: any) => {
+    const r: any = await T.manualBundle(newSession(), { sources: [{ source: SRC, spec }] });
+    return Object.fromEntries(JSON.parse(fs.readFileSync(path.join(r.bundle, "manifest.json"), "utf8")).items
       .map((i: any) => [i.name, i]));
+  };
+  const BUNDLE = { ...SPEC, requests: [...SPEC.requests, { name: "oct", endpoint: "wasde", params: { report: "2026-10" } }] };
+
+  it("manual bundle links read from the index pages (ESMIS, the ERS data-files and baseline pages)", async () => {
+    fixtures(SRC);
+    const items = await bundleItems(BUNDLE);
     expect(items["oct#2026-10"].url).toBe("https://www.usda.gov/sites/default/files/documents/oce-wasde-report-data-2026-10.csv");
+    // "latest": the newest release on the ESMIS page (2026-10-09)
+    expect(items["corn_us#2026-10"].note).toContain("newest WASDE on the ESMIS publication page");
+    expect(items["corn_path#2026-06"].url).toContain("2026-06.csv");
+    expect(items["nfi#1"]).toMatchObject({ url: "https://www.ers.usda.gov/media/29517/september-3-2026-release.zip",
+      filename: "nfi.zip" });
+    expect(items["nfi#1"].note).toContain("release of 2026-09-03");
+    expect(items["summary#1"].url).toBe("https://www.ers.usda.gov/media/20809/us-farm-sector-financial-indicators-2019-2026f.xlsx");
+    expect(items["vintages#1"].url).toBe("https://www.ers.usda.gov/media/20807/ers-farm-income-and-wealth-statistics-data-archive.zip");
+    expect(items["base_corn#1"].url).toBe("https://www.ers.usda.gov/media/5014/usda-agricultural-baseline-projections-to-2035.zip?v=10774");
+    expect(items["base_corn#1"].note).toContain("Projections to 2035 (full release");
+    expect(Object.values(items).some((i: any) => i.needs_key)).toBe(false);
+  });
+
+  it("manual bundle links fall back to the pages, with a note, when the pages cannot be read", async () => {
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), "uo-nofix-"));
+    fs.writeFileSync(path.join(empty, "index.json"), "{}");
+    process.env.DATA_ANALYST_FIXTURES = empty; // every request fails, as offline
+    const items = await bundleItems(BUNDLE);
+    expect(items["oct#2026-10"].note).not.toContain("fallback"); // a month asked for needs no page
     const t = new Date();
     const now = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
-    expect(items[`corn_us#${now}`]).toBeTruthy(); // "latest": this month's CSV name
-    expect(items["corn_path#2026-06"].url).toContain("2026-06.csv");
+    expect(items[`corn_us#${now}`].note).toContain("could not be read"); // "latest": this month's CSV name
     expect(items["nfi#1"].url).toBe("https://www.ers.usda.gov/data-products/farm-income-and-wealth-statistics/" +
       "data-files-us-and-state-level-farm-income-and-wealth-statistics");
+    expect(items["nfi#1"].note).toContain("fallback link");
     expect(items["base_corn#1"].url).toBe("https://www.ers.usda.gov/data-products/agricultural-baseline-database");
-    expect(Object.values(items).some((i: any) => i.needs_key)).toBe(false);
   });
 
   it("ingests the downloaded files, filtered like a fetch", async () => {

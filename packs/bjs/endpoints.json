@@ -49,7 +49,7 @@
      "in": "path",
      "required": true,
      "catalog": true,
-     "desc": "report package code or alias: cv24 (criminal_victimization_2024), p23st, ji24st, ppus23, cp22st ..."
+     "desc": "report package code or alias: cv24 (criminal_victimization_2024), p23st, ji24st, ppus23, cp22st, cpus23st ..."
     },
     "member": {
      "in": "records",
@@ -71,6 +71,33 @@
    },
    "defaults": {
     "header_row": 0
+   },
+   "records": "$zip:",
+   "paging": {
+    "type": "none"
+   },
+   "max_rows": 20000
+  },
+  "report_table": {
+   "path": "https://bjs.ojp.gov/document/{report}.zip",
+   "method": "GET",
+   "description": "One table of a BJS report's table package as tidy rows (Prisoners, Jail Inmates, Probation and Parole, Capital Punishment, Correctional Populations in the United States, Criminal Victimization): the header found from the file, one row per table row with section, label, label_marks (footnote letters) and level, one column per published column (values as published), and a second table <name>_notes with the title, report and NCJ number, data source, version date and every note, symbol and footnote line. table \"list\" gives the package's tables and titles.",
+   "params": {
+    "report": {
+     "in": "path",
+     "required": true,
+     "catalog": true,
+     "desc": "report package code or alias: cpus23st (correctional_populations_2023), p23st, ji24st, ppus24, cp23st ..."
+    },
+    "table": {
+     "in": "spec",
+     "required": true,
+     "desc": "t01 or 1 (table 1), at02 (appendix table 2), f01 (figure 1), a file name in the zip, or \"list\" for the package's tables"
+    },
+    "header_lines": {
+     "in": "spec",
+     "desc": "optional: the header line numbers (e.g. '11-12') when the found header is wrong (the note names the lines used)"
+    }
    },
    "records": "$zip:",
    "paging": {
@@ -118,33 +145,81 @@
   },
   "prisoners_2023": {
    "id": "p23st",
-   "endpoint": "statistical_table",
+   "endpoint": "report_table",
    "name": "Prisoners in 2023 - Statistical Tables (NCJ 310197)",
    "description": "National Prisoner Statistics: prisoners under state and federal jurisdiction by state and sex, imprisonment rates, admissions and releases, by offense, race and age (p23stt01 ... p23stt24, p23stat01 appendix)."
   },
   "jail_inmates_2024": {
    "id": "ji24st",
-   "endpoint": "statistical_table",
+   "endpoint": "report_table",
    "name": "Jail Inmates in 2024 - Statistical Tables",
    "description": "Annual Survey of Jails: jail population, incarceration rates, admissions, turnover, conviction status (ji24stt01 ...)."
   },
   "jail_inmates_2023": {
    "id": "ji23st",
-   "endpoint": "statistical_table",
+   "endpoint": "report_table",
    "name": "Jail Inmates in 2023 - Statistical Tables",
    "description": "The 2023 jail tables."
   },
   "probation_parole_2023": {
    "id": "ppus23",
-   "endpoint": "statistical_table",
+   "endpoint": "report_table",
    "name": "Probation and Parole in the United States, 2023",
    "description": "Annual Probation and Parole Surveys: adults on probation and parole by state, entries and exits (ppus23t01 ..., figures ppus23f..)."
   },
   "capital_punishment_2022": {
    "id": "cp22st",
-   "endpoint": "statistical_table",
+   "endpoint": "report_table",
    "name": "Capital Punishment, 2022 - Statistical Tables",
    "description": "Prisoners under sentence of death and executions by state and year."
+  },
+  "correctional_populations_2023": {
+   "id": "cpus23st",
+   "endpoint": "report_table",
+   "name": "Correctional Populations in the United States, 2023 - Statistical Tables",
+   "description": "Persons supervised by adult correctional systems (probation, parole, prison, local jail) and rates per 100,000 adult residents, 2013-2023; by sex and race or Hispanic origin; persons with dual statuses (cpus23stt01 ... cpus23stt10, appendix cpus23stat01-04)."
+  },
+  "correctional_populations_2022": {
+   "id": "cpus22st",
+   "endpoint": "report_table",
+   "name": "Correctional Populations in the United States, 2022 - Statistical Tables (revised)",
+   "description": "The 2022 edition's tables (cpus22stt01 ... cpus22stt10) in the folder cpus22st_revised/."
+  },
+  "prisoners_2022": {
+   "id": "p22st_rev",
+   "endpoint": "report_table",
+   "name": "Prisoners in 2022 - Statistical Tables (revised)",
+   "description": "National Prisoner Statistics for 2022 (p22stt01 ...)."
+  },
+  "probation_parole_2024": {
+   "id": "ppus24",
+   "endpoint": "report_table",
+   "name": "Probation and Parole in the United States, 2024",
+   "description": "Adults on probation and parole, entries and exits, by state (ppus24t01 ... ppus24t09, appendix ppus24at01-13); the tables are .xlsx files."
+  },
+  "probation_parole_2022": {
+   "id": "ppus22",
+   "endpoint": "report_table",
+   "name": "Probation and Parole in the United States, 2022",
+   "description": "The 2022 tables (ppus22t01 ..., appendix ppus22at01-13)."
+  },
+  "capital_punishment_2023": {
+   "id": "cp23st",
+   "endpoint": "report_table",
+   "name": "Capital Punishment, 2023 - Statistical Tables",
+   "description": "Prisoners under sentence of death and executions by jurisdiction; demographic characteristics; admissions and removals (cp23stt01 ... cp23stt08, appendix cp23stat01-04)."
+  },
+  "capital_punishment_2021": {
+   "id": "cp21st",
+   "endpoint": "report_table",
+   "name": "Capital Punishment, 2021 - Statistical Tables",
+   "description": "The 2021 tables, including capital offenses by state (text, cp21stt02-03)."
+  },
+  "jail_inmates_2022": {
+   "id": "ji22st",
+   "endpoint": "report_table",
+   "name": "Jail Inmates in 2022 - Statistical Tables",
+   "description": "The 2022 jail tables (ji22stt01 ..., appendix ji22stat01-18)."
   }
  }
 }

@@ -1,6 +1,6 @@
 {
   "id": "census-geocoder",
-  "title": "Census Geocoder (addresses and coordinates to census geographies)",
+  "title": "Census Geocoder and TIGERweb (addresses and coordinates to census geographies; boundaries by vintage)",
   "agency": "U.S. Census Bureau",
   "depth": "standard",
   "domains": [
@@ -22,13 +22,25 @@
     "county fips",
     "congressional district",
     "which county",
-    "which district"
+    "which district",
+    "boundary",
+    "boundaries",
+    "geojson",
+    "land area",
+    "water area",
+    "tigerweb",
+    "zip code tabulation area",
+    "school district",
+    "internal point",
+    "geoid"
   ],
   "questions": [
     "the census tract and county of an address",
     "the coordinates of a street address",
     "which congressional district a point is in",
-    "the FIPS codes of an address, to join census or health data"
+    "the FIPS codes of an address, to join census or health data",
+    "the land and water area of a county or tract in a given vintage",
+    "the boundary of a county, tract or school district as GeoJSON"
   ],
   "homepage": "https://geocoding.geo.census.gov/geocoder/",
   "terms_url": "https://www.census.gov/data/developers/about/terms-of-service.html",
@@ -49,11 +61,12 @@
       "base": "https://geocoding.geo.census.gov/geocoder",
       "probe": "https://geocoding.geo.census.gov/geocoder/benchmarks",
       "hosts": [
-        "geocoding.geo.census.gov"
+        "geocoding.geo.census.gov",
+        "tigerweb.geo.census.gov"
       ]
     },
     "manual": {
-      "how": "Open each link in manual_download/INSTRUCTIONS.md in a browser and save the JSON under the name shown, then upload the files. Without the links: https://geocoding.geo.census.gov/geocoder/ (Find Locations or Find Geographies, by address or coordinates) shows the same match; batches of up to 10,000 addresses go through its Address Batch form."
+      "how": "Open each link in manual_download/INSTRUCTIONS.md in a browser and save the JSON under the name shown, then upload the files. Without the links: https://geocoding.geo.census.gov/geocoder/ (Find Locations or Find Geographies, by address or coordinates) shows the same match; batches of up to 10,000 addresses go through its Address Batch form. TIGERweb (geography, boundary): each link is a layer's query; save the answer under the name shown. Without the links: https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb, the vintage's service, the layer, Query (where GEOID='...', out fields *, format JSON, or GeoJSON with output spatial reference 4326)."
     }
   },
   "cache": {
@@ -69,10 +82,10 @@
     "This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau."
   ],
   "retention": null,
-  "citation": "U.S. Census Bureau, Census Geocoder, {dataset}, geocoding.geo.census.gov, retrieved {retrieved_long}.",
+  "citation": "U.S. Census Bureau, Census Geocoder and TIGERweb, {dataset}, {vintage}, geocoding.geo.census.gov and tigerweb.geo.census.gov, retrieved {retrieved_long}.",
   "audit_hooks": [],
   "clarify": [
-    "Which boundaries: current (benchmark Public_AR_Current, vintage Current_Current), or those of a census or ACS year (e.g. vintage Census2020_Current, ACS2025_Current) to join data of that year? Default: the vintage of the data the codes will be joined to."
+    "Which boundaries: current (benchmark Public_AR_Current, vintage Current_Current), or those of a census or ACS year (e.g. vintage Census2020_Current, ACS2025_Current) to join data of that year? For TIGERweb attributes and boundaries, which service (Current, ACS2023, Census2020, ...)? Default: the vintage of the data the codes will be joined to."
   ],
   "formats": [
     "json"

@@ -240,6 +240,8 @@ export type WriteResult = { data_dir: string; tables: TableMeta[]; retrieved: st
 export function write(out: string, pack: Pack, tables: Record<string, Table>, spec: Spec, o: {
   route: string; acquired?: string; requests?: SourceRecord[]; raw?: Record<string, Buffer>; notes?: string[];
   problems?: string[]; vintage?: string; extraReadme?: string;
+  /** files an adapter made beside its tables (a GeoJSON boundary), written into the folder under their own names */
+  files?: Record<string, Buffer>;
 }): WriteResult {
   const P = pack.policy;
   const d = dataDir(out, pack.id);
@@ -291,9 +293,15 @@ export function write(out: string, pack: Pack, tables: Record<string, Table>, sp
       scrubFile(f);
     }
   }
+  const files = Object.keys(o.files || {}).map((n) => path.basename(n));
+  for (const [name, data] of Object.entries(o.files || {})) {
+    const f = path.join(d, path.basename(name));
+    fs.writeFileSync(f, data);
+    scrubFile(f);
+  }
   const req = { source: pack.id, spec, fingerprint: fingerprint(spec), route: o.route, acquired: o.acquired ?? "api",
     retrieved, vintage: o.vintage ?? "", requests: o.requests || [], tables: metaTables, problems: o.problems || [],
-    notes: o.notes || [], earlier_fetches: earlier,
+    notes: o.notes || [], earlier_fetches: earlier, ...(files.length ? { files } : {}),
     policy: { redistribution: P.redistribution.mode, cache: P.cache.mode } };
   fs.writeFileSync(path.join(d, "request.json"), JSON.stringify(req, (k, v) => (k.startsWith("_") ? undefined : v), 2));
   scrubFile(path.join(d, "request.json"));
