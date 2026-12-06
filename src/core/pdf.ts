@@ -108,6 +108,7 @@ export async function pdfText(body: Uint8Array, opts: PdfOptions = {}): Promise<
     data: new Uint8Array(body), // a copy: pdfjs may take over the buffer it is given
     cMapUrl: dirs.cmaps, cMapPacked: true, standardFontDataUrl: dirs.fonts,
     useSystemFonts: false, disableFontFace: true, enableXfa: false, useWasm: false, maxImageSize: 0,
+    // pdfjs-dist 6 compiles nothing from a file (no eval or Function for glyph outlines), so a crafted font cannot run script
     isOffscreenCanvasSupported: false, isImageDecoderSupported: false, useWorkerFetch: false,
     disableRange: true, disableStream: true, disableAutoFetch: true, stopAtErrors: false, verbosity: 0,
   });
