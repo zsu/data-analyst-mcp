@@ -122,6 +122,19 @@
       "max_rows": 1000,
       "flatten": false
     },
+    "tax_gap": {
+      "path": "https://www.irs.gov/pub/irs-pdf/p5869.pdf",
+      "method": "GET",
+      "description": "IRS tax gap headline figures (Table 1 of Publication 5869, Tax Gap Projections, a PDF) as tidy rows: one row per tax-year column and measure. Columns: the three-year estimate period (annual averages, e.g. TY 2014-2016), the projections (TY 2017-2019 as annual averages, then single years), original or revised. Measures: total_true_tax, gross_tax_gap, nonfiling_tax_gap, underreporting_tax_gap, underpayment_tax_gap, voluntary_compliance_rate, enforced_and_other_late_payments, net_tax_gap, net_compliance_rate. Fields: release, report_title, table_title, page, column, tax_years, first_tax_year, last_tax_year, annual_average, estimate_type (estimate|projection), revised, column_heading, measure, value (as printed: $696, 85.0%), value_num, unit (billions of dollars | percent). Each column is checked (gross = nonfiling + underreporting + underpayment, net = gross - late payments, VCR = 1 - gross / true tax, NCR = 1 - net / true tax, within rounding) and the newest against the report's executive summary; a table that fails is refused. Releases: latest (default, irs.gov/pub/irs-pdf/p5869.pdf: TY 2022 projections, October 2024), 10-2024, 10-2023 (TY 2020 and 2021 projections). Detail by type of tax (Tables 2-5) is not read.",
+      "params": {
+        "release": {"in": "spec", "desc": "latest (default), 10-2024 or 10-2023 (the cover's revision date)"},
+        "measure": {"in": "spec", "desc": "optional: measure name(s) to keep, e.g. [\"gross_tax_gap\", \"voluntary_compliance_rate\"]"}
+      },
+      "records": "$adapter",
+      "paging": {"type": "none"},
+      "max_rows": 1000,
+      "flatten": false
+    },
     "eo_bmf": {
       "path": "/eo_{state}.csv",
       "method": "GET",
@@ -193,6 +206,12 @@
       "name": "Catalog of SOI published tables",
       "endpoint": "table_list",
       "description": "list of SOI tables, titles and years"
+    },
+    "tax_gap": {
+      "id": "tax_gap",
+      "name": "IRS tax gap estimates and projections (Publication 5869, Table 1)",
+      "endpoint": "tax_gap",
+      "description": "tax gap: gross and net tax gap, nonfiling, underreporting and underpayment gaps, voluntary and net compliance rates, true tax liability, by tax year period; tax noncompliance"
     },
     "eo_bmf": {
       "id": "eo_bmf",

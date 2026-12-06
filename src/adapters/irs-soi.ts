@@ -33,6 +33,7 @@ import { pyStr } from "../core/py.js";
 import { pyRepr, state, StateError } from "./_dol_states.js";
 import { checkTable, manualTableItems, Pages, fetchTable, tableList, uploadedTable } from "./_irs-soi_catalog.js";
 import { BMF_PAGE, checkEo, EXTRACT_FILES, EXTRACT_PAGE, fetchBmf, fetchExtract, type Get } from "./_irs-soi_eo.js";
+import { checkTaxGap, fetchTaxGap, manualTaxGapItem, uploadedTaxGap } from "./_irs-soi_taxgap.js";
 
 /** Endpoints read by the published-table and exempt-organization modules (not the geographic CSV files). */
 const OTHER = new Set(["table", "table_list", "eo_bmf", "eo_extract"]);
@@ -154,6 +155,10 @@ function checkSpec(spec: Spec, _pack: Pack): string[] {
   const thisYear = new Date().getFullYear();
   for (const r of spec.requests || []) {
     const name = pyRepr(r.name ?? null), endpoint = r.endpoint || "";
+    if (endpoint === "tax_gap") {
+      probs.push(...checkTaxGap(r));
+      continue;
+    }
     if (OTHER.has(endpoint)) {
       probs.push(...(endpoint.startsWith("eo_") ? checkEo(r) : checkTable(r)));
       continue;
@@ -452,6 +457,10 @@ async function fetch(spec: Spec, pack: Pack, _route: string): Promise<[Tables, s
       const endpoint = r.endpoint!;
       const p: any = r.params || {};
       const limit = Number(r.max_rows || ep.max_rows || pack.policy.limits.max_rows || 200000);
+      if (endpoint === "tax_gap") {
+        tables[r.name] = await fetchTaxGap(r, get, notes);
+        continue;
+      }
       if (OTHER.has(endpoint)) {
         const rows = endpoint === "table" ? await fetchTable(r, pages, limit, notes)
           : endpoint === "table_list" ? await tableList(r, pages)
@@ -515,6 +524,10 @@ function manualItems(spec: Spec, _pack: Pack): any[] {
       items.push(...manualTableItems(r));
       continue;
     }
+    if (endpoint === "tax_gap") {
+      if (!checkTaxGap(r).length) items.push(manualTaxGapItem(r));
+      continue;
+    }
     if (endpoint === "eo_bmf") {
       try {
         for (const s of list(r.params?.state)) {
@@ -556,6 +569,7 @@ function manualItems(spec: Spec, _pack: Pack): any[] {
 async function parseUpload(_pack: Pack | null, req: SpecRequest, files: string[]): Promise<Row[]> {
   const endpoint = req.endpoint || "";
   const p: any = req.params || {};
+  if (endpoint === "tax_gap") return uploadedTaxGap(req, files);
   if (OTHER.has(endpoint)) {
     const notes: string[] = [];
     const max = Number(req.max_rows || 200000);

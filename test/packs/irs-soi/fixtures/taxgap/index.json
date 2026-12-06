@@ -1,0 +1,4 @@
+{
+ "GET https://www.irs.gov/pub/irs-pdf/p5869.pdf": "p5869_p1_p4_p11.pdf",
+ "GET https://www.irs.gov/pub/irs-prior/p5869--2023.pdf": "p5869--2023_p1_p4_p10.pdf"
+}
