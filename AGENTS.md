@@ -15,6 +15,9 @@ owns its pack data, code and recorded fixtures.
   - `npm test`: offline, fixtures only.
   - `npm run typecheck`, `npm run build`.
   - `npm run smoke`: live, over stdio. `npm run smoke:http`: live, over HTTP.
+  - Release: bump the version in package.json, package-lock.json, server.json and `VERSION` in src/server.ts, and
+    merge to main. .github/workflows/publish.yml tags it and publishes to npm and the MCP Registry with GitHub OIDC
+    (npm trusted publishing; no token is stored). A push to main without a new version publishes nothing.
 - **Adding or changing a pack.**
   1. Write its adapter hooks (see the `Adapter` type in `src/core/packs.ts`), or a deep pack (`DeepPack`).
   2. Register it in `src/adapters/index.ts`.
@@ -82,7 +85,7 @@ owns its pack data, code and recorded fixtures.
   - usda-outlook and actuaries look up their newest links live and keep the pinned links, with a note, when a page
     fails. www.ssa.gov answered this client on 2026-12-06, but SSA fetching stays manual-only.
 - **Open:**
-  - npm publish, and an eval run with a model (they need the maintainer's credentials).
+  - An eval run with a model (it needs a model API key).
   - Manual only (the sites refuse this server): hud-ahar, cdc-wonder, foreign-assistance, cpsc NEISS. Readers checked
     only on files written in the tests: hud-ahar (huduser.gov refuses scripts) and
     cdc-wonder (wonder.cdc.gov refuses this client). Check them on a real downloaded workbook or export.
