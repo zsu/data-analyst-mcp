@@ -207,4 +207,36 @@ describe("actuaries", () => {
     expect(years["2026"]).toBe("/files/zip/2026-expanded-supplementary-tables-figures.zip");
     expect(years).toEqual(eps.medicare_known);
   });
+
+  // ssa_tr_reports_page.html and ssa_lrindex_2026.html: www.ssa.gov/oact/TR/ and its 2026 lrIndex page, which
+  // answered this client on 2026-12-06 (trimmed to <main>).
+  const MANUAL = { requests: [{ name: "oasdi_ops", endpoint: "ssa_tr_table", params: { table: "VI.G2" } },
+    { name: "hi_ops", endpoint: "medicare_tr_table", params: { table: "Operations of the Hospital Insurance (HI) Trust Fund" } },
+    { name: "nhe", endpoint: "nhe_table", params: { file: "summary" } }] };
+  const bundleItems = async () => {
+    const b: any = await T.manualBundle(newSession(), { sources: [{ source: "actuaries", spec: MANUAL }] });
+    return Object.fromEntries(JSON.parse(fs.readFileSync(path.join(b.bundle, "manifest.json"), "utf8")).items.map((i: any) => [i.name.split("#")[0], i]));
+  };
+
+  it("manual bundle links read from the pages: the newest SSA report and the CMS ZIPs", async () => {
+    fixtures("actuaries");
+    const items = await bundleItems();
+    expect(items.oasdi_ops.url).toBe("https://www.ssa.gov/oact/TR/2026/SingleYearTRTables_TR2026.xlsx");
+    expect(items.oasdi_ops.note).toContain("the 2026 Trustees Report single-year tables (linked as 'Excel' on https://www.ssa.gov/oact/TR/2026/lrIndex.html)");
+    expect(items.hi_ops.url).toBe("https://www.cms.gov/files/zip/2026-expanded-supplementary-tables-figures.zip");
+    expect(items.nhe).toMatchObject({ url: "https://www.cms.gov/files/zip/nhe-summary-including-share-gdp-cy-1960-2024.zip",
+      note: expect.stringContaining("'NHE Summary, including share of GDP, CY 1960-2024 (ZIP)'") });
+  });
+
+  it("manual bundle links fall back to the known links, with a note, when a page cannot be read", async () => {
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), "act-nofix-"));
+    fs.writeFileSync(path.join(empty, "index.json"), "{}");
+    process.env.DATA_ANALYST_FIXTURES = empty; // every request fails, as when www.ssa.gov answers 403
+    const items = await bundleItems();
+    expect(items.oasdi_ops.url).toBe("https://www.ssa.gov/oact/TR/2026/SingleYearTRTables_TR2026.xlsx");
+    expect(items.oasdi_ops.note).toContain("could not be read when this bundle was made");
+    expect(items.oasdi_ops.note).toContain("known on 2026-10-30");
+    expect(items.hi_ops.url).toBe("https://www.cms.gov/files/zip/2026-expanded-supplementary-tables-figures.zip");
+    expect(items.nhe.note).toContain("check that it is the newest");
+  });
 });

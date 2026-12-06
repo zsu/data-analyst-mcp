@@ -7,5 +7,7 @@
  "GET https://www.cms.gov/files/zip/nhe-projections-tables.zip": "nhe_projections_tables_trimmed.zip",
  "GET https://www.cms.gov/files/zip/nhe-summary-including-share-gdp-cy-1960-2024.zip": "nhe-summary-including-share-gdp-cy-1960-2024.zip",
  "GET https://www.cms.gov/files/zip/national-health-expenditures-type-service-source-funds-cy-1960-2024.zip": "national-health-expenditures-type-service-source-funds-cy-1960-2024.zip",
- "GET https://www.cms.gov/files/zip/nhe-historical-projections-data.zip": "nhe-historical-projections-data.zip"
+ "GET https://www.cms.gov/files/zip/nhe-historical-projections-data.zip": "nhe-historical-projections-data.zip",
+ "GET https://www.ssa.gov/oact/TR/": "ssa_tr_reports_page.html",
+ "GET https://www.ssa.gov/oact/TR/2026/lrIndex.html": "ssa_lrindex_2026.html"
 }

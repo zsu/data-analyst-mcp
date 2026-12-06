@@ -78,5 +78,6 @@
   },
   "ssa_latest_known": 2026,
   "ssa_workbook": "https://www.ssa.gov/oact/TR/{year}/SingleYearTRTables_TR{year}.xlsx",
-  "ssa_index": "https://www.ssa.gov/oact/TR/{year}/lrIndex.html"
+  "ssa_index": "https://www.ssa.gov/oact/TR/{year}/lrIndex.html",
+  "ssa_reports": "https://www.ssa.gov/oact/TR/"
 }
