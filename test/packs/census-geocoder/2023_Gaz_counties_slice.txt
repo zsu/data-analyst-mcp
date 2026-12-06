@@ -1,0 +1,6 @@
+USPS	GEOID	ANSICODE	NAME	ALAND	AWATER	ALAND_SQMI	AWATER_SQMI	INTPTLAT	INTPTLONG                                                                                                               
+AK	02013	01419964	Aleutians East Borough	18094314940	20797208728	6986.254	8029.848	55.245044	-161.997477                                                                                                
+CA	06037	00277283	Los Angeles County	10515988121	1785003256	4060.246	689.194	34.196398	-118.261862                                                                                                      
+CT	09110	02830244	Capitol Planning Region	2660820519	48788205	1027.349	18.837	41.81697	-72.575886                                                                                                       
+DC	11001	01702382	District of Columbia	158316184	18709787	61.126	7.224	38.904247	-77.016517                                                                                                             
+MD	24031	01712500	Montgomery County	1277235204	35644638	493.143	13.762	39.137381	-77.203063                                                                                                             

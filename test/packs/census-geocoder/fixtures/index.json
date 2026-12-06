@@ -3,5 +3,10 @@
  "GET https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?benchmark=Public_AR_Current&vintage=Current_Current&format=json&address=1+Nowhere+Lane%2C+Nowhere%2C+ZZ+00000": "r002.json",
  "GET https://geocoding.geo.census.gov/geocoder/geographies/coordinates?benchmark=Public_AR_Current&vintage=Census2020_Current&format=json&x=-76.6122&y=39.2904": "r003.json",
  "GET https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=1600+Pennsylvania+Ave+NW%2C+Washington%2C+DC+20500": "r004.json",
- "GET https://geocoding.geo.census.gov/geocoder/benchmarks": "r005.json"
+ "GET https://geocoding.geo.census.gov/geocoder/benchmarks": "r005.json",
+ "GET https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2023/MapServer?f=json": "r006.json",
+ "GET https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2023/MapServer/82?f=json": "r007.json",
+ "GET https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2023/MapServer/82/query?where=GEOID+IN+%28%2724031%27%2C%2706037%27%2C%2709110%27%2C%2702013%27%29&outFields=%2A&returnGeometry=false&orderByFields=GEOID&resultOffset=0&resultRecordCount=2000&f=json": "r008.json",
+ "GET https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2023/MapServer/82/query?where=GEOID+IN+%28%2711001%27%29&returnCountOnly=true&f=json": "r009.json",
+ "GET https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2023/MapServer/82/query?where=GEOID+IN+%28%2711001%27%29&outFields=%2A&returnGeometry=true&outSR=4326&orderByFields=GEOID&resultOffset=0&resultRecordCount=10&maxAllowableOffset=0.001&f=geojson": "r010.json"
 }
