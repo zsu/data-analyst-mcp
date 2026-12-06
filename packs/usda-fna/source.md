@@ -32,9 +32,9 @@ Verified live 2026-10-30. One CSV per request.
 |---|---|---|---|
 | `options_by_state` | agency × policy option: `edition, state, state_abbr, policy_option, option_selection, agencies_with_selection, share_of_agencies` | `state` (names or USPS codes, default all 53), `edition` (`16`, `17`, default 17) | policy options only (13-16 per agency); no waivers or projects |
 | `option_states` | agency with a selection: `edition, policy_option, option_selection, state, state_abbr` | `policy` (catalog alias or name, required), `selection` (default: every selection, so each agency once), `edition` | every policy, waiver and project of editions 16-17 |
-| `options_report` | PDF page: `edition, edition_label, page, state, text` | `edition` (1-17), `state` (keeps that agency's profile pages; editions 16-17), `pages` | all 17 editions; PDF: not read on this server (see Access) |
-| `activity_tables` | value: `report_fy, table, table_number, table_title, page, state, state_abbr, row_type, measure, data_fy, value, value_num, value_flag` | `fiscal_year` (2019-2023, one or a list), `tables` (keys below, default all), `state` | FY 2019-2023; PDF: not read on this server (see Access) |
-| `activity_report` | PDF page: `report_fy, page, table_title, text` | `fiscal_year` (2004-2023), `pages` | every year; national summary and rankings; PDF: not read on this server (see Access) |
+| `options_report` | PDF page: `edition, edition_label, page, state, text` | `edition` (1-17), `state` (keeps that agency's profile pages; editions 16-17), `pages` | all 17 editions |
+| `activity_tables` | value: `report_fy, table, table_number, table_title, page, state, state_abbr, row_type, measure, data_fy, value, value_num, value_flag` | `fiscal_year` (2019-2023, one or a list), `tables` (keys below, default all), `state` | FY 2019-2023 |
+| `activity_report` | PDF page: `report_fy, page, table_title, text` | `fiscal_year` (2004-2023), `pages` | every year; national summary and rankings |
 | `program_table` | value: `table, table_title, data_as_of, state, state_abbr, agency, row_type, period, period_type, fiscal_year, measure, unit, value, value_num, value_flag, status, footnote` | `table` (catalog key, required), `state` (state tables only), `fiscal_year` | 34 FNA Program Data tables (below); updated monthly |
 | `snap_state_monthly` | value, same columns | `fiscal_year` (2020 onward, one or a list), `state` | SNAP households, persons, benefits, benefit per household / person by state, FNA region and U.S., each month and the fiscal year |
 | `wic_agency_monthly` | value, same columns | `fiscal_year` (2022 onward, one a request), `measures` (default `participants_total`; `all`), `state` | WIC by state agency, tribal organization and region, each month and the fiscal year |
@@ -94,8 +94,7 @@ Verified live 2026-10-30. One CSV per request.
  "requests": [{"name": "sar", "endpoint": "activity_tables",
                "params": {"fiscal_year": [2022, 2023], "tables": ["admin_costs", "admin_costs_per_case"]}}]}
 ```
-The `options_report` and `activity_tables` requests above read PDFs, which this server cannot read yet: `fetch`
-refuses them with `not_supported` (see Access).
+The `options_report` and `activity_tables` requests above read the report PDFs (their text, page by page).
 
 ```json
 {"description": "SNAP persons by state and month FY 2025-2026 (TX, CA); school lunch participation by state; WIC children by agency FY 2025",
@@ -173,7 +172,9 @@ SNAP State Options Report and State Activity Reports:
     `activity_report`.
   - Agency sums are compared with the printed U.S. total, and the fetch notes any difference. Known published
     differences: FY 2020 emergency-allotment persons and households (the U.S. figure is about 60% of the agency
-    sum), FY 2021 cash participation, and the FY 2022 state and federal shares of admin costs (about 0.6%).
+    sum), FY 2021 cash participation, the FY 2022 state and federal shares of admin costs (about 0.6%), and the
+    FY 2023 total admin costs (Table 8 prints Alaska's total without its $11.5 million state share). A gap within
+    the rounding of the printed cells (half a unit per cell) is not a difference.
   - Report such a difference; do not fix it.
 - **Emergency allotments** (pandemic supplements, ended after Feb 2023) are in issuance for FY 2020-2023. The
   reports exclude P-EBT, Disaster SNAP and replacements of stolen benefits.
@@ -190,17 +191,18 @@ SNAP State Options Report and State Activity Reports:
   - www.fna.usda.gov: the Program Data listing pages and workbooks, and the PDFs (files redirect to
     fna-bwbufwdzbabpezgc.z01.azurefd.us);
   - publicdashboards.dl.usda.gov: the Tableau dashboard's CSV exports.
-- Plain scripted requests were answered on 2026-10-30. On 2026-11-25 www.fna.usda.gov answered HTTP 403 (an
+- Plain scripted requests were answered on 2026-10-30. On 2026-11-25 and 2026-12-06 www.fna.usda.gov answered HTTP 403 (an
   "Access Denied" page from its edge network) to every scripted request, Program Data pages and workbooks included,
   while publicdashboards.dl.usda.gov still answered. When `fetch` fails with that 403, use `manual_bundle` (the
   workbook links below); retrying does not help. The pack sends one request a second.
   `options_by_state` makes one call per two agencies (27 calls for all 53); `option_states` makes one per selection.
   A Program Data request makes two calls (the listing page, then the 15-230 KB workbook);
   `snap_state_monthly` downloads the 1.6 MB SNAP zip once per request.
-- The PDF endpoints (`options_report`, `activity_tables`, `activity_report`) need a PDF text reader, which this
-  server does not have: `fetch` and `ingest` refuse them with `not_supported`. The State Options rows come from
-  `options_by_state` / `option_states` (no PDF); for a report page, give the user the PDF link from `manual_bundle`.
-  The dashboard and Program Data endpoints are not affected.
+- The PDF endpoints (`options_report`, `activity_tables`, `activity_report`) read the report's text. While
+  www.fna.usda.gov refuses scripted requests, `fetch` cannot download the PDF: use `manual_bundle`, and `ingest`
+  reads the uploaded PDF as `fetch` would (the State Activity Report's year is read from its cover or table titles).
+  The page text has one line per printed line, a table row's cells in column order; a two-column page of prose
+  comes out with the two columns' lines side by side.
 - Manual: `manual_bundle` writes `manual_download/INSTRUCTIONS.md`, which lists every file. Each PDF is a direct
   download; each dashboard `.csv` link downloads a small CSV. Save under the name shown and upload; `ingest` parses
   the CSVs and workbooks the same way as `fetch`.

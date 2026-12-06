@@ -1,19 +1,16 @@
 /**
- * usda-fna: the SNAP State Options Report and State Activity Report PDFs (the Python adapter's PDF section).
+ * usda-fna: the SNAP State Options Report and State Activity Report PDFs.
  *
- * The Python version reads the PDFs' text with pypdf (an optional package). This server has no PDF text reader
- * (core has none, and no package may be added here), so pdfPages() refuses with install_deps (not_supported),
- * as Python does without pypdf. Everything after the text is ported unchanged, so a reader that gives pypdf's
- * page text plugs in at pdfPages: pages come back as text (Unicode NFKC); the State Activity Report state tables
- * for FY 2019-2023 are parsed into tidy rows. pypdf prints each table either column by column (the 53 agency
- * names, then 53 values per column) or row by row (an agency name and its values on one line), and the layout
- * changes between years and tables, so both are read. A table is kept only when its value count equals its
- * column count and every column label's words appear in the printed header (endpoints.json activity_tables);
- * otherwise its rows are dropped and the table is named as incomplete. Agency sums are checked against the
- * printed U.S. row.
+ * Page text comes from core/pdf.ts (Unicode NFKC, one line per printed line, cells of a table row in column
+ * order). The State Activity Report state tables for FY 2019-2023 are parsed into tidy rows. A table may come out
+ * column by column (the 53 agency names, then 53 values per column) or row by row (an agency name and its values on
+ * one line); both are read. A table is kept only when its value count equals its column count and every column
+ * label's words appear in the printed header (endpoints.json activity_tables); otherwise its rows are dropped and
+ * the table is named as incomplete. Agency sums are checked against the printed U.S. row.
  */
 import { INCOMPLETE } from "../core/generic-rest.js";
 import { DataError } from "../core/http.js";
+import { pdfText } from "../core/pdf.js";
 import { pyFloatRepr } from "../core/py.js";
 import { fmt0, pyFloat, pyRepr, pyStrip, pySum, SpecError } from "./_usda-fna_book.js";
 
@@ -72,19 +69,16 @@ export function pagesOf(v: unknown): Set<number> | null {
 }
 
 // ---------------------------------------------------------------------- PDFs
-/** The text of each page (Unicode NFKC). No PDF text reader here: refused as Python refuses without pypdf. */
-export function pdfPages(_body: Uint8Array): string[] {
-  throw new DataError("usda-fna: reading the report PDFs needs a PDF text reader, which this server does not have " +
-    "(options_report, activity_report and activity_tables read PDFs). The State Options rows come from " +
-    "options_by_state / option_states (no PDF); for a report page, give the user the PDF link from manual_bundle.",
-  "install_deps");
+/** The text of each page (Unicode NFKC), lines in reading order (core/pdf.ts). */
+export async function pdfPages(body: Uint8Array): Promise<string[]> {
+  return (await pdfText(body, { what: "the report PDF" })).map((p) => p.text);
 }
 
 export function lines(text: string): string[] {
   const ls = splitlines(text).filter((ln) => pyStrip(ln)).map((ln) => pyStrip(ln.replace(WS_RUN, " ")));
   const out: string[] = [];
   for (let ln of ls) {
-    // a cell split by pypdf: "$ 5,860,922" and "$867, 586" are one number each
+    // a cell printed in pieces: "$ 5,860,922" and "$867, 586" are one number each
     ln = ln.replace(/\$ (?=[\d(])/g, "$").replace(/(\d), (\d{3})(?!\d)/g, "$1,$2");
     ln = ln.replace(/(\d) %/g, "$1%"); // "-56.1 %"
     const prev = out.length ? out[out.length - 1] : "";
@@ -287,8 +281,12 @@ export function parseTablePage(text: string, page: number, fy: number, eps: any)
     for (const j of idx) {
       if (cols[j][0].endsWith("_percent_change")) continue;
       const [us] = value(total[j]);
-      const vals = cells.filter((c) => value(c[j])[0]).map((c) => Number(value(c[j])[0]));
-      if (us && vals.length && Math.abs(pySum(vals) - Number(us)) > Math.max(2.0, 0.002 * Math.abs(Number(us)))) {
+      const nums = cells.map((c) => value(c[j])[0]).filter(Boolean);
+      const vals = nums.map(Number);
+      // rounding alone moves a sum by at most half a printed unit per cell: a larger gap is a misprint (FY 2023
+      // Table 8 prints Alaska's total without its state share, $11.5 million, 0.1% of the U.S. total)
+      const dec = Math.max(0, ...[...nums, us].map((x) => (x.includes(".") ? x.split(".")[1].length : 0)));
+      if (us && vals.length && Math.abs(pySum(vals) - Number(us)) > Math.max(2.0, 0.5 * (vals.length + 1) * 10 ** -dec)) {
         off.push(`${cols[j][0]} (${fmt0(pySum(vals))} vs U.S. ${total[j]})`);
       }
     }

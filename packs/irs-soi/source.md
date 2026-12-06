@@ -11,6 +11,8 @@ international), plus the Exempt Organizations Business Master File and the Form 
   or state; average AGI per return; the income mix of a place; returns with AGI of $200,000 or more (ZIP,
   county) or $1 million or more (state).
 - Households (returns), people and AGI moving into or out of a state or county between two filing years.
+- The tax gap (`tax_gap`): gross and net tax gap, its nonfiling, underreporting and underpayment parts, the
+  voluntary and net compliance rates, by tax-year period (Table 1 of the IRS tax gap report).
 - Budget and economic estimates from published tax data (`table`): national income and tax by size of AGI, income
   taxed at each rate (static revenue effect of a rate change), average tax rates and tax shares of the top 1%,
   0.1% ..., the corporate tax base (net income, income subject to tax, tax after credits by industry or asset
@@ -24,7 +26,7 @@ international), plus the Exempt Organizations Business Master File and the Form 
   totals (treasury, omb); projections (CBO, not covered); tax-return microdata: the Individual Public-Use
   Microdata File is not public (it was sold under license; tax years 2012-2015 are no longer available, and SOI
   has announced a synthetic file instead), so no row-level data; Form 990 e-file XML (100-500 MB zips of single
-  returns); tax gap estimates (PDF only); the Corporation Source Book (frozen at 2013).
+  returns); tax gap detail by type of tax (report Tables 2-5, not read); the Corporation Source Book (frozen at 2013).
 
 ## Endpoints and datasets
 One all-states CSV per year under `https://www.irs.gov/pub/irs-soi/` (verified 2026-10-30). The adapter
@@ -53,6 +55,20 @@ The SOI published tables (`table`, `table_list`: Publication 1304, tax shares by
 partnerships, sole proprietorships, the Data Book, historical, estate, gift, wealth, exempt organizations,
 international) and how their layouts are read: `source_brief({source: "irs-soi", doc: "tables"})`. Read it before
 the first `table` request. Estimate recipes from them: doc `estimate_patterns`.
+
+## Tax gap (`tax_gap`)
+The IRS publishes the tax gap only as a PDF report (Publication 5869, Tax Gap Projections; listed on
+https://www.irs.gov/statistics/irs-the-tax-gap). `tax_gap` reads its Table 1: one row per tax-year column and
+measure, money in billions of dollars, rates in percent, `value` as printed. `release`: `latest` (default; the file
+at `/pub/irs-pdf/p5869.pdf`, the 10-2024 release with TY 2022 projections on 2026-12-06), `10-2024`, or `10-2023`
+(TY 2020 and 2021). Traps:
+- Estimates and projections differ: only the three-year period (TY 2014-2016) is an estimate from compliance data;
+  later columns are projections that assume compliance behavior has not changed (`estimate_type`). Multi-year
+  columns are annual averages (`annual_average`). Releases revise earlier columns (`revised`; the 10-2023 release
+  prints TY 2017-2019 both as first projected and revised). Compare like with like and name the release.
+- The read is refused when a column does not add up (gross = nonfiling + underreporting + underpayment, net =
+  gross - enforced and other late payments, VCR = 1 - gross / true tax, NCR = 1 - net / true tax, within the
+  rounding of whole billions) or when the newest column differs from the report's executive summary.
 
 ## Exempt organizations (`eo_bmf`, `eo_extract`)
 The exempt-organization registry (`eo_bmf`) and Form 990 extracts (`eo_extract`): `source_brief({source:

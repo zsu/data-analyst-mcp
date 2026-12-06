@@ -12,7 +12,7 @@
  *           every agency that made that selection, waivers and projects included.
  *     An unknown parameter value is ignored silently (the view falls back to its default selection), so every
  *     exported row is checked against what was asked for.
- *   - The report PDFs (www.fna.usda.gov): see _usda-fna_pdf.ts (this server has no PDF text reader yet).
+ *   - The report PDFs (www.fna.usda.gov): see _usda-fna_pdf.ts.
  *   - The Program Data workbooks are linked from three listing pages; their file names carry a release number that
  *     changes (snap-persons-10.xlsx), so each fetch reads the current name from the listing page (endpoints.json
  *     program_pages) and never builds it.
@@ -444,12 +444,12 @@ async function fetchOne(net: Net, r: SpecRequest, params: Record<string, any>): 
   }
   if (e === "options_report") {
     const ed = edition(p.edition, reportEditions());
-    const rows = reportRows(pdfPages(await net.getPdf(EPS.options_reports[ed].url)), ed, p, EPS);
+    const rows = reportRows(await pdfPages(await net.getPdf(EPS.options_reports[ed].url)), ed, p, EPS);
     return [rows, [`${r.name}: ${EPS.options_reports[ed].label}, ${rows.length} page(s) of text`]];
   }
   if (e === "activity_report") {
     const fy = ints(p.fiscal_year, 2004, 2023, "fiscal_year")[0];
-    const rows = activityPageRows(pdfPages(await net.getPdf(EPS.activity_reports[String(fy)])), fy, p);
+    const rows = activityPageRows(await pdfPages(await net.getPdf(EPS.activity_reports[String(fy)])), fy, p);
     return [rows, [`${r.name}: SNAP State Activity Report FY ${fy}, ${rows.length} page(s) of text`]];
   }
   if (e === "program_table") {
@@ -484,7 +484,7 @@ async function fetchOne(net: Net, r: SpecRequest, params: Record<string, any>): 
     let rows: Row[] = [];
     const notes: string[] = [];
     for (const fy of ints(p.fiscal_year, 2019, 2023, "fiscal_year")) {
-      const [rs, ns] = activityTableRows(pdfPages(await net.getPdf(EPS.activity_reports[String(fy)])), fy, p, EPS);
+      const [rs, ns] = activityTableRows(await pdfPages(await net.getPdf(EPS.activity_reports[String(fy)])), fy, p, EPS);
       rows = rows.concat(rs);
       notes.push(...ns);
     }
@@ -569,7 +569,7 @@ function manualItems(spec: Spec, pack: Pack): any[] {
   return items;
 }
 
-function parseUpload(pack: Pack, req: SpecRequest, files: string[]): Row[] {
+async function parseUpload(pack: Pack, req: SpecRequest, files: string[]): Promise<Row[]> {
   const [, p, probs] = resolve(pack, req);
   if (probs.length) throw new DataError(probs.join("; "), "bad_request");
   const e = endpointOf(req);
@@ -656,11 +656,11 @@ function parseUpload(pack: Pack, req: SpecRequest, files: string[]): Row[] {
   }
   const pdfs = paths.filter((x) => read(x).subarray(0, 4).toString("latin1") === "%PDF");
   if (!pdfs.length) throw new DataError(`request ${pyRepr(req.name)} needs the report PDF; the upload has none`, "bad_request");
-  if (e === "options_report") return reportRows(pdfPages(read(pdfs[0])), edition(p.edition, reportEditions()), p, EPS);
+  if (e === "options_report") return reportRows(await pdfPages(read(pdfs[0])), edition(p.edition, reportEditions()), p, EPS);
   const years = ints(p.fiscal_year, 2004, 2023, "fiscal_year");
   const byYear = new Map<number, string[]>();
   for (const x of pdfs) { // the agency's file names do not sort by year: read each PDF
-    const pages = pdfPages(read(x));
+    const pages = await pdfPages(read(x));
     const fy = reportYear(pages);
     if (fy !== null && years.includes(fy)) byYear.set(fy, pages);
   }

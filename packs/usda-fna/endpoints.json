@@ -32,7 +32,7 @@
     },
     "options_report": {
       "path": "/snap/waivers/state-options-report",
-      "description": "State Options Report PDF (any edition, 1st 2002 to 17th 2025) as text: one row per page (edition, page, state for a state agency profile page, text). With state: only that agency's profile pages (editions 16 and 17 have one or two profile pages per agency). Needs the Python package pypdf.",
+      "description": "State Options Report PDF (any edition, 1st 2002 to 17th 2025) as text: one row per page (edition, page, state for a state agency profile page, text). With state: only that agency's profile pages (editions 16 and 17 have one or two profile pages per agency).",
       "params": {
         "edition": {"in": "spec", "desc": "1 to 17 (default 17)"},
         "state": {"in": "spec", "desc": "optional: one state agency name or USPS code; keeps its profile pages"},
@@ -42,7 +42,7 @@
     },
     "activity_tables": {
       "path": "/pd/snap-state-activity-reports",
-      "description": "SNAP State Activity Report state tables (FY 2019-2023) as tidy rows: report_fy, table, state, measure, data_fy, value (as published), value_num, value_flag. Table keys: source.md (and activity_tables in this file). Ranking tables and the national summary are not parsed (same numbers; read them with activity_report). Needs the Python package pypdf.",
+      "description": "SNAP State Activity Report state tables (FY 2019-2023) as tidy rows: report_fy, table, state, measure, data_fy, value (as published), value_num, value_flag. Table keys: source.md (and activity_tables in this file). Ranking tables and the national summary are not parsed (same numbers; read them with activity_report).",
       "params": {
         "fiscal_year": {"in": "spec", "required": true, "desc": "report fiscal year, 2019 to 2023 (a list is allowed)"},
         "tables": {"in": "spec", "desc": "table keys from the catalog (e.g. [\"admin_costs\", \"persons_multiyear\"]) or \"all\" (default)"},
@@ -52,7 +52,7 @@
     },
     "activity_report": {
       "path": "/pd/snap-state-activity-reports",
-      "description": "SNAP State Activity Report PDF (FY 2004-2023) as text: one row per page (report_fy, page, table title, text). For years activity_tables does not parse, or the national summary and ranking tables. Needs the Python package pypdf.",
+      "description": "SNAP State Activity Report PDF (FY 2004-2023) as text: one row per page (report_fy, page, table title, text). For years activity_tables does not parse, or the national summary and ranking tables.",
       "params": {
         "fiscal_year": {"in": "spec", "required": true, "desc": "report fiscal year, 2004 to 2023"},
         "pages": {"in": "spec", "desc": "optional: PDF page numbers, e.g. \"4\" or \"7-12\""}

@@ -10,22 +10,24 @@
  * (hidden columns 9-10 hold numbers); 27wilatest-9 (not in index.json) prints "Data as of September 11, 2025" over
  * June 2026 data; snap-zip-fy69tocurrent-10_FY25only.zip and wicagencies2025ytd_3sheets.xlsx are trimmed real files.
  *
- * The report PDFs: this server has no PDF text reader, so fetching or ingesting a PDF endpoint is not_supported
- * (as the Python pack without pypdf). The PDF table parsers are ported all the same; their tests run on the page
- * text pypdf gives for the fixture PDFs (when python with pypdf is on PATH; skipped otherwise).
+ * The report PDFs (read by core/pdf.ts): sar23_p9_p14_p30.pdf is pages 9, 14 and 30 of the FY 2023 State Activity
+ * Report (Tables 5, 8 and 18) and sor17_p132_p134.pdf pages 132-134 of the 17th State Options Report (the Texas and
+ * Utah profiles), both recorded 2026-10-30. They are checked against what the agency publishes beside them: each
+ * table's printed U.S. row, the identity fraud + household error + agency error = total claims, and the dashboard
+ * exports r001-r003.csv of the same edition (Texas's selections, BBCE and No BBCE states).
  */
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { zipSync, unzipSync } from "fflate";
 import { beforeAll, describe, expect, it } from "vitest";
 import { programRows, table } from "../../src/adapters/usda-fna.js";
-import { activityTableRows, parseTablePage, reportRows, reportYear } from "../../src/adapters/_usda-fna_pdf.js";
+import { activityTableRows, parseTablePage, pdfPages, reportRows, reportYear } from "../../src/adapters/_usda-fna_pdf.js";
 import * as gr from "../../src/core/generic-rest.js";
 import { DataError } from "../../src/core/http.js";
 import { load } from "../../src/core/packs.js";
 import { readJson } from "../../src/core/policy.js";
+import { readCsv } from "../../src/core/tabular.js";
 import * as T from "../../src/tools.js";
 import { csv, failure, fetchOk, fixtures, isolate, newSession, prepare, TEST_DIR } from "../helpers.js";
 
@@ -94,17 +96,12 @@ function rezip(file: string, edit: (n: string, b: Buffer) => Buffer): Uint8Array
 }
 const swap = (b: Buffer, a: string | RegExp, c: string) => Buffer.from(b.toString("latin1").replace(a, c), "latin1");
 
-/** The pages of a fixture PDF as the Python pack reads them (pypdf, NFKC); null without python + pypdf. */
-function pypdfPages(file: string): string[] | null {
-  const code = "import io,json,sys,unicodedata\ntry:\n import pypdf\nexcept ImportError:\n print('null'); sys.exit()\n" +
-    "r=pypdf.PdfReader(sys.argv[1])\nsys.stdout.reconfigure(encoding='utf-8')\n" +
-    "print(json.dumps([unicodedata.normalize('NFKC', p.extract_text() or '') for p in r.pages]))";
-  const p = spawnSync("python", ["-I", "-c", code, path.join(FX, file)], { encoding: "utf8" });
-  if (p.status !== 0 || !p.stdout) return null;
-  return JSON.parse(p.stdout);
-}
-const SAR_PAGES = pypdfPages("sar23_p9_p14_p30.pdf");
-const SOR_PAGES = pypdfPages("sor17_p132_p134.pdf");
+let SAR_PAGES: string[], SOR_PAGES: string[];
+beforeAll(async () => {
+  SAR_PAGES = await pdfPages(fs.readFileSync(path.join(FX, "sar23_p9_p14_p30.pdf")));
+  SOR_PAGES = await pdfPages(fs.readFileSync(path.join(FX, "sor17_p132_p134.pdf")));
+});
+const num = (v: unknown) => Number(String(v).replace(/[$,]/g, ""));
 
 describe("usda-fna: State Options and State Activity Reports", () => {
   it("the spec is valid (api route)", async () => {
@@ -161,57 +158,108 @@ describe("usda-fna: State Options and State Activity Reports", () => {
     expect(m).toContain("fiscal_year (parsed tables: FY 2019-2023; other years: activity_report) 2015 is outside 2019-2023");
   });
 
-  it("PDF endpoints are not supported here (no PDF text reader)", async () => {
-    const f = await fetchFail(SAR);
-    expect(f.code).toBe("not_supported");
-    expect(f.message).toContain("PDF text reader");
-    const g = await fetchFail({ requests: [{ name: "tx", endpoint: "options_report", params: { edition: 17, state: "TX" } }] });
-    expect(g.code).toBe("not_supported");
+  it("PDF endpoints: fetched and read (activity_tables, activity_report, options_report)", async () => {
+    const s = newSession();
+    const r = await fetchOk(s, SRC, SAR);
+    expect(r.status).toBe("ok");
+    const rows = csv(s, SRC, "sar");
+    expect(new Set(rows.map((x) => x.table))).toEqual(new Set(["households_by_benefit_type", "admin_costs", "claims_established_dollars"]));
+    expect(rows.find((x) => x.table === "households_by_benefit_type" && x.state_abbr === "TX" && x.measure === "households_ebt")!.value)
+      .toBe("1,532,336");
+    const spec = { requests: [{ name: "tx", endpoint: "options_report", params: { edition: 17, state: "TX" } },
+      { name: "pages", endpoint: "activity_report", params: { fiscal_year: 2023, pages: "2" } }] };
+    const s2 = newSession();
+    expect((await fetchOk(s2, SRC, spec)).status).toBe("ok");
+    expect(csv(s2, SRC, "tx").map((x) => [x.page, x.state])).toEqual([["1", "Texas"], ["2", "Texas"]]);
+    const pg = csv(s2, SRC, "pages");
+    expect(pg.map((x) => [x.report_fy, x.page, x.table_title])).toEqual([["2023", "2", "TABLE 8: State Agency SNAP Administrative Costs - FY 2023"]]);
   });
 
-  it.skipIf(!SAR_PAGES)("activity tables (parsed from pypdf's page text)", () => {
-    const [rows, notes] = activityTableRows(SAR_PAGES!, 2023, SAR.requests[0].params, EPS);
+  it("activity tables: the agencies add up to the printed U.S. row", () => {
+    const [rows, notes] = activityTableRows(SAR_PAGES, 2023, SAR.requests[0].params, EPS);
     expect(notes.filter((n) => n.includes(gr.INCOMPLETE))).toEqual([]);
     expect(Object.keys(rows[0])).toEqual(["report_fy", "table", "table_number", "table_title", "page", "state",
       "state_abbr", "row_type", "measure", "data_fy", "value", "value_num", "value_flag"]);
     const val = new Map(rows.map((x: any) => [`${x.table}|${x.state_abbr}|${x.measure}`, x]));
-    const al: any = val.get("households_by_benefit_type|AL|households_ebt"); // printed column by column
+    const al: any = val.get("households_by_benefit_type|AL|households_ebt");
     expect([al.value, al.value_num, al.data_fy]).toEqual(["391,662", "391662", 2023]);
     const cash: any = val.get("households_by_benefit_type|AL|households_cash");
     expect([cash.value_num, cash.value_flag]).toEqual(["", "N/A"]); // a code, never a zero
-    expect((val.get("claims_established_dollars|AL|fraud_claim_dollars_established") as any).value_num).toBe("318378"); // row by row
+    expect((val.get("claims_established_dollars|AL|fraud_claim_dollars_established") as any).value_num).toBe("318378");
     const dc: any = val.get("claims_established_dollars|DC|total_claim_dollars_established");
     expect([dc.value_num, dc.value_flag]).toEqual(["", "--"]);
     const states = new Set(rows.filter((x: any) => x.row_type === "state").map((x: any) => x.state_abbr));
     for (const a of ["GU", "VI", "DC"]) expect(states.has(a)).toBe(true);
     expect(states.size).toBe(53);
-    const us: any = rows.find((x: any) => x.row_type === "us_total" && x.measure === "households_ebt");
-    expect(us.value_num).toBe("22267689");
+    // the sum of the 53 agencies against the U.S. row printed under them
+    const sum = (table: string, m: string) => rows.filter((x: any) => x.table === table && x.row_type === "state" && x.measure === m)
+      .reduce((t: number, x: any) => t + (x.value_num ? num(x.value_num) : 0), 0);
+    const us = (table: string, m: string) => num((rows.find((x: any) => x.table === table && x.row_type === "us_total" && x.measure === m) as any).value_num);
+    expect(us("households_by_benefit_type", "households_ebt")).toBe(22267689);
+    for (const m of ["households_ebt", "households_cash", "households_emergency_allotment"]) {
+      expect(Math.abs(sum("households_by_benefit_type", m) - us("households_by_benefit_type", m))).toBeLessThanOrEqual(1); // monthly averages, rounded
+    }
+    for (const m of ["state_share_admin_costs", "federal_share_admin_costs", "arpa_funding"]) {
+      expect(sum("admin_costs", m)).toBe(us("admin_costs", m)); // whole dollars: exact
+    }
+    expect(us("admin_costs", "total_admin_costs")).toBe(11122378364);
+    // the published table misprints Alaska's total without its state share: the gap is exactly that share, and the
+    // fetch says so instead of passing it
+    const ak = (m: string) => num((val.get(`admin_costs|AK|${m}`) as any).value_num);
+    expect(us("admin_costs", "total_admin_costs") - sum("admin_costs", "total_admin_costs")).toBe(ak("state_share_admin_costs"));
+    expect(notes).toContain("FY 2023 admin_costs: agency sum differs from the printed U.S. total: total_admin_costs " +
+      "(11,110,847,064 vs U.S. $11,122,378,364)");
+    // Table 18 prints no U.S. row on its page: each agency's parts add up to its total (to the dollar: rounded cents)
+    let checked = 0;
+    for (const a of states) {
+      const g = (m: string) => (val.get(`claims_established_dollars|${a}|${m}`) as any).value_num;
+      const parts = ["fraud", "household_error", "agency_error"].map((k) => g(`${k}_claim_dollars_established`));
+      if (parts.some((x) => x === "") || g("total_claim_dollars_established") === "") continue;
+      expect(Math.abs(parts.reduce((t, x) => t + num(x), 0) - num(g("total_claim_dollars_established")))).toBeLessThanOrEqual(1);
+      checked++;
+    }
+    expect(checked).toBe(50); // DC, Guam and Rhode Island print "--" for a part
     expect(new Set(rows.filter((x: any) => x.table === "admin_costs").map((x: any) => x.measure)))
       .toEqual(new Set(["state_share_admin_costs", "federal_share_admin_costs", "arpa_funding", "total_admin_costs"]));
   });
 
-  it.skipIf(!SAR_PAGES)("a misaligned table is dropped, never shifted onto the wrong agencies", () => {
-    const page = SAR_PAGES![0];
+  it("a misaligned table is dropped, never shifted onto the wrong agencies", () => {
+    const page = SAR_PAGES[0];
     let [key, rows, prob] = parseTablePage(page, 9, 2023, EPS);
     expect([key, rows.length > 0, prob]).toEqual(["households_by_benefit_type", true, null]);
-    const lines = page.split(/\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/);
-    const i = lines.findIndex((ln) => ln.trim() === "391,662");
-    [key, rows, prob] = parseTablePage([...lines.slice(0, i), ...lines.slice(i + 1)].join("\n"), 9, 2023, EPS);
+    [key, rows, prob] = parseTablePage(page.replace("Alabama 391,662 ", "Alabama "), 9, 2023, EPS);
     expect([key, rows]).toEqual(["households_by_benefit_type", []]);
-    expect(prob).toContain("values for 53 agencies");
+    expect(prob).toContain("rows have [2, 3] values");
   });
 
-  it.skipIf(!SOR_PAGES)("options report: a state's profile pages", () => {
-    const rows: any[] = reportRows(SOR_PAGES!, "17", { edition: 17, state: "TX" }, EPS);
+  it("options report: a state's profile pages name that state, and agree with the dashboard", () => {
+    const rows: any[] = reportRows(SOR_PAGES, "17", { edition: 17, state: "TX" }, EPS);
     expect(rows.map((x) => x.page)).toEqual([1, 2]); // pages of the trimmed fixture
     expect(new Set(rows.map((x) => x.state))).toEqual(new Set(["Texas"]));
+    expect(rows[0].text.split("\n")[0]).toBe("Texas");
     expect(rows[0].text).toContain("\nBBCE BBCE");
     expect(rows[1].text).toContain("Pre-Release Applications from Institutions Waiver");
+    const ut: any[] = reportRows(SOR_PAGES, "17", { edition: 17, state: "Utah" }, EPS);
+    expect(ut.map((x) => [x.page, x.text.split("\n")[0]])).toEqual([[3, "Utah"]]);
+    // the same edition's dashboard exports: Texas's selections (r001.csv), Texas has BBCE (r002), Utah not (r003)
+    const flat = (t: string) => t.replace(/\s+/g, " ");
+    const tx = readCsv(fs.readFileSync(path.join(FX, "r001.csv"), "utf8")).filter((x: any) => x.State === "Texas");
+    let hits = 0;
+    for (const x of tx as any[]) {
+      const sel = x["Option Selection"];
+      if (sel.includes(",")) continue; // certification periods: "4,6,12" on the dashboard, "4 months, 6 months, 12 months" here
+      if (sel === "Disqualify the entire household if the head of household fails to comply") continue; // printed over two lines
+      expect(flat(rows[0].text)).toContain(` ${sel}`);
+      hits++;
+    }
+    expect(hits).toBe(13);
+    expect(flat(rows[0].text)).toContain("Certification Period Lengths 4 months, 6 months, 12 months");
+    expect(fs.readFileSync(path.join(FX, "r003.csv"), "utf8")).toContain("No BBCE,Broad-Based Categorical Eligibility (BBCE),Utah");
+    expect(flat(ut[0].text)).toContain("BBCE No BBCE");
   });
 
-  it.skipIf(!SAR_PAGES)("the report year is read from the PDF's content", () => {
-    expect(reportYear(SAR_PAGES!)).toBe(2023);
+  it("the report year is read from the PDF's content", () => {
+    expect(reportYear(SAR_PAGES)).toBe(2023);
   });
 
   it("manual bundle", async () => {
@@ -231,10 +279,14 @@ describe("usda-fna: State Options and State Activity Reports", () => {
     expect(csv(s, SRC, "bbce").length).toBe(53);
   });
 
-  it("ingest of a report PDF is not supported here", async () => {
+  it("ingest of a report PDF", async () => {
     const req = { name: "sar", endpoint: "activity_tables", params: { fiscal_year: 2023, tables: "all" } };
-    const [, run] = await ingest({ requests: [req] }, [["sar23_p9_p14_p30.pdf", "sar_FY19-state-activity-report.pdf"]]);
-    expect((await failure(run())).code).toBe("not_supported");
+    const [s, run] = await ingest({ requests: [req] }, [["sar23_p9_p14_p30.pdf", "sar_FY19-state-activity-report.pdf"]]);
+    const r: any = await run();
+    expect(r.summary.route).toBe("manual_download");
+    const rows = csv(s, SRC, "sar");
+    expect(rows.find((x) => x.table === "admin_costs" && x.row_type === "us_total" && x.measure === "arpa_funding")!.value)
+      .toBe("$526,404,622");
   });
 
   it("a blocked network hands off to the manual route", async () => {
