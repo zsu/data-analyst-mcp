@@ -143,7 +143,7 @@ export function findAuthKey(auth: Auth): [string | null, string | null] {
   return [key, src];
 }
 
-/** The forms a secret takes in text: as is, URL-encoded (upper and lower hex, %20 and +), JSON-escaped. */
+/** The forms a secret takes in text: as is, URL-encoded (upper and lower hex, %20 and +), JSON-escaped, base64. */
 function forms(secret: string): string[] {
   const out = new Set([secret]);
   try {
@@ -154,12 +154,27 @@ function forms(secret: string): string[] {
   out.add(quotePlus(secret));
   for (const v of [...out]) out.add(v.replace(/%[0-9A-F]{2}/g, (m) => m.toLowerCase()));
   out.add(JSON.stringify(secret).slice(1, -1));
+  // base64 and base64url (a Basic credential, a token echoed encoded), without padding so it matches inside longer text
+  const b64 = Buffer.from(secret, "utf8").toString("base64").replace(/=+$/, "");
+  out.add(b64);
+  out.add(b64.replaceAll("+", "-").replaceAll("/", "_"));
   return [...out].filter((v) => v.length >= 6);
 }
 
 /** Add a secret to the redaction set (keys passed in, tokens returned by an API), in every form it can be echoed in. */
 export function remember(secret: string | null | undefined): void {
   if (secret && secret.length >= 6) for (const f of forms(secret)) KNOWN.add(f);
+}
+
+/**
+ * Take a secret (every form) out of the redaction set: the hosted server calls it when the last session of an account
+ * ends, so the set does not grow with every user the process has served. A value that is also one of this process's
+ * own environment variables (an operator key, a server secret) stays.
+ */
+export function forget(secret: string | null | undefined): void {
+  if (!secret || secret.length < 6) return;
+  if (Object.values(process.env).some((v) => (v || "").trim() === secret)) return;
+  for (const f of forms(secret)) KNOWN.delete(f);
 }
 
 const known = () => [...KNOWN].sort((a, b) => b.length - a.length);

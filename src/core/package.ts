@@ -49,10 +49,15 @@ export function existing(out: string, source: string, spec: Spec): Existing | nu
   } catch {
     return null;
   }
-  const files = (saved.tables || []).map((t: any) => path.join(dataDir(out, source), t.file));
+  const tables: any[] = saved.tables || [];
+  const files = tables.map((t: any) => path.join(dataDir(out, source), t.file));
   const t = Date.parse(saved.retrieved || "");
-  return { path: dataDir(out, source), matches: saved.fingerprint === fingerprint(spec),
-    complete: files.length > 0 && files.every((f: string) => fs.existsSync(f)), retrieved: saved.retrieved || "",
+  const matches = saved.fingerprint === fingerprint(spec);
+  // reused only while every table is still the file that was fetched: its checksum is the one request.json recorded
+  // (a file edited, replaced or cut since then is fetched again, never served under the original citation)
+  const intact = (f: string, i: number) => fs.existsSync(f) && (!matches || !tables[i].sha256 || sha256(f) === tables[i].sha256);
+  return { path: dataDir(out, source), matches,
+    complete: files.length > 0 && files.every(intact), retrieved: saved.retrieved || "",
     age_days: Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : null, route: saved.route,
     problems: saved.problems || [] };
 }
@@ -96,7 +101,18 @@ function rowsAndCols(table: Table): [Row[], string[]] {
 // the column-order mark lives in tabular.ts, so file readers can set it too
 export { columnsOf, withColumns } from "./tabular.js";
 
-const sha256 = (file: string) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+/** A file's SHA-256, read in pieces (a microdata table can be larger than memory allows at once). */
+export function sha256(file: string): string {
+  const h = createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  try {
+    const buf = Buffer.alloc(1 << 22);
+    for (let n; (n = fs.readSync(fd, buf, 0, buf.length, null)) > 0;) h.update(buf.subarray(0, n));
+  } finally {
+    fs.closeSync(fd);
+  }
+  return h.digest("hex");
+}
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00");
 const pad = (n: number) => String(n).padStart(2, "0");
 const today = () => {
@@ -145,6 +161,50 @@ export function takeScrubbed(dir: string): string[] {
   const got = [...SCRUBBED].filter((f) => f.startsWith(pre));
   for (const f of got) SCRUBBED.delete(f);
   return got.map((f) => f.slice(pre.length).replaceAll("\\", "/")).sort();
+}
+
+/** The integrity record of a data folder: every file's SHA-256 when the fetch or ingest that wrote it finished. */
+export const CHECKSUMS = "checksums.json";
+
+function filesUnder(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (e.isFile() && !(d === dir && e.name === CHECKSUMS)) out.push(path.relative(dir, f).replaceAll("\\", "/"));
+    }
+  };
+  if (fs.existsSync(dir)) walk(dir);
+  return out.sort();
+}
+
+/** Record every file of a data folder with its SHA-256 (after scrubbing: the bytes that are kept). */
+export function writeChecksums(dir: string, retrieved: string): void {
+  const files = Object.fromEntries(filesUnder(dir).map((f) => [f, sha256(path.join(dir, f))]));
+  fs.writeFileSync(path.join(dir, CHECKSUMS), JSON.stringify({ written: nowIso(), retrieved, algorithm: "sha256", files }, null, 2));
+}
+
+/**
+ * The files of a data folder that differ from its integrity record: changed, missing, or added since. null when the
+ * folder has no record (written before records were kept).
+ */
+export function checksumProblems(dir: string): string[] | null {
+  let rec: any;
+  try {
+    rec = JSON.parse(fs.readFileSync(path.join(dir, CHECKSUMS), "utf8"));
+  } catch {
+    return null;
+  }
+  const want: Record<string, string> = rec?.files && typeof rec.files === "object" ? rec.files : {};
+  const out: string[] = [];
+  for (const [f, h] of Object.entries(want)) {
+    const p = path.join(dir, f);
+    if (!fs.existsSync(p)) out.push(`${f} (missing)`);
+    else if (sha256(p) !== h) out.push(`${f} (changed)`);
+  }
+  for (const f of filesUnder(dir)) if (!(f in want)) out.push(`${f} (added)`);
+  return out;
 }
 
 export const scrubNote = (files: string[]) => `A key the agency echoed in its response was replaced with [REDACTED] in ` +

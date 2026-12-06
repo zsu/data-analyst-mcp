@@ -76,6 +76,38 @@ export class Response {
   }
 }
 
+/**
+ * The most bytes one response may hold in memory (DATA_ANALYST_MAX_RESPONSE_MB, default 1024): a larger body is
+ * refused while it streams in, so one oversized answer cannot exhaust a server that other users share.
+ */
+export function maxResponseBytes(): number {
+  const mb = Number(process.env.DATA_ANALYST_MAX_RESPONSE_MB);
+  return (Number.isFinite(mb) && mb > 0 ? mb : 1024) * 1024 * 1024;
+}
+
+/** The whole body of a response, refused (DataError) once it passes max bytes. */
+export async function readBody(resp: globalThis.Response, what: string, max = maxResponseBytes()): Promise<Buffer> {
+  const tooBig = () => new DataError(`${what}: the response is larger than ${Math.round(max / 1024 / 1024)} MB, so it was ` +
+    "not read (DATA_ANALYST_MAX_RESPONSE_MB raises the limit); narrow the request or use the source's bulk files", "api");
+  const declared = Number(resp.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) {
+    await resp.body?.cancel().catch(() => undefined);
+    throw tooBig();
+  }
+  if (!resp.body) return Buffer.alloc(0);
+  const parts: Buffer[] = [];
+  let n = 0;
+  for await (const c of resp.body as unknown as AsyncIterable<Uint8Array>) {
+    n += c.length;
+    if (n > max) {
+      await resp.body.cancel().catch(() => undefined);
+      throw tooBig();
+    }
+    parts.push(Buffer.from(c.buffer, c.byteOffset, c.byteLength));
+  }
+  return Buffer.concat(parts, n);
+}
+
 class TokenBucket {
   rate: number; cap: number; tokens: number; t: number;
   chain: Promise<void> = Promise.resolve();
@@ -184,11 +216,18 @@ export function recordFixture(d: string, method: string, r: Response, body: Buff
 
 const BUCKETS = new Map<string, TokenBucket>();
 
+/**
+ * Domains whose subdomains belong to different operators: data.gov hosts many agencies' sites and api.data.gov serves
+ * a key that works across agencies, so under these a site is the whole host name, not the last two labels.
+ */
+const SHARED_PARENTS = new Set(["data.gov"]);
+
 /** The site of a host: its last two labels, without the port (api.bls.gov and data.bls.gov are one site). */
 export function site(netloc: string): string {
   const host = netloc.toLowerCase().replace(/^.*@/, "").replace(/:\d+$/, "").replace(/\.$/, "");
   if (/^\[.*\]$/.test(host) || /^\d+(\.\d+){3}$/.test(host)) return host;
-  return host.split(".").slice(-2).join(".");
+  const two = host.split(".").slice(-2).join(".");
+  return SHARED_PARENTS.has(two) ? host : two;
 }
 
 export type ClientOptions = {
@@ -373,7 +412,7 @@ export class Client {
         const resp = await this.open(url, { method, headers: hdrs, body: data });
         const h: Record<string, string> = {};
         resp.headers.forEach((v, k) => (h[k.toLowerCase()] = v));
-        r = new Response(resp.status, h, Buffer.from(await resp.arrayBuffer()), shown);
+        r = new Response(resp.status, h, await readBody(resp, `${this.name}: ${method} ${shown.split("?")[0]}`), shown);
       } catch (e: any) {
         if (e instanceof DataError) throw e;
         last = keys.redact(String(e?.cause?.code || e?.cause?.message || e?.message || e)) || "network error";
@@ -481,10 +520,11 @@ export class Client {
         if (e instanceof DataError) throw e;
         throw new DataError(`GET ${shown.split("?")[0]}: network error: ${e?.cause?.code || e?.message || e}`, "network");
       }
+      const what = `${this.name}: GET ${shown.split("?")[0]}`;
       if (resp.status !== 200) {
-        this.finish(new Response(resp.status, {}, Buffer.from(await resp.arrayBuffer()), shown), "GET", [200], false, null);
+        this.finish(new Response(resp.status, {}, await readBody(resp, what), shown), "GET", [200], false, null);
       }
-      buf = Buffer.from(await resp.arrayBuffer());
+      buf = await readBody(resp, what);
       this.byteBudget.spend(buf.length);
       trail().push({ method: "GET", url: shown, status: resp.status, bytes: buf.length, sha256: sha(buf), cached: false,
         fetched_at: new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00") });

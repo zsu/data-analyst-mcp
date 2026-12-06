@@ -14,7 +14,12 @@ proxy or a platform's TLS). A claude.ai connector needs a public HTTPS URL that 
 | `DATA_ANALYST_STATE_DIR` | accounts, OAuth clients and grants (Docker: the `/state` volume) |
 | `DATA_ANALYST_OUT` | session workspaces (temporary; deleted when a session is idle for `DATA_ANALYST_IDLE_MINUTES`, default 120) |
 | `DATA_ANALYST_CALLS_PER_MINUTE` | per-client-IP limit on `/mcp` (default 240) |
-| `DATA_ANALYST_TRUST_PROXY=1` | behind a proxy: take the client IP from `X-Forwarded-For` |
+| `DATA_ANALYST_TRUST_PROXY=1` | behind a proxy: take the client IP from `X-Forwarded-For` (without it, every user behind the proxy shares one rate limit) |
+| `DATA_ANALYST_MAX_SESSIONS` | open sessions in all (default 200); `DATA_ANALYST_MAX_SESSIONS_PER_ACCOUNT` per signed-in account (default 20) |
+| `DATA_ANALYST_MAX_UPLOAD_MB` | uploads per session in all (default 1024; 200 MB and 200 files at most per session) |
+| `DATA_ANALYST_ACCOUNTS_PER_HOUR` | new accounts per client IP an hour (default 10); each consent form makes at most one |
+| `DATA_ANALYST_MAX_RESPONSE_MB` | the largest agency response read into memory (default 1024) |
+| `DATA_ANALYST_MAX_UNZIP_MB` | the most an archive or workbook may unpack to in memory (default 2048) |
 | `DATA_ANALYST_OPEN=1` | run without authentication off loopback, on purpose |
 | `DATA_ANALYST_SOURCES`, `DATA_ANALYST_DOMAINS` | serve only these sources or domains (e.g. `fred,treasury`, `economy,health`) |
 | `DATA_ANALYST_HIDE_UNCONFIGURED=1` | leave out of listings the sources whose required key is not set up |

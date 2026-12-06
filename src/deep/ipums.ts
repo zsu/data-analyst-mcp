@@ -23,6 +23,7 @@ import zlib from "node:zlib";
 import { trail } from "../core/context.js";
 import { Client, DataError, type ErrorKind } from "../core/http.js";
 import * as keys from "../core/keys.js";
+import { safeName } from "../core/manual.js";
 import { dataDir, fingerprint } from "../core/package.js";
 import type { DeepContext, DeepPack, DeepResult, Pack } from "../core/packs.js";
 import { pyJsonDumps, sleep, urlsplit } from "../core/py.js";
@@ -287,14 +288,16 @@ export class IpumsClient {
     return dest;
   }
 
-  /** Stream a download to disk; the key goes only to the IPUMS host (never past a redirect to another host). */
+  /**
+   * Stream a download to disk. The key goes only to the IPUMS site (Client.keyAllowed: the API's own host, over https),
+   * never to a host a download link or a redirect names: the link comes from a response.
+   */
   private async stream(url: string, tmp: string): Promise<string> {
-    const host = urlsplit(url).netloc.toLowerCase();
     let cur = url;
     let resp: globalThis.Response | null = null;
     try {
       for (let hop = 0; hop < 10; hop++) {
-        const same = urlsplit(cur).netloc.toLowerCase() === host && cur.startsWith("https://");
+        const same = cur.startsWith("https://") && this.http.keyAllowed(cur);
         resp = await globalThis.fetch(cur, { headers: { "User-Agent": this.http.ua, ...(same ? { Authorization: this.key } : {}) },
           redirect: "manual", signal: AbortSignal.timeout(this.http.timeout * 1000 * 30) });
         const loc = resp.headers.get("location");
@@ -515,7 +518,15 @@ async function packageInfo(c: Ctx, client: IpumsClient, collection: string, info
   const get = async (k: string) => {
     const link = links[k];
     if (!link) return null;
-    const dest = path.join(d, String(link.url).split("/").pop()!);
+    // the file name is the link's last path segment (no query), made safe: the link comes from a response
+    const last = urlsplit(String(link.url)).path.split("/").pop() || "";
+    let name = last;
+    try {
+      name = decodeURIComponent(last);
+    } catch {
+      // a malformed escape: the name as written
+    }
+    const dest = path.join(d, name && name !== "." && name !== ".." ? safeName(name) : `${k}.dat`);
     return client.download(link.url, dest, link.sha256);
   };
   const dataPath = await get("data");

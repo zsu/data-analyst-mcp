@@ -114,10 +114,9 @@ describe("remote, open", () => {
     expect(up.status).toBe(200);
     const listed = await (await fetch(`${r.url}/upload/api`, { headers: { Authorization: `Bearer ${token}` } })).json() as any;
     expect(listed.files).toEqual(["ny_causes_2017.json"]);
-    // a link issued before the token moved into the fragment still opens the page
-    const old = await fetch(`${r.url}/upload/${token}`, { redirect: "manual" });
-    expect(old.status).toBe(302);
-    expect(old.headers.get("location")).toBe(`/upload#${token}`);
+    // the token never travels in a path (an access log would keep it): the old path forms are gone
+    expect((await fetch(`${r.url}/upload/${token}`, { redirect: "manual" })).status).toBe(404);
+    expect((await fetch(`${r.url}/upload/${token}`, { method: "PUT", body })).status).toBe(404);
     const ing = await call(c, "ingest", { source: "cdc", spec: CDC, files: ["uploads"] });
     expect(ing.status).toBe("ok");
     expect(ing.summary.route).toBe("manual_download");
@@ -223,10 +222,8 @@ describe("remote, OAuth accounts and per-user keys", () => {
     const saved = await savedRes.text();
     expect(JSON.parse(saved).set).toEqual(["FRED_API_KEY"]);
     expect(saved).not.toContain(FAKE);
-    // a link issued before the token moved into the fragment still opens the page
-    const old = await fetch(`${r.url}/keys/${token}`, { redirect: "manual" });
-    expect(old.status).toBe(302);
-    expect(old.headers.get("location")).toBe(`/keys#${token}`);
+    // the token never travels in a path: the old path form is gone
+    expect((await fetch(`${r.url}/keys/${token}`, { redirect: "manual" })).status).toBe(404);
     k = await call(c, "check_key", { source: "fred" });
     expect(k.key.configured).toBe(true);
     expect(k.key.where).toBe("your stored key");
@@ -283,3 +280,58 @@ async function signIn(url: string, meta: any, accountCode: string): Promise<{ to
       redirect_uri: redirect }) })).json() as any;
   return { tokens };
 }
+
+describe("remote, limits", () => {
+  it("caps the number of open sessions", async () => {
+    const r = await start({ maxSessions: 1 });
+    const c = await connect(r.url);
+    await expect(connect(r.url)).rejects.toThrow(/server_busy|503/);
+    await c.close();
+  });
+
+  it("streams uploads to disk within the per-session limit, and never keeps a partial file", async () => {
+    const { sign } = await import("../src/remote/sign.js");
+    const r = await start({ maxUploadBytes: 1000 });
+    const c = await connect(r.url);
+    const [entry] = [...r.sessions.values()];
+    const auth = { Authorization: `Bearer ${sign({ k: "upload", s: entry.session.id }, 600)}` };
+    const put = (name: string, n: number) => fetch(`${r.url}/upload/api?name=${name}`, { method: "PUT", headers: auth,
+      body: Buffer.alloc(n, 65) });
+    expect((await put("a.csv", 2000)).status).toBe(413);
+    expect((await put("a.csv", 600)).status).toBe(200);
+    expect((await put("b.csv", 600)).status).toBe(413);
+    expect((await put("a.csv", 900)).status).toBe(200);     // replacing a file counts its new size only
+    expect((await put("..", 10)).status).toBe(400);
+    const dir = path.join(entry.session.workspace, "uploads");
+    expect(fs.readdirSync(dir).sort()).toEqual(["a.csv"]);
+    expect(fs.statSync(path.join(dir, "a.csv")).size).toBe(900);
+    await c.close();
+  });
+
+  it("makes at most one account per consent form, and needs redirect_uri at the token endpoint", async () => {
+    const r = await start({ accounts: true });
+    const meta = await (await fetch(`${r.url}/.well-known/oauth-authorization-server`)).json() as any;
+    const redirect = "http://127.0.0.1:9/cb";
+    const client = await (await fetch(meta.registration_endpoint, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ client_name: "One", redirect_uris: [redirect], token_endpoint_auth_method: "none" }) })).json() as any;
+    const verifier = crypto.randomBytes(32).toString("base64url");
+    const authz = new URL(meta.authorization_endpoint);
+    Object.entries({ client_id: client.client_id, redirect_uri: redirect, response_type: "code",
+      code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" })
+      .forEach(([k, v]) => authz.searchParams.set(k, v));
+    const consent = await (await fetch(authz)).text();
+    const pending = /name="pending" value="([^"]+)"/.exec(consent)![1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+    const post = () => fetch(`${r.url}/oauth/consent`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ pending, account_code: "" }) });
+    const first = await post();
+    expect(first.status).toBe(200);
+    const second = await post();
+    expect(second.status).toBe(400);
+    expect(await second.text()).toMatch(/already used/);
+    const next = new URL(/href="([^"]+)"/.exec(await first.text())![1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))));
+    const noRedirect = await fetch(meta.token_endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "authorization_code", code: next.searchParams.get("code")!, code_verifier: verifier,
+        client_id: client.client_id }) });
+    expect(noRedirect.status).toBe(400);
+  });
+});

@@ -17,18 +17,25 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { unzipSync } from "fflate";
 import zlib from "node:zlib";
+import { unzipSync } from "fflate";
 import { trail } from "../core/context.js";
 import { cacheRoot } from "../core/env.js";
 import { Client, DataError } from "../core/http.js";
 import { dataDir, fingerprint } from "../core/package.js";
 import type { DeepContext, DeepPack, DeepResult, Pack } from "../core/packs.js";
 import { pyFloatRepr, pyJsonDumps, pyUrlencode } from "../core/py.js";
-import { readCsv } from "../core/tabular.js";
+import { readCsv, unzipLimit, unzipLimited } from "../core/tabular.js";
 import * as io from "./_opm_io.js";
 import { writeParquet, type WriteColumn } from "../core/parquet.js";
 import { closeMatches, pyRepr } from "./_opm_py.js";
+
+/** How many files (not folders) a ZIP holds, from its directory: nothing is unpacked. */
+function zipFileCount(p: string): number {
+  let n = 0;
+  unzipSync(fs.readFileSync(p), { filter: (f) => (f.name.endsWith("/") || n++, false) });
+  return n;
+}
 
 const SOURCE = "opm";
 export const BASE = "https://data.opm.gov/api/v1/files";
@@ -781,9 +788,9 @@ async function ingest(ctx: DeepContext & { files: string[] }): Promise<DeepResul
       if (fs.statSync(p).isDirectory()) {
         const r = scan(p);
         if (r) return r;
-      } else if (p.toLowerCase().endsWith(".zip") && Object.keys(unzipSync(fs.readFileSync(p))).filter((n) => !n.endsWith("/")).length > 1) {
+      } else if (p.toLowerCase().endsWith(".zip") && zipFileCount(p) > 1) {
         const dst = path.join(tmpRoot, `zip${i}`); // one folder per ZIP, alongside the other arguments
-        for (const [n, data] of Object.entries(unzipSync(fs.readFileSync(p)))) {
+        for (const [n, data] of Object.entries(unzipLimited(fs.readFileSync(p)))) {
           if (n.endsWith("/")) continue;
           const t = path.resolve(dst, n);
           if (!t.startsWith(path.resolve(dst) + path.sep)) continue; // no paths outside the folder
@@ -801,7 +808,7 @@ async function ingest(ctx: DeepContext & { files: string[] }): Promise<DeepResul
         const dst = path.join(tmpRoot, `pq${k}`);
         fs.mkdirSync(dst, { recursive: true });
         const target = path.join(dst, path.basename(member));
-        fs.writeFileSync(target, f.toLowerCase().endsWith(".zip") ? unzipSync(fs.readFileSync(f))[member] : zlib.gunzipSync(fs.readFileSync(f)));
+        fs.writeFileSync(target, f.toLowerCase().endsWith(".zip") ? unzipLimited(fs.readFileSync(f), { filter: (z) => z.name === member })[member] : zlib.gunzipSync(fs.readFileSync(f), { maxOutputLength: unzipLimit() }));
         found[k] = target;
       }
     }

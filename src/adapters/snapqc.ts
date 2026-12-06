@@ -19,7 +19,6 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { unzipSync } from "fflate";
 import * as gr from "../core/generic-rest.js";
 import { PACKS_DIR } from "../core/env.js";
 import { Client, DataError } from "../core/http.js";
@@ -27,6 +26,7 @@ import type { Adapter, Pack, Row, Spec, SpecRequest, Tables } from "../core/pack
 import { readJson } from "../core/policy.js";
 import { pyFloatRepr } from "../core/py.js";
 import { comma, commaFixed, pyFloat, pyInt, pyRepr, pyRound, pyStrip, toTable, unescapeHtml, type ORow } from "./_omb_util.js";
+import { unzipLimited } from "../core/tabular.js";
 
 const EPS: any = readJson(path.join(PACKS_DIR, "snapqc"), "endpoints.json") || {};
 
@@ -256,7 +256,7 @@ const base = (n: string) => n.slice(n.lastIndexOf("/") + 1);
 function zipNames(body: Uint8Array): string[] {
   const out: string[] = [];
   try {
-    unzipSync(body, { filter: (f) => (out.push(f.name), false) });
+    unzipLimited(body, { filter: (f) => (out.push(f.name), false) });
   } catch {
     throw new DataError("snapqc: the upload is not a readable zip file", "api");
   }
@@ -270,7 +270,7 @@ function csvText(body: Uint8Array, db: string): string {
     const all = zipNames(body);
     const hits = all.filter((n) => base(n).toLowerCase() === want);
     if (hits.length !== 1) throw new DataError(`snapqc: the ${db} zip should hold one ${want}; it holds ${pyRepr(all)}`, "api");
-    return Buffer.from(unzipSync(body, { filter: (f) => f.name === hits[0] })[hits[0]]).toString("latin1");
+    return Buffer.from(unzipLimited(body, { filter: (f) => f.name === hits[0] })[hits[0]]).toString("latin1");
   }
   return Buffer.from(body).toString("latin1");
 }

@@ -19,11 +19,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "csv-parse/sync";
-import { unzipSync } from "fflate";
 import * as gr from "../core/generic-rest.js";
 import { Client, DataError } from "../core/http.js";
 import type { Adapter, Pack, Row, Spec, SpecRequest, Tables } from "../core/packs.js";
-import { decodeText, xlsSheets, xlsxSheets } from "../core/tabular.js";
+import { decodeText, unzipLimited, xlsSheets, xlsxSheets } from "../core/tabular.js";
 import { parseGrid, txt, type Grid, type GridMeta } from "./_omb_grid.js";
 import { comma, isDigits, naturalCompare, pyInt, pyRepr, pyStrip, toTable, type ORow } from "./_omb_util.js";
 
@@ -80,7 +79,7 @@ function titles(sheets: Sheets): string[] {
 function zipNames(body: Uint8Array): string[] | null {
   const names: string[] = [];
   try {
-    unzipSync(body, { filter: (f) => (names.push(f.name), false) });
+    unzipLimited(body, { filter: (f) => (names.push(f.name), false) });
   } catch {
     return null;
   }
@@ -126,7 +125,7 @@ async function get(c: Client, url: string): Promise<[Buffer | null, string]> {
 }
 
 function* zipMembers(body: Uint8Array): Generator<[string, Uint8Array]> {
-  const z = unzipSync(body);
+  const z = unzipLimited(body);
   for (const n of Object.keys(z).sort(naturalCompare)) {
     const low = n.toLowerCase();
     if ((low.endsWith(".xlsx") || low.endsWith(".xls")) && !n.endsWith("/")) yield [n, z[n]];

@@ -283,9 +283,10 @@ function decompress(codec: number, data: Buffer, size: number): Buffer {
   switch (codec) {
     case 0: return data;
     case 1: return snappy(data);
-    case 2: return zlib.gunzipSync(data);
-    case 4: return zlib.brotliDecompressSync(data);
-    case 6: return (zlib as any).zstdDecompressSync(data);
+    // a page declares its uncompressed size; no page may inflate past it (a crafted file cannot exhaust memory)
+    case 2: return zlib.gunzipSync(data, { maxOutputLength: Math.max(size, 1) });
+    case 4: return zlib.brotliDecompressSync(data, { maxOutputLength: Math.max(size, 1) });
+    case 6: return (zlib as any).zstdDecompressSync(data, { maxOutputLength: Math.max(size, 1) });
     case 7: return lz4Raw(data, size);
     default: throw new Error(`Parquet codec ${CODECS[codec] ?? codec} is not supported here`);
   }

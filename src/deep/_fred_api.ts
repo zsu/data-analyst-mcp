@@ -26,7 +26,7 @@ import { parse } from "csv-parse/sync";
 import { Client, DataError, type ErrorKind, type Response } from "../core/http.js";
 import * as keys from "../core/keys.js";
 import { parsePyJson } from "../core/py.js";
-import { unzip, xlsxSheets } from "../core/tabular.js";
+import { unzip, unzipLimit, xlsxSheets } from "../core/tabular.js";
 import { localToday, pstr, pyFloat, pyRepr, pyStrip, urlencodeSafe } from "./_fred_py.js";
 
 export const API = "https://api.stlouisfed.org/fred/";
@@ -91,7 +91,7 @@ function wrap(e: DataError, what: string): FredError {
 function text(body: Buffer): string {
   if (body[0] === 0x1f && body[1] === 0x8b) { // FRED v2 sends gzip error bodies unasked
     try {
-      body = gunzipSync(body);
+      body = gunzipSync(body, { maxOutputLength: unzipLimit() });
     } catch {
       /* keep as is */
     }

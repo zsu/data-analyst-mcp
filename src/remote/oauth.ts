@@ -10,7 +10,7 @@
 import crypto from "node:crypto";
 import type { Response } from "express";
 import type { OAuthRegisteredClientsStore } from "@modelcontextprotocol/sdk/server/auth/clients.js";
-import { InvalidGrantError, InvalidTokenError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
+import { InvalidGrantError, InvalidScopeError, InvalidTokenError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
 import type { AuthorizationParams, OAuthServerProvider } from "@modelcontextprotocol/sdk/server/auth/provider.js";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { OAuthClientInformationFull, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
@@ -84,7 +84,8 @@ export const provider: OAuthServerProvider = {
   async exchangeAuthorizationCode(client, code, _verifier, redirectUri): Promise<OAuthTokens> {
     const g = store.getGrant(code, "code");
     if (!g || g.client !== client.client_id) throw new InvalidGrantError("unknown or expired authorization code");
-    if (redirectUri && g.redirect !== redirectUri) throw new InvalidGrantError("redirect_uri does not match");
+    // the authorization request always names a redirect_uri, so the token request must repeat it (RFC 6749 4.1.3)
+    if (!redirectUri || g.redirect !== redirectUri) throw new InvalidGrantError("redirect_uri is missing or does not match");
     store.dropGrant(code);
     return issue(client.client_id, g.account, g.scopes, g.resource);
   },
@@ -92,6 +93,11 @@ export const provider: OAuthServerProvider = {
   async exchangeRefreshToken(client, refresh, scopes): Promise<OAuthTokens> {
     const g = store.getGrant(refresh, "refresh");
     if (!g || g.client !== client.client_id) throw new InvalidGrantError("unknown or expired refresh token");
+    // a refresh may narrow the scopes, never widen them (RFC 6749 6)
+    const granted = g.scopes || [];
+    if (scopes?.length && scopes.some((x) => !granted.includes(x))) {
+      throw new InvalidScopeError("a refresh token cannot add scopes that were not granted");
+    }
     store.dropGrant(refresh);
     return issue(client.client_id, g.account, scopes?.length ? scopes : g.scopes, g.resource);
   },

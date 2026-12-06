@@ -5,6 +5,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { parse } from "csv-parse/sync";
 import { columnList, inLongRun, namesHint } from "./core/compact.js";
 import { trail, withRun } from "./core/context.js";
@@ -454,11 +455,14 @@ export async function runFetch(p: Pack, spec0: any, workspace: string, force = f
       }
       chooseRoute(p, spec0);
       let r: packs.DeepResult;
+      // a folder is reused only while it is what was fetched: a file changed, missing or added since means fetch again
+      const changed = a.force ? [] : packages.checksumProblems(packages.dataDir(s.workspace, p.id)) ?? [];
       try {
-        r = await p.deep.fetch({ pack: p, spec: spec0, workspace: s.workspace, force: !!a.force });
+        r = await p.deep.fetch({ pack: p, spec: spec0, workspace: s.workspace, force: !!a.force || changed.length > 0 });
       } catch (e) {
         failWith(e, p, spec0);
       }
+      if (changed.length) r.notes = [refetchNote(changed), ...r.notes];
       return deepResult(p, r, spec0);
     }
     let spec: Spec;
@@ -481,7 +485,8 @@ export async function runFetch(p: Pack, spec0: any, workspace: string, force = f
     }
     const collapsed = gr.collapseForEach(spec);
     const ex = packages.existing(s.workspace, p.id, collapsed);
-    if (ex && ex.matches && ex.complete && !ex.problems.length && !a.force) {
+    const changed = ex && ex.matches ? packages.checksumProblems(ex.path) ?? [] : [];
+    if (ex && ex.matches && ex.complete && !ex.problems.length && !changed.length && !a.force) {
       const req = JSON.parse(fs.readFileSync(path.join(ex.path, "request.json"), "utf8"));
       return result(p, ex.path, req.tables, req.notes || [], { route: "reuse_existing", citeRoute: req.route,
         retrieved: req.retrieved, requests: req.requests, partial: false, dataset: spec0.description,
@@ -500,10 +505,14 @@ export async function runFetch(p: Pack, spec0: any, workspace: string, force = f
     const requests = trail().slice();
     const res = packages.write(s.workspace, p, merged, collapsed, { route, acquired: route, requests,
       notes: notes.filter((n) => !truncated.includes(n)), problems: truncated });
+    if (changed.length) notes = [refetchNote(changed), ...notes];
     return result(p, res.data_dir, res.tables, notes, { route, retrieved: res.retrieved, requests,
       partial: truncated.length > 0, dataset: spec0.description, citation: res.citation });
   });
 }
+
+const refetchNote = (changed: string[]) => `The earlier fetch in this folder was not reused: ${changed.slice(0, 10).join(", ")}` +
+  `${changed.length > 10 ? ` and ${changed.length - 10} more` : ""} differed from its checksum record, so the data were fetched again.`;
 
 function deepResult(p: Pack, r: packs.DeepResult, spec: any) {
   return result(p, r.data_dir, r.tables as packages.TableMeta[], [...r.notes, ...(r.problems || [])], {
@@ -518,6 +527,14 @@ function result(p: Pack, dir: string, tables: packages.TableMeta[], notes: strin
   // deep packs write their own files: every file of the folder is scrubbed here, and the user is told
   const scrubbed = packages.takeScrubbed(dir);
   if (scrubbed.length) notes = [...notes, packages.scrubNote(scrubbed)];
+  // the integrity record (checksums.json): written once the folder holds its final bytes; a reuse keeps the original
+  // (the folder was checked against its record before a reuse: a reuse that rebuilt files itself, such as FRED after a
+  // label change, gets a new record; a folder from before records were kept is said to be unchecked)
+  const before = route === "reuse_existing" ? packages.checksumProblems(dir) : [];
+  if (before === null) {
+    notes = [...notes, "This folder was written before checksum records were kept: its files could not be checked " +
+      "against what was fetched (force: true fetches them again with a record)."];
+  } else if (route !== "reuse_existing" || before.length) packages.writeChecksums(dir, retrieved);
   return {
     status: partial ? "partial" : "ok",
     summary: {
@@ -656,6 +673,36 @@ export async function runIngest(p: Pack, spec: any, given: string[], workspace: 
 const READ_DEFAULT = 20_000;
 /** Lines a match returns at most. */
 const MATCH_MAX_LINES = 200;
+/** A match scans at most this much of a file (a codebook is far smaller; a microdata CSV is not read this way). */
+export const MATCH_MAX_BYTES = 64 * 1024 * 1024;
+/** How long a match may run (ms): a pattern that backtracks without end must not stall the server for every user. */
+export const MATCH_TIMEOUT_MS = { value: 2000 };
+
+/** The first n bytes of a file, without reading the rest. */
+function head(file: string, n: number): Buffer {
+  const fd = fs.openSync(file, "r");
+  try {
+    const buf = Buffer.alloc(n);
+    return buf.subarray(0, fs.readSync(fd, buf, 0, n, 0));
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** [line numbers that match, count]: the test runs in its own context with a time limit (a pattern such as
+ * (a+)+$ backtracks exponentially, and a regular expression cannot otherwise be stopped). */
+function matchLines(lines: string[], re: RegExp): [number[], number] {
+  const ctx = vm.createContext({ lines, re, max: MATCH_MAX_LINES, hits: [] as number[], n: 0 });
+  try {
+    vm.runInContext("for (let i = 1; i < lines.length; i++) if (re.test(lines[i])) { n++; if (hits.length < max) hits.push(i); }",
+      ctx, { timeout: MATCH_TIMEOUT_MS.value });
+  } catch (e: any) {
+    if (e?.code !== "ERR_SCRIPT_EXECUTION_TIMEOUT") throw e;
+    throw fail("invalid_request", `match took longer than ${MATCH_TIMEOUT_MS.value / 1000} s and was stopped (the pattern ` +
+      "backtracks too much)", "Give a plain word or a simple alternation such as \"COW|ESR\", without nested repeats like (a+)+.");
+  }
+  return [ctx.hits as number[], ctx.n as number];
+}
 
 export function readFile(s: Session, a: { path: string; max_bytes?: number; match?: string }) {
   const abs = path.resolve(s.workspace, a.path);
@@ -667,8 +714,10 @@ export function readFile(s: Session, a: { path: string; max_bytes?: number; matc
   if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
     throw fail("not_found", `no file ${rel}`, "Use a path from a fetch result's files (relative to the workspace).");
   }
-  const max = Math.min(a.max_bytes || READ_DEFAULT, READ_MAX);
-  const buf = fs.readFileSync(abs);
+  // a missing, zero, negative or fractional max_bytes is the default; never more than READ_MAX
+  const asked = typeof a.max_bytes === "number" && Number.isFinite(a.max_bytes) && a.max_bytes >= 1 ? Math.floor(a.max_bytes) : READ_DEFAULT;
+  const max = Math.min(asked, READ_MAX);
+  const size = fs.statSync(abs).size;
   if (a.match) {
     let re: RegExp;
     try {
@@ -678,27 +727,26 @@ export function readFile(s: Session, a: { path: string; max_bytes?: number; matc
         "Give a plain word or a simple pattern such as \"COW|ESR\".");
     }
     // the header (first line) and the lines that match, each with its line number
-    const lines = buf.toString("utf8").split(/\r?\n/);
-    const hits: string[] = [];
-    let n = 0;
-    for (let i = 1; i < lines.length; i++) {
-      if (!re.test(lines[i])) continue;
-      n++;
-      if (hits.length < MATCH_MAX_LINES) hits.push(`${i + 1}: ${lines[i]}`);
-    }
+    const scanned = size > MATCH_MAX_BYTES;
+    const lines = head(abs, Math.min(size, MATCH_MAX_BYTES)).toString("utf8").split(/\r?\n/);
+    if (scanned) lines.pop();                    // the last line may be cut in the middle
+    const [at, n] = matchLines(lines, re);
+    const hits = at.map((i) => `${i + 1}: ${lines[i]}`);
     let text = [`1: ${lines[0]}`, ...hits].join("\n");
     const cut = text.length > max;
     if (cut) text = text.slice(0, max);
     const [safe, masked] = guard.maskCredentials(text);
-    return { status: n > hits.length || cut ? "partial" : "ok", path: rel, bytes: buf.length, matched_lines: n, text: safe,
-      ...(n > hits.length || cut || masked ? { note: [n > hits.length ? `first ${hits.length} of ${n} matching lines` : "",
-        cut ? `first ${max} characters` : "", masked ? "credential-shaped text was replaced with [REDACTED]" : ""]
-        .filter(Boolean).join("; ") } : {}) };
+    const partial = n > hits.length || cut || scanned;
+    return { status: partial ? "partial" : "ok", path: rel, bytes: size, matched_lines: n, text: safe,
+      ...(partial || masked ? { note: [n > hits.length ? `first ${hits.length} of ${n} matching lines` : "",
+        cut ? `first ${max} characters` : "", scanned ? `only the first ${MATCH_MAX_BYTES / 1024 / 1024} MB were searched` : "",
+        masked ? "credential-shaped text was replaced with [REDACTED]" : ""].filter(Boolean).join("; ") } : {}) };
   }
+  const buf = head(abs, Math.min(size, max));
   // an upload may hold a key the server never saw (a response the agency echoed it in): credential-shaped text goes too
-  const [text, masked] = guard.maskCredentials(buf.subarray(0, max).toString("utf8"));
-  return { status: buf.length > max ? "partial" : "ok", path: rel, bytes: buf.length, text,
-    ...(buf.length > max || masked ? { note: [buf.length > max ? `first ${max} of ${buf.length} bytes` : "",
+  const [text, masked] = guard.maskCredentials(buf.toString("utf8"));
+  return { status: size > max ? "partial" : "ok", path: rel, bytes: size, text,
+    ...(size > max || masked ? { note: [size > max ? `first ${max} of ${size} bytes` : "",
       masked ? "credential-shaped text was replaced with [REDACTED]" : ""].filter(Boolean).join("; "),
-      ...(buf.length > max ? { more: "max_bytes reads more (up to 100000); match returns only the lines you need" } : {}) } : {}) };
+      ...(size > max ? { more: "max_bytes reads more (up to 100000); match returns only the lines you need" } : {}) } : {}) };
 }

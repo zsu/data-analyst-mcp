@@ -35,6 +35,11 @@ owns its pack data, code and recorded fixtures.
   - A key goes only to its client's own site (`Client.keyAllowed`): never along a link from a response. On a
     cross-host redirect, query and header keys are dropped; a body key (BLS) follows a 307/308 wherever it points.
   - `fetch` is gated on `source_brief`, `request_schema` and `record_decisions`.
+  - Every fetch and ingest writes `data/<id>/checksums.json` (sha256 of each file). A reuse checks it first: a
+    changed, missing or added file means the data are fetched again, and the result says why.
+  - Limits keep one hosted process serving everyone: a response body is capped (DATA_ANALYST_MAX_RESPONSE_MB), an
+    archive's unpacked size too (DATA_ANALYST_MAX_UNZIP_MB, `unzipLimited`; gunzip gets `maxOutputLength`), and a
+    `read_file` match runs at most 2 s over at most 64 MB. Never call fflate `unzipSync` on downloaded data directly.
   - Every success carries a `citation`, and every failure a `code` and `fix`.
   - Never write inside the package folder at run time.
   - Never invent data.

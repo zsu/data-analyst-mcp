@@ -119,6 +119,16 @@ export function keyProvider(account: string): (env: string) => string | undefine
   };
 }
 
+/** The account's stored key values (for keys.forget when its last session ends; never returned to anyone). */
+export function keyValues(account: string): string[] {
+  const a = load<Accounts>("accounts.json", {})[account];
+  try {
+    return a?.keys ? Object.values(decrypt(account, a.keys)) : [];
+  } catch {
+    return [];
+  }
+}
+
 // ---------------------------------------------------------------------- OAuth clients, codes and tokens
 export function getClient(id: string): any | undefined {
   return load<Record<string, any>>("clients.json", {})[id];

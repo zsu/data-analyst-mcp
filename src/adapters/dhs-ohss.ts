@@ -23,11 +23,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { unzipSync } from "fflate";
 import * as gr from "../core/generic-rest.js";
 import { Client, DataError } from "../core/http.js";
 import type { Adapter, Pack, Row, Spec, SpecRequest, Tables } from "../core/packs.js";
-import { xlsxSheets } from "../core/tabular.js";
+import { unzipLimited, xlsxSheets } from "../core/tabular.js";
 import { naturalCompare, pyInt, pyRepr, pyStrip, squash, toTable, unescapeHtml, urljoin, type ORow } from "./_omb_util.js";
 
 const BASE = "https://ohss.dhs.gov";
@@ -220,12 +219,12 @@ function key(name: string): string {
 function workbookSheets(data: Uint8Array, fmt: string): Sheets {
   const names: string[] = [];
   try {
-    unzipSync(data, { filter: (f) => (names.push(f.name), false) });
+    unzipLimited(data, { filter: (f) => (names.push(f.name), false) });
   } catch {
     throw new DataError(`expected an .${fmt} file, got something else (an HTML page, or an old .xls)`, "api");
   }
   if (names.includes("[Content_Types].xml")) return xlsxSheets(data); // an .xlsx (itself a zip)
-  const z = unzipSync(data);
+  const z = unzipLimited(data);
   const out: Sheets = {};
   for (const n of [...names].sort(naturalCompare)) {
     if (n.toLowerCase().endsWith(".xlsx") && !n.endsWith("/")) {

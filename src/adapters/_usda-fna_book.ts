@@ -17,9 +17,9 @@
  * must be a year ago / last month / this month. Agency sums are compared with the printed totals (a note, not a fix).
  * The workbook reader here keeps what core's xlsxSheets drops: hidden columns and sheet row numbers (empty rows kept).
  */
-import { unzipSync } from "fflate";
 import { INCOMPLETE } from "../core/generic-rest.js";
 import { pyFloatRepr } from "../core/py.js";
+import { unzipLimited } from "../core/tabular.js";
 
 export type Cell = string | null;
 export type Grid = Cell[][];
@@ -128,12 +128,12 @@ const texts = (xml: string) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/
 
 export function zipMembers(body: Uint8Array): string[] {
   const names: string[] = [];
-  unzipSync(body, { filter: (f) => (names.push(f.name), false) });
+  unzipLimited(body, { filter: (f) => (names.push(f.name), false) });
   return names;
 }
 
 export function zipRead(body: Uint8Array, name: string): Uint8Array {
-  return unzipSync(body, { filter: (f) => f.name === name })[name];
+  return unzipLimited(body, { filter: (f) => f.name === name })[name];
 }
 
 /** [(sheet name, rows, hidden column indexes)]; a row is a list of cell texts (null for empty), in sheet row
@@ -141,7 +141,7 @@ export function zipRead(body: Uint8Array, name: string): Uint8Array {
 export function readBook(body: Uint8Array): Sheet[] {
   let z: Record<string, Uint8Array>;
   try {
-    z = unzipSync(body);
+    z = unzipLimited(body);
   } catch {
     throw new LayoutError("not an XLSX file (the server may have returned an HTML page)");
   }

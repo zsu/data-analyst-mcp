@@ -16,12 +16,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "csv-parse/sync";
-import { unzipSync } from "fflate";
 import * as gr from "../core/generic-rest.js";
 import { Client, DataError } from "../core/http.js";
 import type { Adapter, Pack, Row, Spec, SpecRequest, Tables } from "../core/packs.js";
 import { pyStr, sleep } from "../core/py.js";
-import { readCsv, xlsxSheets } from "../core/tabular.js";
+import { readCsv, unzipLimited, xlsxSheets } from "../core/tabular.js";
 import { pyRepr } from "./_dol_states.js";
 
 const BASE = "https://www.federalreserve.gov";
@@ -296,7 +295,7 @@ async function z1Table(c: Client, want: unknown, cache: Cache): Promise<[string,
 
 function openZip(bytes: Uint8Array, what: string): Record<string, Uint8Array> {
   try {
-    return unzipSync(bytes);
+    return unzipLimited(bytes);
   } catch {
     throw new DataError(`expected the ${what}, got something else (an HTML page?)`, "api");
   }
@@ -373,7 +372,7 @@ function scfChartRows(zbytes: Uint8Array, member: string): Row[] {
 function sheetNames(xbytes: Uint8Array): string[] {
   let z: Record<string, Uint8Array>;
   try {
-    z = unzipSync(xbytes);
+    z = unzipLimited(xbytes);
   } catch {
     z = {};
   }

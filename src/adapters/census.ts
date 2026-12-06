@@ -37,6 +37,7 @@ import * as gr from "../core/generic-rest.js";
 import { Client, DataError } from "../core/http.js";
 import type { Adapter, Pack, Row, Spec, SpecRequest, Tables } from "../core/packs.js";
 import { parsePyJson, pyFloatRepr, pyQuote, pyStr } from "../core/py.js";
+import { unzipLimit } from "../core/tabular.js";
 import { asecRwIndex, asecRwValues, ASEC_REPS, ASEC_RW_DIR, datasetYear, fetchMicro, MAX_VARS, mergeChunks,
   microKind, microPlan } from "./_census_micro.js";
 import { censusGet, ensureList, getCloseMatches, given, pyFloat, pyInt, pyRepr, respJson, splitlines, STATES,
@@ -791,7 +792,7 @@ function uploadAsecReps(files: string[], rows: Row[]): Row[] {
       ".DAT.GZ) and its .SAS layout among the uploads, one of each", "bad_request");
   }
   let blob = fs.readFileSync(dat[0]);
-  if (blob[0] === 0x1f && blob[1] === 0x8b) blob = zlib.gunzipSync(blob); // gzip magic
+  if (blob[0] === 0x1f && blob[1] === 0x8b) blob = zlib.gunzipSync(blob, { maxOutputLength: unzipLimit() }); // gzip magic
   const idx = asecRwIndex(blob, fs.readFileSync(sas[0]).toString("latin1"));
   const out: Row[] = [];
   let bad = 0;

@@ -149,12 +149,14 @@ async function vehicle(c: Client, pack: Pack, r: SpecRequest, ep: any, params: R
   const names = [p.model as string, ...(want ? variants : [])];
   let rows: Row[] = [];
   const seen = new Set<unknown>();
-  const matched: string[] = [], unmatched: string[] = [], failed: string[] = [];
+  const matched: string[] = [], unmatched: string[] = [], failed: string[] = [], cut: string[] = [];
   for (const n of names) {
     let got: Row[] | null = null, err: number | null = null;
     for (const form of forms(n, issue === "r")) {
       try {
-        [got] = await gr.fetchRequest(c, ep, { ...p, model: form }, r.max_rows);
+        let meta: gr.Meta;
+        [got, meta] = await gr.fetchRequest(c, ep, { ...p, model: form }, r.max_rows);
+        if (meta.truncated) cut.push(`${n} (${got.length.toLocaleString("en-US")}` + (meta.total ? ` of ${meta.total.toLocaleString("en-US")}` : "") + ")");
         break;
       } catch (e) {
         if (!(e instanceof DataError)) throw e;
@@ -180,6 +182,11 @@ async function vehicle(c: Client, pack: Pack, r: SpecRequest, ep: any, params: R
   if (names.length > 1 && matched.length) {
     notes.push(`${r.name}: ${label} with its powertrain/body variants (variants: true); rows per name, each ` +
       `${what} once: ${matched.join(", ")}` + (unmatched.length ? `; no record under: ${unmatched.join(", ")}` : ""));
+  }
+  // the lookup endpoints send one page: a cut list must say so (fetch then reports the table as partial)
+  if (cut.length) {
+    notes.push(`${r.name}: stopped at max_rows for ${cut.join(", ")}; NHTSA has more ${what}s. Raise max_rows (it applies ` +
+      "to each name) or narrow the request.");
   }
   if (failed.length) {
     notes.push(`${r.name}${gr.INCOMPLETE} NHTSA gave no answer for ${failed.join(", ")} after retries (a 5xx ` +

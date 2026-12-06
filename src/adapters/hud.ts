@@ -146,7 +146,11 @@ function subset(rows: Row[], params: Record<string, unknown>, name: string, fnam
   const st = params.statecode ? pyStr(params.statecode).toUpperCase() : "";
   if (ent) {
     const use = ENTITY_COLS.filter((c) => cols.has(c));
-    if (!use.length) return rows;
+    // without an id column the rows cannot be narrowed to the entity asked for: every area's rows would come back
+    if (!use.length) {
+      throw new DataError(`request ${repr(name)}: ${fname} has no entity id column (${ENTITY_COLS.join(", ")}), so its rows ` +
+        `cannot be narrowed to entity id ${ent}; upload HUD's published file with those columns`, "bad_request");
+    }
     const keep = rows.filter((r) => use.some((c) => pyStr(r[c] ?? "").trim() === ent));
     if (!keep.length) {
       throw new DataError(`request ${repr(name)}: ${fname} has no row for entity id ${ent} (looked in ${use.join(", ")}); ` +
@@ -156,8 +160,16 @@ function subset(rows: Row[], params: Record<string, unknown>, name: string, fnam
   }
   if (st) {
     const use = STATE_COLS.filter((c) => cols.has(c));
+    if (!use.length) {
+      throw new DataError(`request ${repr(name)}: ${fname} has no state column (${STATE_COLS.join(", ")}), so its rows ` +
+        `cannot be narrowed to state ${st}; upload HUD's published file with that column`, "bad_request");
+    }
     const keep = rows.filter((r) => use.some((c) => pyStr(r[c] ?? "").trim().toUpperCase() === st));
-    return use.length ? keep : rows;
+    if (!keep.length) {
+      throw new DataError(`request ${repr(name)}: ${fname} has no row for state ${st} (looked in ${use.join(", ")}); ` +
+        "check the code and that the file is the requested fiscal year", "bad_request");
+    }
+    return keep;
   }
   return rows;
 }

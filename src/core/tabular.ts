@@ -4,7 +4,7 @@
  */
 import { parse } from "csv-parse/sync";
 import { stringify } from "csv-stringify/sync";
-import { unzipSync } from "fflate";
+import { type UnzipFileFilter, unzipSync } from "fflate";
 import * as XLSX from "xlsx";
 import { DataError } from "./http.js";
 import { pyFloatRepr, pyStr } from "./py.js";
@@ -85,10 +85,53 @@ export function fnmatch(name: string, glob: string): boolean {
   return new RegExp(`^${re}$`, "s").test(name);
 }
 
+/**
+ * How much an archive may unpack to in memory (the sizes its own directory declares; a member is never inflated past
+ * its declared size). An archive over it is refused before it is unpacked: a small "zip bomb" must not exhaust the
+ * memory of a server that other users share. DATA_ANALYST_MAX_UNZIP_MB sets it (default 2048).
+ */
+export function unzipLimit(): number {
+  const mb = Number(process.env.DATA_ANALYST_MAX_UNZIP_MB);
+  return (Number.isFinite(mb) && mb > 0 ? mb : 2048) * 1024 * 1024;
+}
+
+export class ArchiveTooLarge extends DataError {
+  constructor(what: string) {
+    super(`${what} would unpack to more than ${Math.round(unzipLimit() / 1024 / 1024)} MB in memory, so it was not opened ` +
+      "(DATA_ANALYST_MAX_UNZIP_MB raises the limit); ask for a smaller file or a narrower extract", "api");
+  }
+}
+
+/** The declared unpacked size of the members a filter picks (nothing is inflated). */
+export function unzippedSize(data: Uint8Array, filter?: UnzipFileFilter): number {
+  let total = 0;
+  unzipSync(data, { filter: (f) => ((!filter || filter(f)) && (total += f.originalSize), false) });
+  return total;
+}
+
+/** fflate's unzipSync with the unpacked size capped (unzipLimit): throws ArchiveTooLarge above it. */
+export function unzipLimited(data: Uint8Array, opts: { filter?: UnzipFileFilter } = {}): Record<string, Uint8Array> {
+  // the caller's filter runs once per member (it may collect names), in the sizing pass; the unpack takes those picks
+  const picked = new Set<string>();
+  let total = 0;
+  unzipSync(data, {
+    filter: (f) => {
+      if (!opts.filter || opts.filter(f)) {
+        picked.add(f.name);
+        total += f.originalSize;
+      }
+      return false;
+    },
+  });
+  if (total > unzipLimit()) throw new ArchiveTooLarge("the zip archive");
+  return picked.size ? unzipSync(data, { filter: (f) => picked.has(f.name) }) : {};
+}
+
 export function unzip(data: Uint8Array): Record<string, Uint8Array> {
   try {
-    return unzipSync(data);
-  } catch {
+    return unzipLimited(data);
+  } catch (e) {
+    if (e instanceof ArchiveTooLarge) throw e;
     throw new DataError("expected a .zip file, got something else (an HTML page?)", "api");
   }
 }
@@ -157,8 +200,9 @@ export function formatMark(code: string | undefined, value?: string | null): str
 export function xlsxSheets(src: Uint8Array, only?: Set<string>, marks?: Marks): Record<string, (string | null)[][]> {
   let z: Record<string, Uint8Array>;
   try {
-    z = unzipSync(src);
-  } catch {
+    z = unzipLimited(src);
+  } catch (e) {
+    if (e instanceof ArchiveTooLarge) throw e;
     throw new DataError("not an .xlsx workbook (an old .xls, or an HTML page in its place)", "api");
   }
   // XML end-of-line handling: a literal CR LF or CR is read as LF (an escaped &#13; stays a CR)
@@ -392,6 +436,16 @@ export function sheetRecords(ep: any, src: Uint8Array): Row[] {
  */
 export function xlsSheets(src: Uint8Array, marks?: Marks): Record<string, (string | null)[][]> {
   let wb: XLSX.WorkBook;
+  // a workbook that is a zip (an .xlsx under an .xls name) is unpacked by the reader: the same size cap first
+  if (src[0] === 0x50 && src[1] === 0x4b) {
+    let big = false;
+    try {
+      big = unzippedSize(src) > unzipLimit();
+    } catch {
+      // not a readable zip: the reader says so below
+    }
+    if (big) throw new ArchiveTooLarge("the workbook");
+  }
   try {
     wb = XLSX.read(src, { type: "buffer", cellDates: false, cellText: false, cellNF: !!marks, cellHTML: false });
   } catch {

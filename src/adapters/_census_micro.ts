@@ -15,6 +15,7 @@ import { Client, DataError } from "../core/http.js";
 import { FileTable } from "../core/package.js";
 import type { Pack, Row, SpecRequest } from "../core/packs.js";
 import { parsePyJson, pyStr } from "../core/py.js";
+import { unzipLimit } from "../core/tabular.js";
 import { censusGet, csvLine, ensureList, given, pyFloat, pyInt, pyRepr, pyTuple, STATES, stateOf, startsWithBrace,
   ValueErr } from "./_census_util.js";
 
@@ -502,7 +503,7 @@ async function withAsecReps(client: Client, ds: string, tmp: string, cols: strin
     client.timeout = Math.max(old, 300); // about 70 MB
     let blob: Buffer, sas: string;
     try {
-      blob = zlib.gunzipSync((await censusGet(client, dat)).body);
+      blob = zlib.gunzipSync((await censusGet(client, dat)).body, { maxOutputLength: unzipLimit() });
       sas = (await censusGet(client, sasUrl)).text();
     } finally {
       client.timeout = old;

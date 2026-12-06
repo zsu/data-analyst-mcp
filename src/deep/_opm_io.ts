@@ -15,8 +15,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import zlib from "node:zlib";
+import { Unzip, UnzipInflate, unzipSync } from "fflate";
 import { parse } from "csv-parse";
-import { unzipSync } from "fflate";
 import { parsePyJson, pyStr } from "../core/py.js";
 import { ParquetFile } from "../core/parquet.js";
 
@@ -27,23 +27,55 @@ export const DATASET_MARKERS: Record<string, string> = { separations: "separatio
 export type Frame = { rows: number; data: Record<string, (string | null)[]> };
 
 // ---------------------------------------------------------------- text sources
-function zipMembers(p: string): Record<string, Uint8Array> {
-  return unzipSync(fs.readFileSync(p));
+/** The member names of a ZIP, from its directory (nothing is unpacked). */
+function zipNames(p: string): string[] {
+  const names: string[] = [];
+  unzipSync(fs.readFileSync(p), { filter: (f) => (names.push(f.name), false) });
+  return names;
 }
 
 function firstMember(p: string): string {
-  const name = Object.keys(zipMembers(p)).find((n) => !n.endsWith("/"));
+  const name = zipNames(p).find((n) => !n.endsWith("/"));
   if (!name) throw new Error(`${path.basename(p)}: the ZIP is empty`);
   return name;
 }
 
-/** Raw bytes of a plain, .gz or single-member .zip file, in chunks. */
+/**
+ * Raw bytes of a plain, .gz or single-member .zip file, in chunks. A ZIP member is inflated as a stream, never held
+ * whole: a month of FedScope text unpacks to far more than the archive, and callers often read only its head.
+ */
 async function* rawChunks(p: string): AsyncGenerator<Buffer> {
   const low = p.toLowerCase();
   if (low.endsWith(".zip")) {
-    const m = zipMembers(p);
-    const data = m[firstMember(p)];
-    for (let i = 0; i < data.length; i += 1 << 20) yield Buffer.from(data.subarray(i, i + (1 << 20)));
+    const want = firstMember(p);
+    const out: Buffer[] = [];
+    let failed: Error | null = null;
+    let done = false;
+    const uz = new Unzip();
+    uz.register(UnzipInflate);
+    uz.onfile = (f) => {
+      if (f.name !== want) return;
+      f.ondata = (err, chunk, final) => {
+        if (err) failed ??= err;
+        else out.push(Buffer.from(chunk));
+        if (final) done = true;
+      };
+      f.start();
+    };
+    const s = fs.createReadStream(p, { highWaterMark: 1 << 20 });
+    try {
+      for await (const c of s) {
+        uz.push(new Uint8Array(c as Buffer));
+        if (failed) throw failed;
+        while (out.length) yield out.shift()!;
+        if (done) return;
+      }
+      uz.push(new Uint8Array(0), true);
+      if (failed) throw failed;
+      while (out.length) yield out.shift()!;
+    } finally {
+      s.destroy();
+    }
     return;
   }
   const s = fs.createReadStream(p, { highWaterMark: 1 << 20 });

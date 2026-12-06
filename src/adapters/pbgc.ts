@@ -12,11 +12,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { unzipSync } from "fflate";
 import * as gr from "../core/generic-rest.js";
 import { Client, DataError } from "../core/http.js";
 import type { Adapter, Pack, Row, Spec, SpecRequest, Tables } from "../core/packs.js";
-import { xlsSheets, xlsxSheets } from "../core/tabular.js";
+import { unzipLimited, xlsSheets, xlsxSheets } from "../core/tabular.js";
 import { parseGrid, txt, type Grid, type GridMeta } from "./_omb_grid.js";
 import { comma, isDigits, pyInt, pyRepr, pyStrip, squash, toTable, unescapeHtml as unescape, urljoin, type ORow } from "./_omb_util.js";
 
@@ -84,7 +83,7 @@ function readBook(body: Buffer, where: string): Sheets {
     const names: string[] = [];
     let ok = true;
     try {
-      unzipSync(body, { filter: (f) => (names.push(f.name), false) });
+      unzipLimited(body, { filter: (f) => (names.push(f.name), false) });
     } catch {
       ok = false;
     }

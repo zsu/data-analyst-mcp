@@ -558,7 +558,7 @@ export function addReleaseRows(parts: Parts, ro: { release_id: number; series?: 
   }
   if (keep.size && !n) parts.problems.push(`release ${ro.release_id}: none of ${pyRepr([...keep].sort(cmp))} in the pages downloaded`);
   if (truthy(rel.has_more)) {
-    parts.notes.push(`release ${ro.release_id}: stopped after max_pages=${ro.max_pages} (more pages exist; next_cursor ` +
+    parts.problems.push(`release ${ro.release_id}: stopped after max_pages=${ro.max_pages} (more pages exist; next_cursor ` +
       `${pstr(rel.next_cursor ?? null)}). Raise max_pages or filter with series.`);
   }
 }

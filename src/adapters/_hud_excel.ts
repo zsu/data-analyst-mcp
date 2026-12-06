@@ -12,10 +12,10 @@
  * Cells formatted as dates are numbers here (pandas gave "2026-01-01 00:00:00"): HUD's FMR and income-limits files
  * have none. docProps/core.xml is never read, so a malformed creation date (FY26_FMRs_revised.xlsx) does not matter.
  */
-import { unzipSync } from "fflate";
 import * as XLSX from "xlsx";
 import { withColumns } from "../core/package.js";
 import { pyFloatRepr } from "../core/py.js";
+import { unzipLimited } from "../core/tabular.js";
 
 type Cell = { kind: "text" | "number" | "bool" | "empty"; raw: string };
 
@@ -47,7 +47,7 @@ function numberText(raw: string): string {
 
 /** The first sheet of an .xlsx, as typed cells (openpyxl's view). */
 function xlsxGrid(src: Uint8Array): Cell[][] {
-  const z = unzipSync(src);
+  const z = unzipLimited(src);
   const read = (n: string) => (z[n] ? new TextDecoder().decode(z[n]).replace(/\r\n?/g, "\n") : "");
   const shared = [...read("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]));
   const target: Record<string, string> = {};

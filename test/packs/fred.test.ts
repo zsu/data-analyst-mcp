@@ -181,7 +181,9 @@ describe("fred routes and fetch", () => {
     withKey();
     const s = newSession();
     const r = await fetchOk(s, "fred", FULL);
-    expect(r.status).toBe("ok");
+    // release 53 has more pages than max_pages: 2 fetches, so the result is partial (and says why)
+    expect(r.status).toBe("partial");
+    expect(r.notes.join(" ")).toMatch(/release 53: stopped after max_pages=2/);
     expect(r.summary.route).toBe("api");
     const rows = csv(s, "fred", "fred_observations");
     const fr = rows.find((x) => x.variant === "GDPC1_first_release")!;
@@ -290,11 +292,11 @@ describe("fred routes and fetch", () => {
       fs.writeFileSync(path.join(up, name), `{"request": "${u}", "response": ${fixture(fx).toString("utf8")}}`);
     }
     const r: any = await T.ingest(s, { source: "fred", spec, files: [up] });
-    expect(r.status).toBe("ok");
+    expect(r.status).toBe("partial");            // the pages say more exist beyond max_pages
     expect(csv(s, "fred", "release_series").map((x) => [x.series_id, x.n_obs])).toEqual([["A001RD3A086NBEA", "10"]]);
     expect(csv(s, "fred", "release_observations").map((x) => x.date.slice(0, 4))).toEqual(
       Array.from({ length: 10 }, (_, i) => String(1929 + i)));
-    expect((JSON.parse(read(s, "request.json")).notes || []).some((n: string) => n.includes("max_pages"))).toBe(true);
+    expect((JSON.parse(read(s, "request.json")).problems || []).some((n: string) => n.includes("max_pages"))).toBe(true);
   });
 
   it("ingest also reads the API's own replies, as the generic download scripts save them", async () => {
