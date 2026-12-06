@@ -15,7 +15,7 @@
 import * as XLSX from "xlsx";
 import { withColumns } from "../core/package.js";
 import { pyFloatRepr } from "../core/py.js";
-import { unzipLimited } from "../core/tabular.js";
+import { checkWorkbookSize, unzipLimited } from "../core/tabular.js";
 
 type Cell = { kind: "text" | "number" | "bool" | "empty"; raw: string };
 
@@ -89,6 +89,7 @@ function xlsxGrid(src: Uint8Array): Cell[][] {
 
 /** The first sheet of a legacy .xls (xlrd's view: numbers are floats, whole ones written as integers). */
 function xlsGrid(src: Uint8Array): Cell[][] {
+  checkWorkbookSize(src);
   const wb = XLSX.read(src, { type: "buffer", cellDates: false, cellText: false, cellNF: false, cellHTML: false });
   const sh = wb.Sheets[wb.SheetNames[0]];
   const grid: Cell[][] = [];

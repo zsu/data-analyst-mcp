@@ -275,6 +275,13 @@ describe("answer workspace", () => {
   });
 
   // 7: the answer check is not quadratic
+  it("scans a long run of digits and commas for dollar amounts in linear time", () => {
+    const t = Date.now();
+    expect(A.dollarComparisons("1,".repeat(20000))).toEqual([]);
+    expect(Date.now() - t).toBeLessThan(200);
+    expect(A.dollarComparisons("Spending was 1,200 dollars in 2019 and rose to 1,500 dollars in 2024.")).toHaveLength(1);
+  });
+
   it("checks a 200 KB answer in under 3 seconds", () => {
     const text = Array.from({ length: 8000 }, (_, i) => `Ohio fell ${i + 0.5} percent`).join(", ") + ".\n";
     expect(text.length).toBeGreaterThan(200_000);
@@ -352,6 +359,17 @@ describe("number extraction", () => {
     expect(toks("| 42.5 | Ohio |\n|---|---|\n| 17.3 | Utah |")).toEqual(["42.5", "17.3"]);   // a first column of values
     expect(AR.hardNumbers("Ohio had {{deaths_oh}} deaths.", new Set())).toEqual([]);            // report: a valid placeholder
     expect(AR.hardNumbers("Ohio had {{98,765}} deaths.", new Set())).toEqual(["98,765"]);     // but not a number in braces
+  });
+
+  it("reads both sides of a ratio and a fraction as one number; a clock time is not a statistic", () => {
+    const vals = (s: string) => A.answerNumbers(s).map((n) => [n.tok, n.num]);
+    expect(vals("The odds were 3:7 against.")).toEqual([["3", 3], ["7", 7]]);
+    expect(vals("A ratio of 2.4:1 held.")).toEqual([["2.4", 2.4]]);
+    expect(vals("It took 4 1/2 years.")).toEqual([["4 1/2", 4.5]]);
+    expect(vals("It took 4½ years.")).toEqual([["4 1/2", 4.5]]);         // never "41/2"
+    expect(vals("About 3/4 of households; ½ of firms.")).toEqual([["3/4", 0.75], ["1/2", 0.5]]);
+    expect(vals("The office opens at 10:30 a.m., closes at 9:05.")).toEqual([]);
+    expect(vals("On 3/4 the office closed; open 24/7.")).toEqual([]);
   });
 
   it("takes a 1789-2100 integer for a year only from its context", () => {

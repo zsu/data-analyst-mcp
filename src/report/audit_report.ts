@@ -188,6 +188,8 @@ const EXEMPT: Rule[] = [
   R_(String.raw`(?i)\b9/11\b|\bpost-9/11\b`),
   R_(String.raw`\b\d{4}(?:[-–]\d{2,4})?\s*=\s*100\b`),                        // index bases: 1982-84=100, 2017=100
   R_(String.raw`\b\d{4}-\d{2}(?:-\d{2})?\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b`),     // ISO and m/d/y dates
+  // clock times: 10:30, 9:05 a.m., 14:00 ET (a ratio such as 3:7 has no two-digit minutes and is read)
+  R_(String.raw`(?i)(?<![\d.:])(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?![\d:]|\.\d)(?:\s*(?:[ap]\.?m\.?|noon|ET|EST|EDT|CT|CST|CDT|MT|PT|PST|PDT|UTC|GMT)\b)?`),
   R_(String.raw`(?i)(?<!from )(?<!rose )(?<!fell )\b(?:about|roughly|approximately|between|some|around)?\s*` +
     String.raw`\d+(?:\.\d+)?\s+to\s+\d+(?:\.\d+)?(?=\s*(?:%|percent)\s+(?:range|of\s+(?:the|all|total)|target|` +
     String.raw`guidance|recommended|band))`),                                 // a guideline range: 15 to 20 percent range
@@ -241,7 +243,10 @@ const pad = (out: string, was: string) => (out.length < was.length ? out + " ".r
 /** Prose as a reader sees it: HTML entities decoded, full-width and other compatibility forms folded (NFKC),
  * zero-width characters dropped. Superscript digits (footnote marks) become spaces, never part of a number. */
 export function normalizeProse(s: string): string {
-  return unescapeHtml(String(s ?? "")).replace(/[\u00B2\u00B3\u00B9\u2070-\u209F]/g, " ").normalize("NFKC")
+  return unescapeHtml(String(s ?? "")).replace(/[\u00B2\u00B3\u00B9\u2070-\u209F]/g, " ")
+    // a vulgar fraction keeps apart from a whole number before it: NFKC alone makes "4½" read as "41/2"
+    .replace(/(\d?)([\u00BC-\u00BE\u2150-\u215E])/g, (_m, d: string, f: string) => `${d}${d ? " " : ""}${f.normalize("NFKC")}`)
+    .normalize("NFKC").replace(/\u2044/g, "/")
     .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "");
 }
 

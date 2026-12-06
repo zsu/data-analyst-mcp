@@ -65,9 +65,6 @@ owns its pack data, code and recorded fixtures.
   - ipums has no manual bundle; opm's bundle covers only pinned months; ipums report packages carry no download
     scripts.
   - npm publish, and an eval run with a model.
-  - The answer audit reads "3:7" as 3 and "4 1/2" as 4; `dollarComparisons` takes about 0.7 s on a 40 KB run of
-    "1,1,1...".
-  - `replicate_se` refuses weight-derived columns only when called through compute.
   - Manual only (the sites refuse this server): hud-ahar, cdc-wonder, foreign-assistance, cpsc NEISS. Readers checked
     only on files written in the tests: hud-ahar (huduser.gov refuses scripts) and
     cdc-wonder (wonder.cdc.gov refuses this client). Check them on a real downloaded workbook or export.

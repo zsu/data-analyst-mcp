@@ -67,6 +67,11 @@ const ANSWER_NUM = rx(String.raw`(?i)(?<![\w.,\-–/#@:])(?P<neg>[-−])?\$?(?P<
 // of plain integers ("passed 236-188", "rows 3-5") is left to the tally and reference rules
 const RANGE = rx(String.raw`(?i)(?<![\w.,/#@:–-])(\$?\d[\d,]*(?:\.\d+)?)(\s*[-–]\s*)(?=(\$?\d[\d,]*(?:\.\d+)?)` +
   String.raw`(\s*(?:%|percent\b|percentage\s+points?\b|points?\b|pp\b|(?:thousand|million|billion|trillion)\b))?)`);
+// "4 1/2", "3/4 of": a fraction is one number (4.5, 0.75), read whole; a date's "3/4" (no "of", no whole number) is not
+const FRACTION = rx(String.raw`(?<![\w.,/#@:$-])(?:(\d+)\s+)?(\d{1,2})/(\d{1,3})(?![\w/.]|,\d)`);
+const FRACTION_OF = rx(String.raw`^\s+(?:of|as\s+(?:many|much|large|high|likely))\b`);
+// "3:7": both sides of a ratio are numbers (the left is read by ANSWER_NUM); "2.4:1" states its value on the left
+const RATIO = rx(String.raw`(?<=\d)\s?:\s?(\d+(?:\.\d+)?)(?![\w.:/]|,\d)`);
 const TALLY = rx(String.raw`(?<![\w.,/$#-])(\d{1,3})\s*[-–]\s*(\d{1,3})(?![\w/%]|[.,]\d|\s*(?:percent|years?|months?))`);
 const VOTE_WORDS = rx(String.raw`(?i)\b(?:vote[sd]?|voting|roll|tally|yeas?|nays?|passed|failed|sustain\w*|overr\w*|` +
   String.raw`adopted|confirmed|rejected|agreed|cloture|motion|margin)\b`);
@@ -179,12 +184,19 @@ export function answerNumbers(text0: string): Num[] {
   const t = sub(PERIOD_COUNT, blank, sub(RANK_WORDS, blank, AR.exempt(text, true)));
   const ranged = sub(RANGE, (m) => (m[1].includes(".") || (m[3] || "").includes(".") || (m[4] || "").trim()
     ? m[1] + m[2].replace(/[-–]/, "~") : m[0]), t);
+  const fractions: { m: RegExpMatchArray; v: number; den: number }[] = [];
+  const unfrac = sub(FRACTION, (m) => {
+    const whole = m[1], a = Number(m[2]), b = Number(m[3]);
+    if (!(b >= 2 && a >= 1 && a < b) || (!whole && !match(FRACTION_OF, ranged.slice((m.index ?? 0) + m[0].length)))) return m[0];
+    fractions.push({ m, v: Number(whole || 0) + a / b, den: b });
+    return blank(m);
+  }, ranged);
   const tl = linesOf(t), ol = linesOf(text);
   const sep: number[] = [];
   tl.lines.forEach((l, i) => sep.push(l.includes("-") && fullmatch(SEP_ROW, l) ? i : i ? sep[i - 1] : -1));
   const lineOf = (pos: number) => ol.lines[lineAt(ol, pos)] ?? "";
   const out: Num[] = [];
-  for (const m of finditer(ANSWER_NUM, ranged)) {
+  for (const m of finditer(ANSWER_NUM, unfrac)) {
     const g = m.groups!;
     const sci = /e/i.test(g.num);
     const num = /^\d+,\d{1,2}$/.test(g.num) ? g.num.replace(",", ".") : g.num.replace(/,/g, "");
@@ -203,6 +215,21 @@ export function answerNumbers(text0: string): Num[] {
       unit_after: !!match(UNIT_AFTER, ranged.slice(end(m), end(m) + 40)),
       counts: !num.includes(".") && !!match(COUNT_NOUN, t.slice(end(m), end(m) + 25)),
       table: lstrip(line).startsWith("|"), pos: m.index });
+  }
+  for (const { m, v, den } of fractions) {
+    const line = lineOf(m.index!);
+    out.push({ tok: strip(m[0]), num: v, unit: "", scale: 1.0, tol: 0.5 / den, dec: Math.min(3, Math.ceil(Math.log10(den))),
+      neg: false, dollar: false, plus: false, line, approx: false, unit_after: false, counts: false,
+      table: lstrip(line).startsWith("|"), pos: m.index });
+  }
+  for (const m of finditer(RATIO, unfrac)) {
+    const left = /(\d+(?:\.\d+)?)\s?$/.exec(unfrac.slice(Math.max(0, m.index - 30), m.index));
+    if (!left || Number(m[1]) === 1) continue;            // "2.4:1": the left side is the value
+    const pos = m.index + m[0].indexOf(m[1]);
+    const line = lineOf(pos);
+    const dec = m[1].includes(".") ? m[1].split(".")[1].length : 0;
+    out.push({ tok: m[1], num: Number(m[1]), unit: "", scale: 1.0, tol: 0.5 * 10 ** -dec, dec, neg: false, dollar: false,
+      plus: false, line, approx: false, unit_after: false, counts: false, table: lstrip(line).startsWith("|"), pos });
   }
   for (const m of finditer(TALLY, t)) {           // "passed 236-188", "| 248-177 |": yeas and nays, each a fact
     const line = lineOf(m.index);
@@ -907,7 +934,8 @@ function attributed(block: string, n: Num, isTable: boolean, sources: string[] =
 const BENCH_WORDS = rx(String.raw`(?i)benchmark|published|\bmatch(?:es|ed)?\b|\bagrees?\b|compared? with|same as the`);
 
 // ---------------------------------------------------------------------- dollar basis
-const CURRENCY = rx(String.raw`(?i)(?:US)?\$\s?\d|\bUSD\s?\d|\d(?:[\d,.]*\d)?\s*(?:thousand|million|billion|trillion)?\s+dollars\b`);
+// "12,345 dollars" is tried only from the start of a run of digits, so "1,1,1..." is one linear scan, not one per digit
+const CURRENCY = rx(String.raw`(?i)(?:US)?\$\s?\d|\bUSD\s?\d|(?<![\d,.])\.?\d(?:[\d,.]*\d)?\s*(?:thousand|million|billion|trillion)?\s+dollars\b`);
 const YEAR = rx(String.raw`(?<![\d$.,])(?:FY\s?)?((?:19|20)\d{2})(?!\d|,\d{3}|\.\d)`);
 const CHANGE = rx(String.raw`(?i)\b(?:up|down)\s+(?:\S+\s+){0,3}?from\b|\b(?:rose|risen|rising|rises?|grew|grown|grows?|growth|` +
   String.raw`increas\w*|decreas\w*|fell|fallen|falls?|declin\w*|jump\w*|doubl\w*|tripl\w*|halv\w*|climb\w*|` +

@@ -308,6 +308,28 @@ describe("remote, limits", () => {
     await c.close();
   });
 
+  it("takes one upload at a time per session, so uploads sent together cannot pass the limit", async () => {
+    const { sign } = await import("../src/remote/sign.js");
+    const r = await start({ maxUploadBytes: 1000 });
+    const c = await connect(r.url);
+    const [entry] = [...r.sessions.values()];
+    const auth = { Authorization: `Bearer ${sign({ k: "upload", s: entry.session.id }, 600)}` };
+    let finish = () => {};
+    const slow = new ReadableStream<Uint8Array>({ start(ctl) { ctl.enqueue(Buffer.alloc(300, 65)); finish = () => ctl.close(); } });
+    const first = fetch(`${r.url}/upload/api?name=a.csv`, { method: "PUT", headers: auth, body: slow, duplex: "half" } as any);
+    const dir = path.join(entry.session.workspace, "uploads");
+    for (let i = 0; i < 100 && !(fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.endsWith(".part"))); i++) {
+      await new Promise((ok) => setTimeout(ok, 20));
+    }
+    const second = await fetch(`${r.url}/upload/api?name=b.csv`, { method: "PUT", headers: auth, body: Buffer.alloc(600, 66) });
+    expect(second.status).toBe(409);
+    finish();
+    expect((await first).status).toBe(200);
+    expect((await fetch(`${r.url}/upload/api?name=b.csv`, { method: "PUT", headers: auth, body: Buffer.alloc(600, 66) })).status).toBe(200);
+    expect(fs.readdirSync(dir).sort()).toEqual(["a.csv", "b.csv"]);
+    await c.close();
+  });
+
   it("makes at most one account per consent form, and needs redirect_uri at the token endpoint", async () => {
     const r = await start({ accounts: true });
     const meta = await (await fetch(`${r.url}/.well-known/oauth-authorization-server`)).json() as any;

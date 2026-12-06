@@ -13,6 +13,7 @@ import { evaluate, ExprError, MAX_TEXT, parse, withTextBudget } from "../src/ana
 import { formatValue } from "../src/analysis/factfmt.js";
 import { readFacts, registerFacts } from "../src/analysis/facts.js";
 import { pyRound } from "../src/analysis/pyfmt.js";
+import { replicateSe } from "../src/analysis/replicate.js";
 import { rerunWorkspace } from "../src/analysis/rerun.js";
 import { awaitRerun, dropRerunJobs, RerunPending, rerunHeapMb, rerunJobCounts, rerunWorkerHeapMb, rerunWorkerLimit,
   startRerun } from "../src/analysis/rerun_job.js";
@@ -139,6 +140,14 @@ describe("replicate_se and a weight folded into a column (finding 4)", () => {
     expect(run([{ derive: { WX: "W * X" } }, { rename: { WX: "Y" } }, est("sum(Y) / sum(W)")])).toMatch(/reads Y, which was made from the weight/);
     expect(run([{ derive: { R: "W1 * 2" } }, est("sum(W * R) / sum(W)")])).toMatch(/reads R, which was made from the weight/);
     expect(fs.existsSync(path.join(w, "exhibits/b.csv"))).toBe(false);
+  });
+
+  it("a direct call checks origins too: a column with no recorded origin is refused", () => {
+    const t = { cols: ["X", "W", "W1", "W2", "W3", "WX"], rows: [["1", "10", "8", "12", "11", "10"]] } as any;
+    const origin = (c: string) => (c === "WX" ? new Set<string>() : new Set([`p.csv#${c}`]));
+    expect(() => replicateSe(t, est("sum(WX) / sum(W)").replicate_se, [], (c) => (c === "WX" ? new Set([`?${c}`]) : origin(c))))
+      .toThrow(/WX/);
+    expect(() => replicateSe(t, est("sum(W * X) / sum(W)").replicate_se, [], origin)).not.toThrow();
   });
 
   it("follows an exhibit input's recorded column origins, and refuses columns of unknown origin", () => {

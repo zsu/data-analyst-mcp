@@ -269,6 +269,9 @@ export function createApp(o: RemoteOptions): { app: express.Express; close: () =
     const files = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile() && !d.name.endsWith(".part"));
     return [files.length, files.reduce((n, d) => n + fs.statSync(path.join(dir, d.name)).size, 0)];
   };
+  /** Uploads folders with an upload streaming: one at a time per session (the upload page sends files in turn), so
+   * uploads sent at once can never together pass the session's limits. */
+  const busy = new Set<string>();
   /** One upload, streamed to disk (never held in memory), within the per-file and per-session limits. */
   const upload = async (entry: Entry | null, req: Request, res: Response) => {
     if (!entry) return void res.status(404).json({ error: "this link expired or its session ended" });
@@ -277,6 +280,9 @@ export function createApp(o: RemoteOptions): { app: express.Express; close: () =
     const name = safeName(path.basename(String(req.query.name || "upload.bin")));
     if (name === "." || name === ".." || name.endsWith(".part")) return void res.status(400).json({ error: "choose another file name" });
     const target = path.join(dir, name);
+    if (busy.has(dir)) {
+      return void res.status(409).json({ error: "another upload to this session is still in progress: send one file at a time" });
+    }
     const [count, used] = uploaded(dir);
     const replacing = fs.existsSync(target) ? fs.statSync(target).size : 0;
     if (!replacing && count >= MAX_UPLOAD_FILES) {
@@ -289,13 +295,25 @@ export function createApp(o: RemoteOptions): { app: express.Express; close: () =
         `${Math.round(maxUploadBytes / 1024 / 1024)} MB in all, ${Math.round(MAX_UPLOAD / 1024 / 1024)} MB per file` });
     }
     const part = `${target}.${crypto.randomBytes(6).toString("hex")}.part`;
+    busy.add(dir);
     const out = fs.createWriteStream(part, { flags: "wx" });
+    // a write error (a full disk) fails this upload, never the process, and never leaves a drain wait hanging
+    let failed: Error | null = null;
+    out.on("error", (e) => (failed = e));
     let n = 0;
     try {
       for await (const chunk of req as AsyncIterable<Buffer>) {
         n += chunk.length;
         if (n > room) throw Object.assign(new Error("too large"), { status: 413 });
-        if (!out.write(chunk)) await new Promise<void>((r) => out.once("drain", () => r()));
+        if (failed) throw failed;
+        if (!out.write(chunk)) {
+          await new Promise<void>((r) => {
+            out.once("drain", () => r());
+            out.once("error", () => r());
+            out.once("close", () => r());
+          });
+        }
+        if (failed) throw failed;
       }
       await new Promise<void>((resolve, reject) => out.end((e?: Error | null) => (e ? reject(e) : resolve())));
       fs.renameSync(part, target);
@@ -304,6 +322,8 @@ export function createApp(o: RemoteOptions): { app: express.Express; close: () =
       fs.rmSync(part, { force: true });
       if (e?.status === 413) return void res.status(413).json({ error: "too large" });
       throw e;
+    } finally {
+      busy.delete(dir);
     }
     res.json({ ok: true, path: `uploads/${name}`, bytes: n });
   };

@@ -848,7 +848,8 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean, provs?: Ma
         }
         case "replicate_se": {
           const p0 = prov;
-          const r = replicateSe(cur, arg, by, p0 ? (c) => p0.get(c) ?? new Set([`?${c}`]) : undefined);
+          // no recorded origin is an unknown origin, which replicate_se refuses
+          const r = replicateSe(cur, arg, by, (c) => p0?.get(c) ?? new Set([`?${c}`]));
           cur = r.table;
           notes.push(...r.notes);
           break;

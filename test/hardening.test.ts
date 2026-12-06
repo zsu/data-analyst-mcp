@@ -215,6 +215,16 @@ describe("archive and response size caps", () => {
     process.env.DATA_ANALYST_MAX_UNZIP_MB = "8";
     expect(unzip(zip)["big.txt"].length).toBe(3 * 1024 * 1024);
   });
+
+  it("checks a zip-based workbook's unpacked size before the workbook reader opens it", async () => {
+    const { zipSync } = await import("fflate");
+    const { xlsSheets, checkWorkbookSize } = await import("../src/core/tabular.js");
+    const zip = zipSync({ "xl/worksheets/sheet1.xml": new Uint8Array(3 * 1024 * 1024) });
+    process.env.DATA_ANALYST_MAX_UNZIP_MB = "1";
+    expect(() => checkWorkbookSize(zip)).toThrow(/workbook would unpack to more than 1 MB/);
+    expect(() => xlsSheets(zip)).toThrow(/workbook would unpack to more than 1 MB/);
+    expect(() => checkWorkbookSize(Buffer.from([0xd0, 0xcf, 0x11, 0xe0]))).not.toThrow();   // BIFF: not compressed
+  });
 });
 
 describe("response size cap", () => {

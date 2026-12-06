@@ -110,7 +110,9 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 /** The input columns ("<path>#<column>", "?..." when not recorded) a column was made from. */
 export type Sources = (col: string) => Set<string>;
 
-export function replicateSe(t: Table, spec: unknown, by: string[], sources?: Sources): { table: Table; notes: string[] } {
+/** `sources` gives each column's origin (compute's columns_from): an estimate reading the weight through another
+ * column, or a column of unknown origin, is refused, so the replicates cannot be bypassed. */
+export function replicateSe(t: Table, spec: unknown, by: string[], sources: Sources): { table: Table; notes: string[] } {
   if (!spec || typeof spec !== "object" || Array.isArray(spec)) {
     throw new ComputeError("{estimates: {name: expr}, weight, replicates, method} for microdata, or " +
       "{estimate: column, replicates, method} for a table of replicate estimates");
@@ -154,7 +156,7 @@ function checkSources(name: string, cols: string[], weight: string, reps: string
 }
 
 function fromMicrodata(t: Table, o: Record<string, any>, by: string[], reps: string[], m: Method, z: number, how: string,
-  sources?: Sources) {
+  sources: Sources) {
   const weight = o.weight;
   if (typeof weight !== "string" || !weight) throw new ComputeError("weight names the full-sample weight column (PWGTP, MARSUPWT, PERWT ...)");
   need(t, [weight], "replicate_se weight");
@@ -172,7 +174,7 @@ function fromMicrodata(t: Table, o: Record<string, any>, by: string[], reps: str
         "and it has no replicate standard error: weight it, or put it in also");
     }
     if (!info.agg) throw new ComputeError(`estimate ${name} is not an aggregate (sum, mean, weighted_mean ...) over the rows`);
-    if (sources) checkSources(name, info.cols, weight, reps, sources);
+    checkSources(name, info.cols, weight, reps, sources);
     return { name, node, reps: reps.map((r) => substituteColumn(node, weight, r)) };
   });
   const also = o.also === undefined ? [] : (() => {

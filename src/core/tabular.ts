@@ -434,18 +434,22 @@ export function sheetRecords(ep: any, src: Uint8Array): Row[] {
  * them: every row from the first to the last used one, padded to the sheet's width with null; whole-number
  * floats as integers ("2024"), other floats as Python writes them, text as is, booleans "1"/"0".
  */
+/** Throw ArchiveTooLarge before the workbook reader unpacks a zip-based workbook (.xlsx, .xlsb, .ods, or one under an
+ * .xls name) past the unzip cap. A BIFF .xls is not compressed, so its size is the download's, already capped. */
+export function checkWorkbookSize(src: Uint8Array): void {
+  if (src[0] !== 0x50 || src[1] !== 0x4b) return;
+  let big = false;
+  try {
+    big = unzippedSize(src) > unzipLimit();
+  } catch {
+    // not a readable zip: the reader says so
+  }
+  if (big) throw new ArchiveTooLarge("the workbook");
+}
+
 export function xlsSheets(src: Uint8Array, marks?: Marks): Record<string, (string | null)[][]> {
   let wb: XLSX.WorkBook;
-  // a workbook that is a zip (an .xlsx under an .xls name) is unpacked by the reader: the same size cap first
-  if (src[0] === 0x50 && src[1] === 0x4b) {
-    let big = false;
-    try {
-      big = unzippedSize(src) > unzipLimit();
-    } catch {
-      // not a readable zip: the reader says so below
-    }
-    if (big) throw new ArchiveTooLarge("the workbook");
-  }
+  checkWorkbookSize(src);
   try {
     wb = XLSX.read(src, { type: "buffer", cellDates: false, cellText: false, cellNF: !!marks, cellHTML: false });
   } catch {
