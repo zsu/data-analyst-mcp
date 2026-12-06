@@ -1,0 +1,53 @@
+{
+ "base_url": "https://www.fjc.gov",
+ "timeout": 600,
+ "endpoints": {
+  "datasets": {
+   "path": "/research/idb/{dataset}",
+   "method": "GET",
+   "description": "The files a dataset's page on www.fjc.gov offers: DATASET, KIND (codebook, cumulative = the tab-delimited text file of all years, year = one year's SAS file, years = a 5- or 10-year SAS file), YEAR (for year files: the statistical or fiscal year), LABEL and DESCRIPTION as the page writes them, URL, FORMAT (pdf, zip, sas7bdat). Read live, because the file names change (cv25.sas7bdat, cv26.zip, ap25_0.sas7bdat).",
+   "params": {
+    "dataset": {"in": "spec", "required": true, "enum": ["civil", "criminal", "appeals", "bankruptcy"], "desc": "civil (SY 1988 on), criminal (defendants, FY 1996 on), appeals (FY 2008 on), bankruptcy (FY 2008 on)"}
+   },
+   "records": "$adapter",
+   "paging": {"type": "none"},
+   "max_rows": 500
+  },
+  "codebook": {
+   "path": "/research/idb/{dataset}",
+   "method": "GET",
+   "description": "A dataset's variables in file order (VARIABLE, TITLE, DESCRIPTION, FORMAT, CODEBOOK = the codebook PDF they were read from) and, in <name>__values, the value labels the FJC's interactive view gives for the variables it filters on (DATASET, VARIABLE, CODE, LABEL, SOURCE = the page read). Variables without labels there are described in the codebook PDF only.",
+   "params": {
+    "dataset": {"in": "spec", "required": true, "enum": ["civil", "criminal", "appeals", "bankruptcy"], "desc": "as in datasets"},
+    "variables": {"in": "spec", "desc": "keep these variables (names as in the file, e.g. ['NOS', 'DISP']); default all"},
+    "labels": {"in": "spec", "desc": "false: skip the value labels (no page read); default true"}
+   },
+   "records": "$adapter",
+   "paging": {"type": "none"},
+   "max_rows": 10000
+  },
+  "cases": {
+   "path": "/sites/default/files/idb/{file}",
+   "method": "GET",
+   "description": "Case (criminal: defendant) records of one dataset, filtered, as rows of the columns asked for and/or counts by the variables asked for. year reads that year's SAS file (civil: cases terminated in the year; appeals: terminated in the year and pending at its end, TAPEYEAR 2099; criminal and bankruptcy: snapshots of everything filed, terminated or pending in the year, with flags). file: cumulative reads the tab-delimited file of all years instead (civil: 333 MB, 2.0 GB unpacked; appeals: 36 MB), counted by fiscal year of termination (TAPEYEAR) or filing (year_basis). Values are as published (codes; -8 missing, -9 not applicable; dates MM/DD/YYYY, 01/01/1900 = none). Output: <name> = the rows when columns is given, else the counts; with both, the counts go to <name>__counts. Counts: the count_by variables (and their labels with decode), COUNT (records), and SUM_<col> for each sum column (-8, -9 and blanks skipped).",
+   "params": {
+    "dataset": {"in": "spec", "required": true, "enum": ["civil", "criminal", "appeals", "bankruptcy"], "desc": "as in datasets"},
+    "year": {"in": "spec", "desc": "the statistical or fiscal year of the file (required unless file is cumulative), e.g. 2025; with file cumulative: the fiscal years to keep, e.g. 2025, [2024, 2025] or '2020-2025'"},
+    "file": {"in": "spec", "enum": ["year", "cumulative"], "desc": "year (default): that year's SAS file; cumulative: the text file of all years (civil and appeals only)"},
+    "year_basis": {"in": "spec", "enum": ["terminated", "filed", "pending"], "desc": "with file cumulative: which fiscal year year selects: terminated (TAPEYEAR, default), filed (civil FDATEUSE, appeals DKTDATE; statistical years before 1992 run July-June, SY 1992 is July 1991 to September 1992), pending (TAPEYEAR 2099: pending when the file was made; year is not used)"},
+    "circuit": {"in": "spec", "desc": "circuit codes (0 = DC, 1-11), one or a list"},
+    "district": {"in": "spec", "desc": "district codes ('00' Maine, '01' Massachusetts ... see codebook values), one or a list; appeals: the district court the appeal came from (DDIST)"},
+    "nos": {"in": "spec", "desc": "civil and appeals: nature-of-suit codes (NOS), e.g. 440 or [440, 442]"},
+    "offense": {"in": "spec", "desc": "criminal: the D2 offense code of the first filing offense (D2FOFFCD1); appeals: OFFENSE"},
+    "where": {"in": "spec", "desc": "other filters: {VARIABLE: value or list}, e.g. {\"CTFILTRN\": 1} or {\"JURIS\": [3, 4]}; codes compare as numbers when both are whole numbers (\"01\" = 1)"},
+    "columns": {"in": "spec", "desc": "the variables to return for each record, e.g. ['DISTRICT', 'DOCKET', 'NOS', 'FILEDATE', 'TERMDATE', 'DISP']; FISCAL_YEAR (cumulative) is the year by year_basis"},
+    "count_by": {"in": "spec", "desc": "variables to count records by, e.g. ['DISTRICT'] or ['FISCAL_YEAR', 'NOS']; [] counts all records"},
+    "sum": {"in": "spec", "desc": "numeric variables to add up per group, e.g. criminal ['CTFILTRN', 'CTTRTRN', 'CTPNWOF'] or bankruptcy ['SNAPFILE', 'SNAPCLOS', 'SNAPPEND']"},
+    "decode": {"in": "spec", "desc": "true: add <VARIABLE>_LABEL beside each labelled variable in columns and count_by (labels from the interactive view, see codebook)"}
+   },
+   "records": "$adapter",
+   "paging": {"type": "none"},
+   "max_rows": 200000
+  }
+ }
+}

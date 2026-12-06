@@ -1,0 +1,91 @@
+{
+ "checked": "2026-12-06",
+ "about": "The four IDB series this pack reads: each one's dataset page on www.fjc.gov (it links the codebook, the cumulative text file and the per-year SAS files), its interactive view (whose filter lists give value labels), and which columns the cases endpoint's shortcuts use. labels maps a filter of the interactive view to the variables it labels; the code is the text before ' - ' in each option, because some option values are not the codes (appeals USAPT: value 2 is '0 - No').",
+ "datasets": {
+  "civil": {
+   "title": "Civil cases filed, terminated, and pending from SY 1988 to present",
+   "page": "/research/idb/civil-cases-filed-terminated-and-pending-sy-1988-present",
+   "interactive": "/research/idb/interactive/24/IDB-civil-since-1988",
+   "year_file": "cases terminated in that statistical or fiscal year (TAPEYEAR = the year)",
+   "cumulative": true,
+   "filed": "FDATEUSE",
+   "district": "DISTRICT",
+   "nos": "NOS",
+   "offense": null,
+   "labels": {
+    "circuits[]": ["CIRCUIT"],
+    "districts[]": ["DISTRICT"],
+    "nos[]": ["NOS"],
+    "disp[]": ["DISP"],
+    "origin[]": ["ORIGIN"],
+    "juris[]": ["JURIS"],
+    "prose": ["PROSE"],
+    "classact": ["CLASSACT"]
+   }
+  },
+  "criminal": {
+   "title": "Criminal defendants filed, terminated, and pending from FY 1996 to present",
+   "page": "/research/idb/criminal-defendants-filed-terminated-and-pending-fy-1996-present",
+   "interactive": "/research/idb/interactive/24/IDB-criminal-since-1996",
+   "year_file": "a snapshot: every defendant filed, terminated or pending in that fiscal year, with count flags CTFILTRN (filed), CTTRTRN (terminated), CTPNWOF (pending at its end, without long-term fugitives)",
+   "cumulative": false,
+   "filed": null,
+   "district": "DISTRICT",
+   "nos": null,
+   "offense": "D2FOFFCD1",
+   "labels": {
+    "circuits[]": ["CIRCUIT"],
+    "districts[]": ["DISTRICT"],
+    "d2foffcd1[]": ["D2FOFFCD1", "D2FOFFCD2", "D2FOFFCD3", "D2FOFFCD4", "D2FOFFCD5", "D2TOFFCD1", "D2TOFFCD2", "D2TOFFCD3", "D2TOFFCD4", "D2TOFFCD5"],
+    "filter_3[]": ["DISP1", "DISP2", "DISP3", "DISP4", "DISP5"],
+    "filter_2[]": ["PROCCD"],
+    "CTFILTRN": ["CTFILTRN"],
+    "CTTRTRN": ["CTTRTRN"],
+    "CTPNWOF": ["CTPNWOF"]
+   }
+  },
+  "appeals": {
+   "title": "Appellate cases filed, terminated, and pending from FY 2008 to present",
+   "page": "/research/idb/appellate-cases-filed-terminated-and-pending-fy-2008-present",
+   "interactive": "/research/idb/interactive/24/IDB-appeals-since-2008",
+   "year_file": "cases terminated in that fiscal year (TAPEYEAR = the year) and cases pending at its end (TAPEYEAR 2099), though the page says terminated only",
+   "cumulative": true,
+   "filed": "DKTDATE",
+   "district": "DDIST",
+   "nos": "NOS",
+   "offense": "OFFENSE",
+   "labels": {
+    "circuit[]": ["CIRCUIT"],
+    "offense[]": ["OFFENSE"],
+    "nos[]": ["NOS"],
+    "apptype[]": ["APPTYPE"],
+    "agency[]": ["AGENCY"],
+    "disp[]": ["DISP"],
+    "juris[]": ["JURIS"],
+    "prosefle": ["PROSEFLE"],
+    "prosetrm": ["PROSETRM"],
+    "USAPT": ["USAPT"],
+    "USAPE": ["USAPE"]
+   }
+  },
+  "bankruptcy": {
+   "title": "Bankruptcy cases filed, terminated, and pending from FY 2008 to present",
+   "page": "/research/idb/bankruptcy-cases-filed-terminated-and-pending-fy-2008-present",
+   "interactive": "/research/idb/interactive/24/IDB-bankruptcy",
+   "year_file": "a snapshot: every case filed, closed or pending in that fiscal year, with flags SNAPFILE (filed), SNAPCLOS (closed), SNAPPEND (pending at its end)",
+   "cumulative": false,
+   "filed": null,
+   "district": "DISTRICT",
+   "nos": null,
+   "offense": null,
+   "labels": {
+    "circuits[]": ["CIRCUIT"],
+    "districts[]": ["DISTRICT"],
+    "seq[]": ["SEQ"],
+    "origin[]": ["ORIGIN"],
+    "ntrdbt": ["NTRDBT", "ORGNTRDBT"]
+   },
+   "not_labelled": "ORGFLCHP and CRNTCHP: the interactive view's chapter list uses its own codes (1 - Chapter 7), not the file's (7, 11, 13, 15a ...), so those are left undecoded"
+  }
+ }
+}
