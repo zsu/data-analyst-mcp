@@ -243,6 +243,15 @@ export function write(out: string, pack: Pack, tables: Record<string, Table>, sp
   /** files an adapter made beside its tables (a GeoJSON boundary), written into the folder under their own names */
   files?: Record<string, Buffer>;
 }): WriteResult {
+  // an extra file never replaces the package's own files (a table, the request or checksum record, the dictionary);
+  // checked before anything is written, so a refusal leaves no half-written package
+  const own = new Set([...Object.keys(tables).map((n) => `${n}.csv`), "request.json", CHECKSUMS, "data_dictionary.csv", "README.md"]);
+  for (const n of Object.keys(o.files || {})) {
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(n) || own.has(n)) {
+      throw new Error(`${pack.id}: the extra file name ${JSON.stringify(n)} is not allowed (letters, digits, . _ -, and not a ` +
+        "name the package uses itself)");
+    }
+  }
   const P = pack.policy;
   const d = dataDir(out, pack.id);
   fs.mkdirSync(d, { recursive: true });

@@ -238,3 +238,20 @@ describe("response size cap", () => {
     expect((await readBody(ok, "test", 1024 * 1024)).toString()).toBe("hello");
   });
 });
+
+describe("extra files an adapter writes beside its tables", () => {
+  it("never replace the package's own files, and are refused before anything is written", async () => {
+    const pkg = await import("../src/core/package.js");
+    const { load } = await import("../src/core/packs.js");
+    const pack = await load("census-geocoder");
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "extra-"));
+    const spec = { requests: [{ name: "t", endpoint: "geography" }] } as any;
+    const tables = { t: [{ a: 1 }] } as any;
+    for (const bad of ["request.json", "checksums.json", "t.csv", "..", ".hidden", "a/b.json"]) {
+      expect(() => pkg.write(out, pack, tables, spec, { route: "api", files: { [bad]: Buffer.from("x") } })).toThrow(/not allowed/);
+    }
+    expect(fs.existsSync(pkg.dataDir(out, pack.id))).toBe(false);
+    pkg.write(out, pack, tables, spec, { route: "api", files: { "t.geojson": Buffer.from("{}") } });
+    expect(fs.readFileSync(path.join(pkg.dataDir(out, pack.id), "t.geojson"), "utf8")).toBe("{}");
+  });
+});
