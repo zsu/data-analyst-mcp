@@ -23,12 +23,12 @@ import zlib from "node:zlib";
 import { trail } from "../core/context.js";
 import { Client, DataError, type ErrorKind } from "../core/http.js";
 import * as keys from "../core/keys.js";
-import { safeName } from "../core/manual.js";
+import { runLines, safeName } from "../core/manual.js";
 import { dataDir, fingerprint } from "../core/package.js";
-import type { DeepContext, DeepPack, DeepResult, Pack } from "../core/packs.js";
+import type { BundleContext, DeepBundle, DeepContext, DeepPack, DeepResult, Pack } from "../core/packs.js";
 import { pyJsonDumps, sleep, urlsplit } from "../core/py.js";
 import { writeCsv } from "../core/tabular.js";
-import { KEY_ENV, SOURCE, texts } from "./_ipums_bundle.js";
+import { DOWNLOAD_SCRIPTS, KEY_ENV, SOURCE, texts, writeManualBundle, writeReproduceBundle } from "./_ipums_bundle.js";
 import { parseDdi } from "./_ipums_ddi.js";
 
 export { DOWNLOAD_SCRIPTS, sampleLabel, webSection, writeDownloadScripts, writeManualBundle, writeReproduceBundle } from "./_ipums_bundle.js";
@@ -719,6 +719,44 @@ async function search(query: string, _pack: Pack): Promise<any[]> {
     .map((s) => ({ collection: coll, name: s.name, description: s.description }));
 }
 
+// --------------------------------------------------------------------------- manual and reproduce bundles
+/**
+ * manual_bundle: the extract definition, the download scripts (submit, wait, download with the user's own key, read
+ * from IPUMS_API_KEY or a hidden prompt on their computer) and INSTRUCTIONS.md in manual_download/ipums/. An extract
+ * this workspace already submitted for the same definition is continued, not submitted again.
+ */
+function writeBundle(ctx: BundleContext): DeepBundle {
+  const spec = ctx.spec;
+  const probs = specProblems(spec);
+  if (probs.length) throw new DataError("The request has problems: " + probs.join("; "), "spec");
+  const body = buildBody(spec);
+  const hasKey = !!keys.findAuthKey(ctx.pack.policy.auth)[0];
+  // the instructions say why in the pack's own words when the reason is one it knows (no key here: key_missing)
+  const known = texts().REASON_TEXT;
+  const reason = ctx.reason in known ? ctx.reason : ctx.reason === "requested" && !hasKey ? "key_missing" : ctx.reason;
+  const ex = existingData(ctx.workspace, body);
+  const number = ex && ex.spec_matches && ex.extract_number && !ex.csv_exists && ex.status === "submitted"
+    ? Math.trunc(Number(ex.extract_number)) || null : null;
+  const d = writeManualBundle(spec.collection, body, ctx.workspace, reason, number, hasKey);
+  const scripts = Object.fromEntries(Object.entries(DOWNLOAD_SCRIPTS).map(([k, n]) => [k, path.join(d, n)])
+    .filter(([, p]) => fs.existsSync(p)));
+  const files = ["INSTRUCTIONS.md", "extract_spec.json", "manifest.json", ...Object.values(DOWNLOAD_SCRIPTS)]
+    .map((f) => path.join(d, f)).filter((f) => fs.existsSync(f));
+  return { dir: d, instructions: path.join(d, "INSTRUCTIONS.md"), scripts, commands: runLines("download_ipums"),
+    spec: path.join(d, "extract_spec.json"), files,
+    expect: `the data file (${spec.collection}_NNNNN.csv.gz) and the DDI codebook (${spec.collection}_NNNNN.xml) that the ` +
+      "script or the IPUMS website saves; ingest takes both, or their folder",
+    notes: [texts().TERMS_LINE, ...(number ? [`The scripts continue extract ${spec.collection}#${number}, submitted earlier ` +
+      "from this workspace; with another account's key they say how to submit it anew (--new)."] : [])] };
+}
+
+/** reproduce/ipums/ of a report package: extract_spec.json, the download scripts (always a fresh submission) and
+ * DOWNLOAD.md. No microdata, no key. */
+function writeReproduce(spec: any, dir: string): void {
+  if (specProblems(spec).length) return;
+  writeReproduceBundle(spec.collection, buildBody(spec), dir);
+}
+
 const pack: DeepPack = {
   operations: Object.entries(COLLECTIONS).map(([name, summary]) => ({ name, summary })),
   schema,
@@ -731,6 +769,8 @@ const pack: DeepPack = {
   checkSpec: (spec) => specProblems(spec),
   fetch,
   ingest,
+  writeBundle,
+  writeReproduce,
   ping: () => new IpumsClient(null, 30).ping(),
 };
 export default pack;

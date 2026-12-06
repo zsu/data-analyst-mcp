@@ -572,14 +572,52 @@ async function itemsFor(p: Pack, spec: any): Promise<any[]> {
   return p.endpoints ? gr.manualItems(p, spec) : [];
 }
 
+/**
+ * A deep pack's own bundle, held to the generic bundle's rules: every file inside the workspace (and not a key
+ * place), and no key in any of them. A file that would keep one is never handed out: the bundle is removed.
+ */
+async function deepBundle(s: Session, p: Pack, spec: any, reason: string) {
+  const ctx = { pack: p, spec, workspace: s.workspace, reason };
+  let b: packs.DeepBundle;
+  try {
+    b = await withRun(async () => p.deep!.writeBundle!(ctx));
+  } catch (e) {
+    failWith(e, p, spec);
+  }
+  const outside = b.files.filter((f) => !guard.workspaceFile(f, s.workspace));
+  const keyed = b.files.filter((f) => !outside.includes(f) && fs.existsSync(f) && guard.holdsCredential(fs.readFileSync(f)));
+  if (outside.length || keyed.length) {
+    if (guard.workspaceFile(b.dir, s.workspace)) fs.rmSync(b.dir, { recursive: true, force: true });
+    throw fail("server_error", `${p.id}: the manual bundle was not written (${outside.length ? "a file outside the workspace" :
+      "a file held a key or credential"})`, "Report this to the server operator; meanwhile give the user the source's own " +
+      "download page from source_brief.");
+  }
+  return { source: p.id, bundle: b.dir, instructions: b.instructions, download_scripts: b.scripts, request_spec: b.spec,
+    user_commands: b.commands, upload: b.expect, files: b.files,
+    ingest: { source: p.id, files: [path.relative(s.workspace, b.dir).replaceAll("\\", "/")],
+      note: "the scripts save the files next to themselves: this folder when they run here, else the files the user uploads" },
+    ...(b.items?.length ? { items: b.items.map((i) => ({ source: p.id, filename: i.filename, url: i.url, needs_key: i.needs_key,
+      optional: !!i.optional })) } : {}), ...(b.notes?.length ? { notes: b.notes } : {}) };
+}
+
 export async function manualBundle(s: Session, a: { sources: { source: string; spec: any }[]; reason?: string }) {
   const groups: [Pack, any[]][] = [];
   const specs: Record<string, any> = {};
   const none: string[] = [];
+  const own: Awaited<ReturnType<typeof deepBundle>>[] = [];
   for (const x of a.sources) {
     const p = await pack(x.source);
     checkShape(p, x.spec);
     if (p.missing.length) throw fail("not_supported", `${p.id}: not ported to this server yet`, "Use another source.");
+    if (p.deep?.writeBundle) {
+      const probs = p.deep.checkSpec ? p.deep.checkSpec(x.spec, p) : [];
+      if (probs.length) {
+        throw fail("invalid_request", `${p.id}: the request has problems: ${probs.join("; ")}`,
+          "Fix the spec from request_schema and call manual_bundle again.", { problems: probs });
+      }
+      own.push(await deepBundle(s, p, x.spec, a.reason || "requested"));
+      continue;
+    }
     const items = await itemsFor(p, x.spec);
     if (!items.length) none.push(`${p.id}: ${p.policy.routes?.manual?.how || "no manual route"}`);
     else {
@@ -587,14 +625,26 @@ export async function manualBundle(s: Session, a: { sources: { source: string; s
       specs[p.id] = x.spec;
     }
   }
-  if (!groups.length) throw fail("not_supported", "none of these sources has download links for this spec", none.join(" | "));
+  if (!groups.length && !own.length) throw fail("not_supported", "none of these sources has download links for this spec", none.join(" | "));
+  const next = "Send INSTRUCTIONS.md and both download scripts to the user with your file-sending tool when you have one (or " +
+    "give their paths), and the one command for their system (user_commands). The script asks for any key with hidden " +
+    "input on their computer; never ask for a key in chat. When they have the files, call ingest with them.";
+  const covered = none.length ? { not_covered: none } : {};
+  // one source with its own bundle: its fields at the top, as a generic bundle's are
+  if (!groups.length && own.length === 1) {
+    const { source: _, ...one } = own[0];
+    return { status: "ok", ...one, ...covered, next };
+  }
+  const extra = own.length ? { source_bundles: own } : {};
+  if (!groups.length) {
+    return { status: "ok", bundle: own[0].bundle, ...extra, ...covered,
+      next: next + " Each source in source_bundles has its own folder, scripts and INSTRUCTIONS.md." };
+  }
   const b = manual.writeBundle(s.workspace, groups, a.reason || "requested", specs);
   return { status: "ok", bundle: b.dir, instructions: b.instructions, download_scripts: b.scripts, request_spec: b.spec,
     user_commands: b.commands, items: b.items.map((i) => ({ source: i.source, filename: i.filename, url: i.url,
-      needs_key: i.needs_key, optional: i.optional })), ...(none.length ? { not_covered: none } : {}),
-    next: "Send INSTRUCTIONS.md and both download scripts to the user with your file-sending tool when you have one (or " +
-      "give their paths), and the one command for their system (user_commands). The script asks for any key with hidden " +
-      "input on their computer; never ask for a key in chat. When they have the files, call ingest with them." };
+      needs_key: i.needs_key, optional: i.optional })), ...extra, ...covered,
+    next: next + (own.length ? " The sources in source_bundles have their own folders, scripts and INSTRUCTIONS.md too." : "") };
 }
 
 export async function ingest(s: Session, a: { source: string; spec: any; files: string[] }) {

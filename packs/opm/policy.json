@@ -81,7 +81,7 @@
       ]
     },
     "manual": {
-      "how": "Download the raw Parquet files (manual_bundle lists them for the months in the spec's pin), or on https://data.opm.gov/get-data/data-downloads click Download > .TXT (or .JSON) for each month needed; upload them, then call ingest. No account or key is needed."
+      "how": "Download the raw Parquet files (manual_bundle writes download scripts that list OPM's current files and get every month the spec asks for), or on https://data.opm.gov/get-data/data-downloads click Download > .TXT (or .JSON) for each month needed; upload them, then call ingest. No account or key is needed."
     }
   },
   "cache": {

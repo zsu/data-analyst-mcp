@@ -8,7 +8,9 @@ import type { Session } from "../session.js";
 import type { ToolDef } from "../toolkit.js";
 import * as AA from "./audit_answer.js";
 import * as AR from "./audit_report.js";
-import { build, BuildError } from "./build_report.js";
+import { findDeep } from "../adapters/index.js";
+import { load, packIds } from "../core/packs.js";
+import { build, BuildError, type ReproduceHook } from "./build_report.js";
 import { newTrail, withTrail, type Result } from "./method_audit.js";
 import { writeAuditRecord } from "./record.js";
 import { SourceError } from "./policyset.js";
@@ -116,6 +118,21 @@ export async function auditAnswerTool(s: Session, a: { answer: string; online?: 
   }, "audit_answer");
 }
 
+/** The deep packs' own reproduce scripts (IPUMS: submit and download an extract), loaded before the build. */
+async function reproduceHooks(): Promise<Record<string, ReproduceHook>> {
+  const out: Record<string, ReproduceHook> = {};
+  for (const id of packIds().filter((x) => findDeep(x))) {
+    try {
+      const p = await load(id);
+      const hook = p.deep?.writeReproduce;
+      if (hook) out[id] = (spec, dir) => hook(spec, dir, p);
+    } catch {
+      // a pack that does not load has no scripts to add: the build falls back to its manual bundle
+    }
+  }
+  return out;
+}
+
 export async function buildReportTool(s: Session, a: { report?: any; patch?: Record<string, unknown> }) {
   const given = a.report !== undefined && a.report !== null;
   if (given && (typeof a.report !== "object" || Array.isArray(a.report))) {
@@ -129,8 +146,9 @@ export async function buildReportTool(s: Session, a: { report?: any; patch?: Rec
   for (const [k, v] of Object.entries(a.patch || {})) setPath(R, k, v);
   const p = path.join(s.workspace, "report.json");
   fs.writeFileSync(p, JSON.stringify(R, null, 2), "utf8");
+  const hooks = await reproduceHooks();
   return guarded(() => {
-    const r = build(p);
+    const r = build(p, undefined, hooks);
     const st = styleCheck(R);
     return { status: "ok", summary: { mode: r.mode, sources: r.sources, exhibits: r.exhibits, facts_cited: r.facts_cited,
       bytes: r.bytes, external_refs: r.external_refs, package_members: r.package.members, left_out: r.package.left_out,

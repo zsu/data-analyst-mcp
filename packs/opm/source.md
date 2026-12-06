@@ -117,9 +117,10 @@ Analysis: build tables with `compute` on the CSVs in `data/opm/` (this server ha
   dashboards, Table Builder at https://data.opm.gov/explore-data/data/table-builder; JavaScript apps: use
   browser tools). Quote the page, month and definition, and say it was read, not computed.
 - Manual route (sandbox, hosted chat without the host allowed, `agency_unavailable`): `manual_bundle` writes
-  `manual_download/` (`INSTRUCTIONS.md`, `download_data.sh` / `.ps1`, no key) only for the months pinned in the
-  spec's `pin`, whose file URLs are known without listing OPM's files; without `pin` it returns
-  `not_supported`. Other options: on https://data.opm.gov/get-data/data-downloads the user clicks
+  `manual_download/opm/` (`INSTRUCTIONS.md`, `download_opm.sh` / `.ps1`, `spec.json`, no key). The scripts list
+  OPM's current files on the user's computer and download every month the spec asks for (any month OPM
+  publishes, pinned versions as pinned), saved as `<dataset>_<YYYYMM>_<version>.parquet`. Direct links are added
+  for each month when the listing can be read here, else for the pinned versions only. Other options: on https://data.opm.gov/get-data/data-downloads the user clicks
   Download > .TXT (or .JSON) per month and keeps the names or renames them like `separations_202608_1.txt`;
   a `data/opm/` folder built by `fetch` elsewhere can be uploaded as a ZIP; Table Builder exports serve
   simple counts (quote them as read, not computed). Then `ingest` with the uploaded files or their folder

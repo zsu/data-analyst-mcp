@@ -58,6 +58,21 @@ export type DeepResult = {
 export type DeepContext = { pack: Pack; spec: any; workspace: string; force: boolean };
 
 /**
+ * A deep pack's own manual-download bundle, for a download that links alone cannot express (an extract to submit
+ * and wait for, a file listing read on the user's computer). Written in <workspace>/manual_download/<id>/ without
+ * any key: the scripts read the user's key at run time from their environment or a hidden prompt.
+ *   files      every file written (the tool checks each one: inside the workspace, no key in it)
+ *   expect     what the user uploads afterwards, in one line (ingest reads it back)
+ *   items      direct links, when they are known here (the browser route)
+ */
+export type DeepBundle = {
+  dir: string; instructions: string; scripts: { bash?: string; powershell?: string };
+  commands: { bash: string; powershell: string }; spec: string | null; files: string[]; expect: string;
+  items?: { filename: string; url: string; needs_key: boolean; optional?: boolean }[]; notes?: string[];
+};
+export type BundleContext = { pack: Pack; spec: any; workspace: string; reason: string };
+
+/**
  * A deep pack (its own spec format and operations; the Python version had its own fetch.py).
  *   operations  the request index source_brief shows: names and one-line summaries
  *   schema      schemas of named operations (request_schema): compact, or in full with opts.detail
@@ -75,6 +90,10 @@ export type DeepPack = {
   ingest?: (ctx: DeepContext & { files: string[] }) => Promise<DeepResult>;
   manualItems?: (spec: any, pack: Pack) => any[];
   keylessFiles?: (spec: any, pack: Pack) => any[];
+  /** Its own manual bundle (manual_bundle prefers it to manualItems). */
+  writeBundle?: (ctx: BundleContext) => DeepBundle | Promise<DeepBundle>;
+  /** Download scripts for a report's reproduce/<id>/ folder (build_report, definition_only sources); no key. */
+  writeReproduce?: (spec: any, dir: string, pack: Pack) => void;
   /** A live key check (check_key), run only when a key is set up. */
   ping?: (pack: Pack) => Promise<PingResult>;
 };

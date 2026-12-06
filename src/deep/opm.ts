@@ -23,7 +23,8 @@ import { trail } from "../core/context.js";
 import { cacheRoot } from "../core/env.js";
 import { Client, DataError } from "../core/http.js";
 import { dataDir, fingerprint } from "../core/package.js";
-import type { DeepContext, DeepPack, DeepResult, Pack } from "../core/packs.js";
+import { runLines, runSection } from "../core/manual.js";
+import type { BundleContext, DeepBundle, DeepContext, DeepPack, DeepResult, Pack } from "../core/packs.js";
 import { pyFloatRepr, pyJsonDumps, pyUrlencode } from "../core/py.js";
 import { readCsv, unzipLimit, unzipLimited } from "../core/tabular.js";
 import * as io from "./_opm_io.js";
@@ -250,6 +251,24 @@ export function checkSpec(spec0: any, pack: Pack): string[] {
     }
   }
   for (const [d, rule] of Object.entries(ds)) out.push(...periodProblems(d, rule));
+  out.push(...pinProblems(spec.pin, Object.keys(ds)));
+  return out;
+}
+
+/** A pin names one file as OPM names it (<dataset>_<YYYYMM>, version N): a pin in another form would be ignored. */
+function pinProblems(pin: unknown, datasets: string[]): string[] {
+  if (pin === undefined || pin === null) return [];
+  if (!isObj(pin)) return ['"pin" must be an object such as {"employment_202509": 4}'];
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(pin)) {
+    const m = /^([a-z]+)_(\d{4})(\d{2})$/.exec(k);
+    if (!m || !datasets.includes(m[1]) || Number(m[3]) < 1 || Number(m[3]) > 12) {
+      out.push(`pin ${pyRepr(k)}: use <dataset>_<YYYYMM> as OPM names its files, with a dataset of this spec ` +
+        `(${datasets.join(", ")}), e.g. "${datasets[0] ?? "employment"}_202509"`);
+    } else if (!(Number.isInteger(Number(v)) && Number(v) >= 1) || typeof v === "boolean") {
+      out.push(`pin ${pyRepr(k)}: the version must be a whole number of 1 or more (from a file name such as ${k}_4), not ${pyRepr(v)}`);
+    }
+  }
   return out;
 }
 
@@ -742,6 +761,7 @@ async function fetch(ctx: DeepContext): Promise<DeepResult> {
 
 // ---------------------------------------------------------------- ingest (hand-downloaded files)
 const RAW_EXT = [".parquet", ".txt", ".csv", ".tsv", ".dat", ".json", ".jsonl", ".gz", ".zip"];
+const NOT_DATA = new Set(["data_dictionary.csv", "spec.json", "manifest.json"]);
 
 function prebuilt(c: Ctx, spec: any, src: string): DeepResult {
   const dst = dataDir(c.out, SOURCE);
@@ -779,7 +799,8 @@ async function ingest(ctx: DeepContext & { files: string[] }): Promise<DeepResul
     const scan = (d: string): DeepResult | null => {
       for (const [root, ...files] of walk(d)) {
         if (files.includes("manifest.json") && files.some((f) => /^opm_\w+\.(parquet|csv|csv\.gz)$/.test(f))) return prebuilt(c, spec, root);
-        found.push(...files.filter((f) => RAW_EXT.some((e) => f.toLowerCase().endsWith(e)) && f !== "data_dictionary.csv")
+        // the manual bundle's own request files sit beside the files its script saves: not data
+        found.push(...files.filter((f) => RAW_EXT.some((e) => f.toLowerCase().endsWith(e)) && !NOT_DATA.has(f))
           .map((f) => path.join(root, f)));
       }
       return null;
@@ -918,7 +939,7 @@ export function writeDownloadScripts(d: string, spec: any, pack: Pack): { bash?:
   return out;
 }
 
-/** Items for the manual bundle: only months whose file is known without listing OPM's files (a pinned version). */
+/** Items known without listing OPM's files: pinned versions only (the bundle lists the files when it can). */
 function manualItems(spec0: any): any[] {
   const spec = normalize(spec0);
   const client = new OpmClient(0);
@@ -931,6 +952,63 @@ function manualItems(spec0: any): any[] {
       needs_key: false, method: "GET", note: `OPM ${ds} file for ${y}-${pad(mo)}, version ${ver} (pinned)` });
   }
   return out;
+}
+
+const item = (f: PlanFile, note: string) => ({ name: f.filename, url: f.url, filename: `${f.filename}.parquet`, needs_key: false,
+  method: "GET", note });
+
+/**
+ * [items, notes]: a direct link for every month the spec asks for, from OPM's own file listing (data.opm.gov answers
+ * scripts); when the listing cannot be read here, the pinned versions only (a link needs the file's version).
+ */
+async function bundleItems(spec: any): Promise<[any[], string[]]> {
+  try {
+    const plan = await buildPlan(spec, new OpmClient(1));
+    const notes = Object.entries(plan.missing).map(([ds, m]) => `Not published by OPM (${ds}): ${m.join(", ")}`);
+    return [plan.files.map((f) => item(f, `OPM ${f.dataset} file for ${f.year}-${pad(f.month)}, version ${f.version}` +
+      (f.current ? "" : " (pinned)"))), notes];
+  } catch (e) {
+    if (!(e instanceof DataError) || e.kind === "spec") throw e;
+    return [manualItems(spec), [`OPM's file listing could not be read here (${e.message}): the links below are only the ` +
+      "pinned versions. The download script lists the files on the user's computer and gets every requested month."]];
+  }
+}
+
+/**
+ * manual_bundle: download_opm.sh / .ps1 (they list OPM's current files on the user's computer, so any month OPM
+ * publishes is covered, and "latest" is the newest month when they run), direct links where known, spec.json,
+ * manifest.json and INSTRUCTIONS.md in manual_download/opm/. No key is involved.
+ */
+async function writeBundle(ctx: BundleContext): Promise<DeepBundle> {
+  const spec = normalize(ctx.spec);
+  const d = path.join(path.resolve(ctx.workspace), "manual_download", SOURCE);
+  fs.mkdirSync(d, { recursive: true });
+  const scripts = writeDownloadScripts(d, spec, ctx.pack);
+  fs.writeFileSync(path.join(d, "spec.json"), JSON.stringify(ctx.spec, null, 2) + "\n");
+  const [items, notes] = await bundleItems(spec);
+  fs.writeFileSync(path.join(d, "manifest.json"), JSON.stringify({ reason: ctx.reason, source: SOURCE, request: "spec.json",
+    scripts: Object.values(scripts).map((p) => path.basename(p)), items }, null, 2));
+  const lines = ["# Download the OPM Federal Workforce Data files on your own computer", "",
+    `The assistant cannot download these files itself (${ctx.reason}). Get them with one command on your own computer, ` +
+    "then upload every downloaded file to the chat (or zip them and upload the zip). No account or key is needed.", "",
+    "## Option A: one command (recommended)", "", ...runSection("download_opm", [], "", "spec.json"),
+    "The script lists the files OPM publishes when it runs (data.opm.gov) and picks the months the request asks for " +
+    "(\"latest\" is the newest month then), each in its current version unless the request pins one. Employment files " +
+    "are 26-75 MB each.", "",
+    "## Option B: open each link in a browser", ""];
+  if (items.length) {
+    lines.push("Save each file under the name shown:", "", ...items.map((i) => `- **${i.filename}**: ${i.url}  \n  ${i.note}`), "");
+  } else lines.push("No direct links are known here for these months (see Option C).", "");
+  lines.push("## Option C: the OPM website", "",
+    "On https://data.opm.gov/get-data/data-downloads click Download > .TXT (or .JSON) for each month in `spec.json` and keep " +
+    "the file names (they say the dataset and the month).", "", ...notes.flatMap((n) => [n, ""]),
+    "## Upload", "", "Upload every downloaded file (do not rename or edit them). The assistant then packages them and continues.", "");
+  const instructions = path.join(d, "INSTRUCTIONS.md");
+  fs.writeFileSync(instructions, lines.join("\n"));
+  return { dir: d, instructions, scripts, commands: runLines("download_opm"), spec: path.join(d, "spec.json"),
+    files: [instructions, path.join(d, "spec.json"), path.join(d, "manifest.json"), ...Object.values(scripts)], items, notes,
+    expect: "the files the script saves (<dataset>_<YYYYMM>_<version>.parquet) or the website's .TXT/.JSON files; ingest " +
+      "takes them, or their folder" };
 }
 
 // ---------------------------------------------------------------- schema, search
@@ -1011,5 +1089,6 @@ const pack: DeepPack = {
   fetch,
   ingest,
   manualItems: (spec) => manualItems(spec),
+  writeBundle,
 };
 export default pack;

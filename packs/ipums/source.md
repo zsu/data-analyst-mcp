@@ -148,11 +148,12 @@ Typical questions, conventions (populations, definitions, benchmarks) and chart 
   (`key_rejected`): never point at `setup` then. No key (`key_missing`): the user runs
   `npx -y data-analyst-mcp setup ipums` in their own terminal (never ask for the key in chat), or uses the
   manual route below.
-- Manual route (sandbox, hosted chat, no key, no network): `manual_bundle` cannot write an IPUMS bundle yet
-  (it returns `not_supported`). Give the user the website steps yourself: on the collection's website
-  (usa.ipums.org, cps.ipums.org, ...), with a free account and no key, build the extract with the spec's exact
-  samples, variables, case selections, CSV format and description, then download the `.csv.gz` data file and
-  the `.xml` DDI codebook. After the upload: `ingest` with the files or their folder (on a hosted server,
+- Manual route (sandbox, hosted chat, no key, no network): `manual_bundle` writes `manual_download/ipums/`:
+  `INSTRUCTIONS.md` (the website steps for the spec's exact samples, variables, case selections and CSV format,
+  with a free account and no key; and the API steps), `extract_spec.json` (the API request body) and
+  `download_ipums.sh` / `.ps1`, which submit the extract, wait for it and download the `.csv.gz` data file and
+  the `.xml` DDI codebook with the user's own key (from `IPUMS_API_KEY` or a hidden prompt on their computer;
+  never written into the bundle). With no key here, the website steps come first. After the upload: `ingest` with the files or their folder (on a hosted server,
   `files: ["uploads"]`). It warns when a requested variable is missing from the file (likely on the website
   route: ask the user to add it).
 - Record the route (API, reused, hand-downloaded; `route` in `data/ipums/request.json`) and the extract

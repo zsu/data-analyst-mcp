@@ -300,6 +300,8 @@ class Ctx {
   prov: Record<string, [string | null, any]> = {};
   withheld: Record<string, Set<string>> = {};
   notices: string[];
+  /** A source's own reproduce scripts (a deep pack's writeReproduce), by source id. */
+  reproduce: Record<string, ReproduceHook> = {};
   constructor(public R: any, public base: string) {
     this.ids = PS.usedSources(base, R);
     try {
@@ -477,7 +479,16 @@ function writeReproduce(ctx: Ctx, sid: string): void {
   const spec = sourceSpec(ctx, sid);
   if (spec !== null) fs.writeFileSync(path.join(d, "spec.json"), JSON.stringify(spec, null, 2) + "\n");
   const rel = `reproduce/${sid}`;
-  const items = manualItemsFor(ctx, sid);
+  // the source's own scripts first (an IPUMS extract is submitted and waited for, not linked); else the bundle's links
+  const own = spec !== null ? ctx.reproduce[sid] : undefined;
+  if (own) {
+    try {
+      own(spec, d);
+    } catch (e) {
+      MA.note(`reproduce/${sid}: the download scripts could not be written (${(e as Error).message})`);
+    }
+  }
+  const items = Object.keys(reproduceScripts(ctx.base, sid)).length ? [] : manualItemsFor(ctx, sid);
   if (items.length) manual.writeScripts(d, items, `download_${sid}`);
   const copied: string[] = [];
   if (!Object.keys(reproduceScripts(ctx.base, sid)).length) {   // no scripts: the analysis's own bundle, as is
@@ -1129,14 +1140,18 @@ function inside(p: string, folder: string): boolean {
 export type BuildResult = { report: string; mode: string; sources: string[]; exhibits: number; facts_cited: number; bytes: number;
   external_refs: number; package: { file: string; members: number; left_out: string[] }; notices: number; notes: string[] };
 
-/** Build report.html and the package; the notes are this call's own (concurrent builds never share them). */
-export function build(reportPath: string, outPath?: string): BuildResult {
+/** Writes a source's download scripts (no key) into its reproduce/<id>/ folder, from the request spec. */
+export type ReproduceHook = (spec: any, dir: string) => void;
+
+/** Build report.html and the package; the notes are this call's own (concurrent builds never share them). reproduce:
+ * the sources' own reproduce scripts (loaded by the caller: the build itself is synchronous). */
+export function build(reportPath: string, outPath?: string, reproduce: Record<string, ReproduceHook> = {}): BuildResult {
   const trail = MA.newTrail();
-  const r = MA.withTrail(trail, () => buildPage(reportPath, outPath));
+  const r = MA.withTrail(trail, () => buildPage(reportPath, outPath, reproduce));
   return { ...r, notes: [...trail.notes] };
 }
 
-function buildPage(reportPath: string, outPath?: string): BuildResult {
+function buildPage(reportPath: string, outPath: string | undefined, reproduce: Record<string, ReproduceHook>): BuildResult {
   const base = path.dirname(path.resolve(reportPath));
   if (inside(base, ROOT)) fail(`${base} is inside the server's package folder; build reports in the session workspace`);
   let R = MA.merged(base, parseJson(readText(reportPath), "report.json"));
@@ -1148,6 +1163,7 @@ function buildPage(reportPath: string, outPath?: string): BuildResult {
   outPath = outPath || path.join(base, "report.html");
   const outDir = path.dirname(path.resolve(outPath));
   const ctx = new Ctx(R, base);
+  ctx.reproduce = reproduce;
   REF_LABELS = new Map((R.references || []).filter((r: any) => r.id).map((r: any) => [r.id, r.label || r.id]));
   const unknown = [...citedIds(JSON.stringify(R))].filter((i) => !REF_LABELS.has(i));
   if (unknown.length) fail(`[@citations] without a matching entry in references: ${str(unknown.sort())}`);

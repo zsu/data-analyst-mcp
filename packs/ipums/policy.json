@@ -115,7 +115,7 @@
       ]
     },
     "manual": {
-      "how": "Build the extract on the collection's website (usa.ipums.org, cps.ipums.org, ...) with a free account and no API key, choosing the samples, variables, case selections and CSV format the spec names (manual_bundle is not available for ipums); upload the .csv.gz data file and the .xml DDI codebook, then call ingest."
+      "how": "Build the extract on the collection's website (usa.ipums.org, cps.ipums.org, ...) with a free account and no API key, choosing the samples, variables, case selections and CSV format the spec names (manual_bundle writes these steps, and download scripts that submit and download the extract with the user's own key); upload the .csv.gz data file and the .xml DDI codebook, then call ingest."
     }
   },
   "cache": {
