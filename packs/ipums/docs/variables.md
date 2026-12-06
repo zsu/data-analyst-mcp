@@ -53,12 +53,12 @@ Pooling several years for one estimate: either average the yearly estimates, or 
 
 **Standard errors.** Census recommends replicate weights. `compute`'s `replicate_se` step computes replicate
 standard errors (`"weight": "PERWT", "replicates": "REPWTP1:REPWTP80", "method": "sdr"`); filtering to a domain
-before it is fine with replicates. Design-based (linearized) standard errors are not computed here: without
-replicates, report which weight was used and that standard errors were not computed. The methods:
+before it is fine with replicates. Design-based (linearized) standard errors come from the `design_se` step
+(`"weight", "strata", "psu"`), on the whole file with groupby or a domain, never on filtered rows. The methods:
 - **USA (ACS):** request `REPWTP` to get 80 columns. They add a lot of size to multi-year extracts; a linearized SE with the automatic `STRATA` and `CLUSTER` is a fallback only: it can be far off for quantities the ACS weights are raked to (age, sex: median-age margins came out 3 to 13 times the replicate ones) and understate others. Prefer replicates; to save size, case-select a second extract with REPWTP to the areas compared.
 - **CPS ASEC:** request `REPWTP` to get 160 columns for replicate standard errors.
-- **NHIS, MEPS:** no replicate weights; Taylor linearization with the design variables (added automatically).
-  For NHIS it uses STRATA and PSU, kept apart across design
+- **NHIS, MEPS:** no replicate weights; Taylor linearization with the design variables (added automatically),
+  `compute`'s `design_se` step. For NHIS it uses STRATA and PSU, kept apart across design
   periods (IPUMS's STRATA and PSU are consistent only within a period, such as 2006-2015 or 2016 on). For one
   MEPS year it uses STRATANN and PSUANN; for pooled MEPS years, STRATAPLD and PSUPLD. Compute on the whole file with a domain mask
   rather than on filtered rows. Check ✔: NHIS 2024 uninsured ages 18-64, 11.6% with

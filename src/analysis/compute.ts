@@ -13,7 +13,7 @@
  *   "inputs": {alias: {"path", "sha256", "columns"?}}, "steps": [...], "sha256": <the CSV's hash>}}. The older format is
  * {"exhibits/<x>.csv": [packs]}; lineagePacks() reads both. compute's entries also hold "columns_from": for each
  * column of the exhibit, the input columns its values were made from ("<input path>#<column>"; "?" first when that is
- * not recorded), so a later replicate_se can tell a column made from the weight (replicate.ts).
+ * not recorded), so a later replicate_se or design_se can tell a column made from the weight (replicate.ts, design.ts).
  *
  * Every input is read, and the exhibit and lineage written, through wspath.ts (no symlink out of the workspace, no
  * secrets place); nothing is written until every check has passed.
@@ -25,6 +25,7 @@ import { addStateCodes, alignCheck, CombineError, deflate, fiscalYear, toFiscal 
 import { compare, compile, evaluate, ExprError, inspect, isTruthy, parse as parseExpr, TEXT_BUDGET, withTextBudget, type Ctx,
   type Node } from "./expr.js";
 import { pyRepr } from "./pyfmt.js";
+import { designSe, inputFrame, nextFrame, type Frame } from "./design.js";
 import { replicateColumns, replicateSe } from "./replicate.js";
 import { cellText, csvGrid, headerOf, newRow, PARQUET_MAX_CELLS, parquetColumns, ParquetInputError, readParquetTable, sha256,
   tableCsv, tableFromGrid, type Row, type Table, type Value } from "./table.js";
@@ -185,7 +186,7 @@ function readInput(alias: string, abs: string, inp: { path: string; columns?: st
 }
 
 /** The input columns a single-input recipe reads, when its steps say so: every column the steps name up to the first
- * step that keeps only named columns (select, rollup, replicate_se with estimates, pivot_wider with id_cols). Null when
+ * step that keeps only named columns (select, rollup, replicate_se with estimates, design_se, pivot_wider with id_cols). Null when
  * any step could read columns it does not name (dedupe: true, other tables, ...) or no step narrows the table, so
  * every column reaches the output: then the whole table is read. */
 export function neededColumns(p: Pipeline, header: string[]): string[] | null {
@@ -219,6 +220,14 @@ export function neededColumns(p: Pipeline, header: string[]): string[] | null {
           replicateColumns(arg.replicates).forEach(add);
           for (const e of Object.values(arg.estimates)) ref(e);
           for (const e of Object.values(arg.also || {})) ref(e);
+          return done();
+        }
+        case "design_se": {
+          if (!arg || typeof arg !== "object" || !arg.estimates || typeof arg.estimates !== "object") return null;
+          for (const c of [arg.weight, arg.strata, arg.psu, arg.fpc]) add(c);
+          for (const e of Object.values(arg.estimates)) ref(e);
+          for (const e of Object.values(arg.also || {})) ref(e);
+          if (arg.domain !== undefined) ref(arg.domain);
           return done();
         }
         case "pivot_wider":
@@ -273,8 +282,9 @@ export function packList(x: unknown): string[] {
 
 // ---------------------------------------------------------------------- verbs
 const VERBS = ["filter", "derive", "select", "rename", "rollup", "join", "pivot_wider", "pivot_longer", "orderby", "slice",
-  "dedupe", "concat", "fiscal_year", "to_fiscal", "state_codes", "deflate", "align_check", "replicate_se", "as", "from"];
+  "dedupe", "concat", "fiscal_year", "to_fiscal", "state_codes", "deflate", "align_check", "replicate_se", "design_se", "as", "from"];
 const EXTRA: Record<string, string[]> = { filter: ["groupby"], derive: ["groupby"], rollup: ["groupby"], replicate_se: ["groupby"],
+  design_se: ["groupby"],
   join: ["on", "how", "suffix"] };
 
 export function need(t: Table, cols: string[], what: string): void {
@@ -604,7 +614,9 @@ export function runPipeline(workspace: string, p: Pipeline, parsed?: Map<string,
       ? new Set(from && Array.isArray(from[c]) ? from[c].map(String) as string[] : [`?${rel}#${c}`])
       : new Set([`${rel}#${c}`])])));
   }
-  const r = withTextBudget(TEXT_BUDGET, () => runSteps(p, env, false, provs));
+  // whether each input's rows are a survey file's as fetched (design_se refuses a subset)
+  const frames = new Map(prepared.map((x) => [x.alias, inputFrame(x.alias, relPath(x.inp.path), env.get(x.alias)!.cols)]));
+  const r = withTextBudget(TEXT_BUDGET, () => runSteps(p, env, false, provs, frames));
   const columnsFrom = Object.fromEntries(r.table.cols.map((c) => [c, [...(r.prov?.get(c) ?? [`?${c}`])].sort()]));
   return { table: r.table, notes: r.notes, inputs, columnsFrom };
 }
@@ -689,7 +701,7 @@ function nextProv(verb: string, arg: any, by: string[], prev: Table, cur: Table,
       for (const d of depsOf(idx, [String(o.index_period ?? o.period), String(o.index_value ?? "")])) made.add(d);
       return new Map(prov).set(String(o.as ?? `${o.value}_real`), made);
     }
-    default: {                                          // to_fiscal, replicate_se: from everything before
+    default: {                                          // to_fiscal, replicate_se, design_se: from everything before
       const all = depsOf(prov, prev.cols);
       return new Map(cur.cols.map((c) => [c, by.includes(c) ? depsOf(prov, [c]) : all]));
     }
@@ -697,18 +709,20 @@ function nextProv(verb: string, arg: any, by: string[], prev: Table, cur: Table,
 }
 
 /** Verbs whose result depends on the data's values (new columns from values, lookups, checks): a dry run stops there. */
-const DRY_STOP = new Set(["pivot_wider", "pivot_longer", "to_fiscal", "deflate", "replicate_se", "align_check"]);
+const DRY_STOP = new Set(["pivot_wider", "pivot_longer", "to_fiscal", "deflate", "replicate_se", "design_se", "align_check"]);
 /** Errors a dry run reports: a column or table that does not exist. */
 const STRUCTURAL = /unknown column|no column|is not a table here|is not an input alias/;
 
 /** Run the steps over the tables in env (`dry`: on empty tables, as a check before the inputs are read). */
-function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean, provs?: Map<string, Prov>):
+function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean, provs?: Map<string, Prov>, frames?: Map<string, Frame>):
   { table: Table; notes: string[]; prov?: Prov } {
   const start = p.from ?? Object.keys(p.inputs)[0];
   if (!env.has(start)) throw new ComputeError(`from: ${pyRepr(start)} is not an input alias (${Object.keys(p.inputs).join(", ")})`);
   let cur = env.get(start)!;
   const envProv = provs ? new Map(provs) : undefined;
   let prov = envProv?.get(start);
+  const envFrame = frames ? new Map(frames) : undefined;
+  let frame = envFrame?.get(start);
   const notes: string[] = [];
   const table = (name: unknown, what: string): Table => {
     if (name === "this") return cur;
@@ -724,7 +738,7 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean, provs?: Ma
     const verbs = Object.keys(step).filter((k) => VERBS.includes(k));
     if (verbs.length !== 1) {
       throw new ComputeError(`step ${i + 1}: name exactly one verb (${VERBS.join(", ")}); got ${pyRepr(Object.keys(step))}` +
-        (Object.keys(step).includes("groupby") ? ' (groupby goes with rollup, derive, filter or replicate_se in the same step: {"groupby": [...], "rollup": {...}})' : ""));
+        (Object.keys(step).includes("groupby") ? ' (groupby goes with rollup, derive, filter, replicate_se or design_se in the same step: {"groupby": [...], "rollup": {...}})' : ""));
     }
     const verb = verbs[0];
     const extra = Object.keys(step).filter((k) => k !== verb && !(EXTRA[verb] || []).includes(k));
@@ -854,6 +868,13 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean, provs?: Ma
           notes.push(...r.notes);
           break;
         }
+        case "design_se": {
+          const p0 = prov;
+          const r = designSe(cur, arg, by, (c) => p0?.get(c) ?? new Set([`?${c}`]), frame);
+          cur = r.table;
+          notes.push(...r.notes);
+          break;
+        }
         case "align_check": {
           const o = arg || {};
           const names = strList(o.tables, "align_check tables");
@@ -875,6 +896,7 @@ function runSteps(p: Pipeline, env: Map<string, Table>, dry: boolean, provs?: Ma
     // a table kept under a name may be read again: its rows are shared from now on
     if (verb === "as") OWNED.delete(cur.rows);
     if (prov && envProv) prov = wrap(i, verb, () => nextProv(verb, arg, by, prev, cur, prov!, envProv, origin));
+    if (frame && envFrame) frame = nextFrame(step, verb, i, prev, cur, frame, envFrame, origin);
     } catch (e) {
       // the dry run reports only what the data cannot change: a column or table that does not exist
       if (!dry || (e instanceof ComputeError && STRUCTURAL.test(e.message))) throw e;
