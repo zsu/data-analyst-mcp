@@ -136,12 +136,15 @@ export const TOOLS: ToolDef[] = [
       "Steps, one verb each: filter, derive, select, rename, groupby with rollup (or with derive/filter for per-group " +
       "windows and shares), join, pivot_wider, pivot_longer, orderby, slice, dedupe, concat, as, from; helpers " +
       "fiscal_year, to_fiscal, state_codes, deflate, align_check (before joining two sources); replicate_se (survey " +
-      "standard errors and MOEs from replicate weights, e.g. ACS PUMS PWGTP1:PWGTP80 with sdr). Example: " +
+      "standard errors and MOEs from replicate weights, e.g. ACS PUMS PWGTP1:PWGTP80 with sdr); design_se (Taylor-" +
+      "linearized SEs from strata, PSUs and a weight, for surveys without replicate weights, e.g. NHIS PSTRAT, PPSU, " +
+      "WTFA_A or MEPS VARSTR, VARPSU, PERWT22F; on the survey file as fetched, subgroups as groupby or domain, never " +
+      "filtered rows). Example: " +
       '[{"filter": "AGEP >= 16"}, {"derive": {"fed": "COW == 5 ? 1 : 0"}}, {"groupby": ["fed"], "rollup": ' +
       '{"n": "sum(PWGTP)"}}].\n' +
       "Expressions: column names (col(\"a b\") for odd ones), numbers, \"text\", + - * / % **, comparisons, && || !, " +
       "c ? a : b, and the listed functions, aggregates and windows. guide(\"compute\") has every verb's arguments, " +
-      "the function list and the replicate_se methods. For a big file, name the columns: {alias: {path, columns}}. " +
+      "the function list, the replicate_se methods and design_se's options. For a big file, name the columns: {alias: {path, columns}}. " +
       "Returns the columns, row count, a short preview and the file.",
     inputSchema: {
       inputs: z.record(z.string(), z.union([z.string(), z.object({ path: z.string(), columns: z.array(z.string()).optional() })]))

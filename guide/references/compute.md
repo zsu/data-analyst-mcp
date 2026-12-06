@@ -65,6 +65,48 @@ and `<name>_moe` (90 percent by default, as Census publishes).
 `{replicate_se: {estimate: col, replicates, method, as?}}` instead reads a table that already holds replicate
 estimates (one row per estimate) and adds `<as>_se` and `<as>_moe` to each row.
 
+## Survey standard errors (strata and PSUs)
+`{groupby?: [keys], design_se: {estimates: {rate: "sum(WTFA_A * (X == 1)) / sum(WTFA_A)"}, weight: "WTFA_A",
+strata: "PSTRAT", psu: "PPSU", fpc?, singleton?: fail|certainty|centered|adjust, domain?: expr,
+missing?: fail|exclude, also?: {n: "count()"}, confidence?: 90|95|99}}`
+
+Which step:
+- `replicate_se` when the file has replicate weights (ACS PUMS, CPS ASEC, IPUMS `REPWTP`): use the agency's own
+  replicates and method.
+- `design_se` when it has a stratum, a PSU and a weight and no replicates: NHIS (`PSTRAT`, `PPSU`, `WTFA_A` for
+  sample adults; IPUMS NHIS `STRATA`, `PSU`, `SAMPWEIGHT`), MEPS (`VARSTR`, `VARPSU`, `PERWT22F`; IPUMS MEPS
+  `STRATANN`, `PSUANN`, `PERWEIGHT`). The pack's notes or the survey's variance documentation name the columns.
+
+It linearizes each estimate (Taylor series) and adds `<name>_se`, `<name>_moe` (95 percent by default, as NCHS
+and AHRQ publish), `<name>_n` (the unweighted rows the estimate covers: in the group and domain, no gap, weight
+above 0) and one `df` column (PSUs minus strata, for a t-based interval or a reliability rule).
+- An estimate is built from `sum(W * ...)` and `weighted_mean(x, W)` with `+ - * /` and numbers: a total
+  `sum(W * X)`, a mean or proportion `sum(W * (X == 1)) / sum(W)`, a ratio of totals `sum(W * Y) / sum(W * X)`,
+  a difference of two of them. Each sum must be the weight times values that do not read it. Other aggregates
+  (median, count) have no SE here: put them in `also`.
+- Variance: PSUs with replacement within strata (ultimate clusters), V = Σ_h n_h/(n_h−1) Σ_i (z_hi − z̄_h)²,
+  z the linearized variable (for R = Y/X: z = w(y − R x)/X) summed to PSU totals. PSUs are numbered within their
+  stratum. No `strata`: one stratum; no `psu`: every row is a PSU. `fpc` (rarely needed for these surveys) is the
+  stratum's number of PSUs in the population and multiplies by 1 − n_h/N_h.
+- Subgroups: use `groupby` or `domain` (or the condition in the estimate). They are estimated on the full design,
+  rows outside counting as zero. Never filter rows first: a subset drops the PSUs with no member of the subgroup
+  and the SE comes out wrong. design_se refuses a table whose rows are not the file's as fetched (an earlier
+  filter or slice that dropped rows, dedupe, an inner join, rollup, an exhibit input); derive, select, orderby, a
+  left join that keeps one row per row, and concat of different fetched files are fine (PSUs are matched by their
+  stratum and PSU values, so pool years only as the survey's guidance says).
+- `domain`: a row expression; a row it does not hold for (a gap included) is outside the domain.
+- The strata, PSU and fpc columns must be the file's own: one made or changed in a step is refused. A weight may
+  be made in a step (e.g. divided by the number of pooled years), but an estimate may not read a column made from
+  the weight (`sum(WX)` after `derive: {WX: "W * X"}`).
+- `singleton`: a stratum with one PSU has no measurable variance. `fail` (the default) names it; read the survey's
+  documentation, then `certainty` (it adds no variance) or `centered` (its PSU total is measured against the mean
+  PSU total of all strata; `adjust` is the same, under R's name).
+- `missing`: a row in the group and domain with a gap in a column the estimate reads is refused (`fail`, the
+  default); `exclude` leaves it out of that estimate, keeping the design, so the estimate covers the answered
+  rows (say so). Recode survey codes for refused or unknown (7, 8, 9, 97 ...) before: they are not gaps.
+- Rows with weight 0 contribute nothing, stay in the design, and are not counted in `<name>_n`.
+- The MOE is z × SE (normal). For a small `df` the survey's own guidance may call for a t interval.
+
 ## Facts
 `facts` registers every number an answer or report cites.
 - A table fact (`add`) is one cell: `{name, table, where, column}`. Its value is read from the cell.

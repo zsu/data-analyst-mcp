@@ -28,7 +28,7 @@ import { pyRepr } from "./pyfmt.js";
 import { newRow, type Row, type Table, type Value } from "./table.js";
 
 const METHODS = ["sdr", "fay", "jk1", "brr", "custom"];
-const Z: Record<string, number> = { "90": 1.645, "95": 1.96, "99": 2.576 };
+export const Z: Record<string, number> = { "90": 1.645, "95": 1.96, "99": 2.576 };
 const MICRO_KEYS = ["estimates", "weight", "replicates", "method", "rho", "scale", "also", "confidence"];
 const ROW_KEYS = ["estimate", "replicates", "method", "rho", "scale", "as", "confidence"];
 
@@ -133,8 +133,14 @@ export function replicateSe(t: Table, spec: unknown, by: string[], sources: Sour
   return micro ? fromMicrodata(t, o, by, reps, m, z, how, sources) : fromEstimates(t, o, by, reps, m, z, how);
 }
 
-/** Refuse an estimate that reads a column made from the weight or a replicate weight (or of unrecorded origin). */
-function checkSources(name: string, cols: string[], weight: string, reps: string[], sources: Sources): void {
+const REPLICATE_WHY = (weight: string) => `only ${weight} itself is replaced by each replicate weight, so the SE would ` +
+  `come out too small. Write the weight into the estimate instead, e.g. sum(${weight} * X) / sum(${weight}) rather than ` +
+  `sum(WX) / sum(${weight})`;
+
+/** Refuse an estimate that reads a column made from the weight or a replicate weight (or of unrecorded origin); `why`
+ * says what would go wrong (design_se gives its own). */
+export function checkSources(name: string, cols: string[], weight: string, reps: string[], sources: Sources,
+  why = REPLICATE_WHY(weight)): void {
   const weights = new Set<string>();
   for (const w of [weight, ...reps]) for (const d of sources(w)) weights.add(d);
   for (const c of cols) {
@@ -148,9 +154,8 @@ function checkSources(name: string, cols: string[], weight: string, reps: string
         `it was made from the weight ${weight}: remake that exhibit with compute, or compute the SE from the data file itself`);
     }
     if (from.some((d) => weights.has(d))) {
-      throw new ComputeError(`estimate ${name} reads ${c}, which was made from the weight ${weight} (or a replicate weight) in an ` +
-        `earlier step: only ${weight} itself is replaced by each replicate weight, so the SE would come out too small. Write the ` +
-        `weight into the estimate instead, e.g. sum(${weight} * X) / sum(${weight}) rather than sum(WX) / sum(${weight})`);
+      throw new ComputeError(`estimate ${name} reads ${c}, which was made from the weight ${weight}${reps.length ? " (or a replicate weight)" : ""} ` +
+        `in an earlier step: ${why}`);
     }
   }
 }

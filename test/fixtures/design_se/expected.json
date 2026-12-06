@@ -1,0 +1,247 @@
+{
+ "apiclus1.by_stype.E.mean_api00_fpc": {
+  "df": 14,
+  "estimate": 648.8680555555555,
+  "n": 144,
+  "se": 22.362408893831887,
+  "source": "samplics TaylorEstimator (domain); numpy agrees"
+ },
+ "apiclus1.by_stype.H.mean_api00_fpc": {
+  "df": 14,
+  "estimate": 618.5714285714286,
+  "n": 14,
+  "se": 38.02024935940753,
+  "source": "samplics TaylorEstimator (domain); numpy agrees"
+ },
+ "apiclus1.by_stype.M.mean_api00_fpc": {
+  "df": 14,
+  "estimate": 631.44,
+  "n": 25,
+  "se": 31.609465227245526,
+  "source": "samplics TaylorEstimator (domain); numpy agrees"
+ },
+ "apiclus1.mean_api00": {
+  "df": 14,
+  "estimate": 644.1693989071039,
+  "n": 183,
+  "se": 23.779010720886877,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apiclus1.mean_api00_fpc": {
+  "df": 14,
+  "estimate": 644.1693989071039,
+  "n": 183,
+  "se": 23.542240693781036,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apiclus1.ratio_apistu_enroll_fpc": {
+  "df": 14,
+  "estimate": 0.8497087417244875,
+  "n": 183,
+  "se": 0.008386297169391089,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apiclus1.total_enroll_fpc": {
+  "df": 14,
+  "estimate": 3404940.134529114,
+  "n": 183,
+  "se": 932235.0270412151,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apiclus1_by_dnum.mean_api00_centered": {
+  "df": 168,
+  "estimate": 644.1693989071039,
+  "n": 183,
+  "se": 5.828057901648529,
+  "source": "numpy linearization by hand"
+ },
+ "apiclus1_by_dnum.mean_api00_certainty": {
+  "df": 168,
+  "estimate": 644.1693989071039,
+  "n": 183,
+  "se": 5.805777578276301,
+  "source": "numpy linearization by hand"
+ },
+ "apistrat.by_awards.No.mean_api00": {
+  "df": 197,
+  "estimate": 633.7349116594131,
+  "n": 87,
+  "se": 15.556995897630992,
+  "source": "samplics TaylorEstimator (domain); numpy agrees"
+ },
+ "apistrat.by_awards.Yes.mean_api00": {
+  "df": 197,
+  "estimate": 678.422405614438,
+  "n": 113,
+  "se": 12.008495560220855,
+  "source": "samplics TaylorEstimator (domain); numpy agrees"
+ },
+ "apistrat.mean_api00": {
+  "df": 197,
+  "estimate": 662.2873631593208,
+  "n": 200,
+  "se": 9.536132296925155,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apistrat.mean_api00_fpc": {
+  "df": 197,
+  "estimate": 662.2873631593208,
+  "n": 200,
+  "se": 9.40894080278458,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apistrat.prop_sch_wide_yes": {
+  "df": 197,
+  "estimate": 0.8279480114158234,
+  "n": 200,
+  "se": 0.02475680287545612,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apistrat.ratio_api00_api99": {
+  "df": 197,
+  "estimate": 1.0522605462182486,
+  "n": 200,
+  "se": 0.0036916072810607176,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "apistrat.total_enroll": {
+  "df": 197,
+  "estimate": 3687177.532438278,
+  "n": 200,
+  "se": 117319.08596896476,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.A.mean_x": {
+  "df": 7,
+  "estimate": 4.855546001512927,
+  "n": 12,
+  "se": 0.49044776580925403,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.A.mean_y_exclude": {
+  "df": 7,
+  "estimate": 11.104250202690825,
+  "n": 11,
+  "se": 1.265540432744531,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.A.prop_flag": {
+  "df": 7,
+  "estimate": 0.7997525211283835,
+  "n": 12,
+  "se": 0.10735173456700903,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.A.total_x": {
+  "df": 7,
+  "estimate": 9692.30104,
+  "n": 12,
+  "se": 3240.3322584405873,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.B.mean_x": {
+  "df": 7,
+  "estimate": 4.8742266103764775,
+  "n": 15,
+  "se": 0.8181677252863269,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.B.mean_y_exclude": {
+  "df": 7,
+  "estimate": 10.966736919412698,
+  "n": 14,
+  "se": 1.6233887901981257,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.B.prop_flag": {
+  "df": 7,
+  "estimate": 0.43213956135649045,
+  "n": 15,
+  "se": 0.14646157900043433,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.B.total_x": {
+  "df": 7,
+  "estimate": 8820.74167,
+  "n": 15,
+  "se": 1438.2252717665422,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.C.mean_x": {
+  "df": 7,
+  "estimate": 5.402262153707664,
+  "n": 12,
+  "se": 0.8316098594689568,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.C.mean_y_exclude": {
+  "df": 7,
+  "estimate": 13.041980542365254,
+  "n": 12,
+  "se": 2.0733313878014834,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.C.prop_flag": {
+  "df": 7,
+  "estimate": 0.6593721165747721,
+  "n": 12,
+  "se": 0.12712467739773722,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.by_G.C.total_x": {
+  "df": 7,
+  "estimate": 12002.475940000002,
+  "n": 12,
+  "se": 4531.673915619468,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.diff_mean_x_A_B": {
+  "df": 7,
+  "estimate": -0.018680608863549608,
+  "n": 39,
+  "se": 0.8869844652644425,
+  "source": "numpy linearization by hand"
+ },
+ "synthetic.mean_x": {
+  "df": 7,
+  "estimate": 5.0626736650878055,
+  "n": 39,
+  "se": 0.5304096043054989,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.mean_y_exclude": {
+  "df": 7,
+  "estimate": 11.819022838427564,
+  "n": 37,
+  "se": 1.07777249027655,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.prop_flag": {
+  "df": 7,
+  "estimate": 0.6376388416520808,
+  "n": 39,
+  "se": 0.049532052906926236,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.ratio_flagx_x": {
+  "df": 7,
+  "estimate": 0.631549590588394,
+  "n": 39,
+  "se": 0.0643400465781391,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.ratio_y_x_exclude": {
+  "df": 7,
+  "estimate": 2.369967648922473,
+  "n": 37,
+  "se": 0.08232320348572655,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ },
+ "synthetic.total_x": {
+  "df": 7,
+  "estimate": 30515.51865,
+  "n": 39,
+  "se": 3569.7689811678524,
+  "source": "samplics TaylorEstimator; numpy agrees"
+ }
+}

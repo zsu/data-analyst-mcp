@@ -111,8 +111,8 @@ weights, terms).
   ACS 2020 1-year has experimental weights.
 - **Standard errors**: request the replicate weights (`REPWTP`, `REPWT`) and use `compute`'s `replicate_se`
   step: `{"replicate_se": {"estimates": {...}, "weight": "PERWT", "replicates": "REPWTP1:REPWTP80", "method": "sdr"}}`
-  (4/80, Census's method; ASEC `ASECWT` with `REPWTP1:REPWTP160`). Design-based (STRATA/CLUSTER) standard errors
-  are not computed here. Without standard errors, report which weight each estimate uses and that standard errors
+  (4/80, Census's method; ASEC `ASECWT` with `REPWTP1:REPWTP160`). Design-based (STRATA/PSU) standard errors come
+  from `compute`'s `design_se` step (Taylor linearization; guide("compute")). Without standard errors, report which weight each estimate uses and that standard errors
   were not computed, and never call a difference "statistically different" (with them, the rule is beyond 1.645
   standard errors of the difference, 90 percent; otherwise "about the same"). The methods: ACS person estimates
   use REPWTP (80 replicates), household estimates (tenure, household income) REPWT with HHWT, Census's own method; a
@@ -120,7 +120,7 @@ weights, terms).
   replicate one in a 2024 tenure check), so replicates are preferred. CPS ASEC: REPWTP (160) for person
   estimates, or REPWT (160) with ASECWTH on householders (`RELATE == 101`) for household estimates such as
   median household income (P60 tables). NHIS and MEPS have no replicate weights: their SEs come from the
-  design variables, estimated on the whole file with a domain mask, not on filtered rows. CPS basic monthly
+  design variables with `design_se`, estimated on the whole file with groupby or a domain, not on filtered rows. CPS basic monthly
   has no replicate weights and no design variables in the public files: an SE clustered by household
   (CPSID) is approximate, and the answer says so. BLS's CPS variance parameters do not apply to union or
   earnings estimates. Union membership (`UNION`, with `EARNWT`): IPUMS's universe starts at age 15; BLS's
