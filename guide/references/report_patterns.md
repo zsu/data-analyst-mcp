@@ -131,10 +131,31 @@ the exact endpoint when two give identical published totals, series IDs (resolve
 ## 4. Numbers, facts and the audit
 
 - Every number in the prose is a `{{fact}}` registered with `facts` (saved in `facts.json`), a year, or
-  listed in `audit_allow` (`record_decisions`) with a reason. Facts read their value back from the saved CSV
-  cell; derived facts state their derivation; each fact records its source pack.
+  listed in `audit_allow` (`record_decisions`) as `{"value", "reason"}`: an entry with no reason fails, and
+  the verdict lists every allowed number with its reason. A number in backticks, between double braces in an
+  answer, written with HTML entities or full-width digits, or at either end of a range is read like any other.
+  A four-digit number is a year only when its context says so ("in 2017", "2017 dollars", "2019-2021").
+- Facts read their value back from the saved CSV cell. A derived fact is either an expression over other facts
+  (`"a / b - 1"`), which the audit computes again (an expression that names an unregistered fact fails; it is
+  never read as prose), or a prose derivation that names evidence the audit can check: `[@id]` of a page saved
+  with `cite` that shows the number, or the `data/<id>/` CSV (unchanged since the fetch) or `exhibits/` CSV
+  (written by `compute`, unchanged since) that holds it. A prose derivation with no such evidence fails. A
+  standard error is read from a cell too (`se_column`, or `se: {table, where, column}`); one with no
+  `se_source` fails. Each fact records its source pack.
+- The facts are always the workspace's `facts.json`; a report.json `"facts"` naming another file fails.
+- A figure taken from an agency page (the `published` column of `benchmark.csv`, every value of a
+  `published/*.csv` row) counts only when the page saved with `cite` for its URL shows it.
+- Each `data/<id>/` folder is checked against its `checksums.json` (written by the fetch): a file changed,
+  added or removed since fails, and so does a fact whose source was added after the fetch. A folder fetched
+  before checksums were kept is reported "not verifiable", and the table hashes its `request.json` records are
+  checked instead.
 - `build_report` fills the placeholders; `audit_report` with `rerun: true` is the release gate. Fix every
   FAIL before handing anything over; the style score is returned, never written into the report.
+- Every audit writes a record, `audit/<UTC time>-answer.json` or `-report.json` (and `audit/latest-*.json`):
+  the server version, the time, the verdict, the SHA-256 of every file it read (the answer's too), each check
+  with its outcome and what each pass rests on. The printed result lists the passes that rest on more than
+  fetched data ("passed on": prose evidence, allowed numbers, pasted pages, unverifiable folders, clearances)
+  and says "replication: not run" unless `rerun: true` replayed the recipes and facts.
 
 ## 5. Publication structure (`build_report`, `"mode": "report"`)
 

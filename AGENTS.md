@@ -41,6 +41,12 @@ owns its pack data, code and recorded fixtures.
     archive's unpacked size too (DATA_ANALYST_MAX_UNZIP_MB, `unzipLimited`; gunzip gets `maxOutputLength`), and a
     `read_file` match runs at most 2 s over at most 64 MB. Never call fflate `unzipSync` on downloaded data directly.
   - Every success carries a `citation`, and every failure a `code` and `fix`.
+  - Every number an audit passes is backed by a file: a fact's table cell, an expression over facts, a cited page
+    that shows it, or an `audit_allow` entry with a reason. A prose derivation without such evidence fails, and an
+    `se` must name its cell (`se_source`).
+  - Each audit writes `audit/<UTC>-answer|report.json` (verdict, checks, server version, sha256 of every file it
+    relied on) and checks every `data/<id>/` folder against its `checksums.json`.
+  - Audit state is per call (`withTrail`): one process serves many users, so nothing module-level may hold notes.
   - Never write inside the package folder at run time.
   - Never invent data.
 - **Do not mention** third-party government-data services or projects, or where this code came from, in code, docs
@@ -59,6 +65,9 @@ owns its pack data, code and recorded fixtures.
   - ipums has no manual bundle; opm's bundle covers only pinned months; ipums report packages carry no download
     scripts.
   - npm publish, and an eval run with a model.
+  - The answer audit reads "3:7" as 3 and "4 1/2" as 4; `dollarComparisons` takes about 0.7 s on a 40 KB run of
+    "1,1,1...".
+  - `replicate_se` refuses weight-derived columns only when called through compute.
   - Manual only (the sites refuse this server): hud-ahar, cdc-wonder, foreign-assistance, cpsc NEISS. Readers checked
     only on files written in the tests: hud-ahar (huduser.gov refuses scripts) and
     cdc-wonder (wonder.cdc.gov refuses this client). Check them on a real downloaded workbook or export.

@@ -27,7 +27,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { unzipSync } from "fflate";
+import { ArchiveTooLarge, unzipLimited } from "../core/tabular.js";
 import { guardedGet } from "../analysis/cite.js";
 import { lineagePacks } from "../analysis/compute.js";
 import { mode as serverMode } from "../core/env.js";
@@ -39,7 +39,7 @@ import type { Result } from "./method_audit.js";
 import * as PS from "./policyset.js";
 import { echoSources, knownKeys, relHits, scanTree } from "./scan_secrets.js";
 import * as SC from "./style_check.js";
-import { csvGrid, fixed, fullmatch, readDict, readText, repr, rx, sorted, str, sub, toFloat, unescapeHtml } from "./py.js";
+import { csvGrid, fixed, fullmatch, match, readDict, readText, repr, rx, search, sorted, str, sub, toFloat, unescapeHtml } from "./py.js";
 
 const FACT_RE = /\{\{[^}]*\}\}/g;
 const NUM_RE = /(?<![\w.])[-−]?\$?\d[\d,]*(?:\.\d+)?%?/g;
@@ -52,7 +52,19 @@ const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) data-analyst-audit
 export const CHECKS = ["facts", "numbers", "exhibits", "links", "html", "vintage", "policy", "secrets", "style", "structure",
   "questions", "literature", "disclosures", "references", "assumptions", "sensitivity", "data_needs", "benchmark", "replication"];
 
-/** [where, text] for every human-readable string in the report (not data paths or charts). */
+/** Rendered fields of the method record and the page frame, by key: [key, the fields of each entry, or null for
+ * the value itself]. The builder prints every one of them, so each is read like prose. */
+const RECORD_FIELDS: [string, string[] | null][] = [
+  ["request", null], ["citation", null], ["organization", null], ["status", null], ["data_needs_note", null],
+  ["disclosures", null],
+  ["questions", ["question", "answer", "request", "reason", "resolution", "rationale"]],
+  ["literature_search", ["query", "tool", "note", "reason"]],
+  ["data_needs", ["data", "effect", "how_to_get"]],
+  ["references", ["citation", "used_for", "label"]],
+  ["data_files", ["label"]]];
+
+/** [where, text] for every human-readable string the page shows (not data paths; chart labels and exhibit source
+ * lines included; inline exhibit rows are checked as data, against the facts). */
 export function proseStrings(R: any): [string, string][] {
   const out: [string, string][] = [];
   const walk = (where: string, x: unknown): void => {
@@ -62,13 +74,28 @@ export function proseStrings(R: any): [string, string][] {
       for (const [k, v] of Object.entries(x)) {
         if (["data", "chart", "path", "exhibits"].includes(k) && where.startsWith("sections")) continue;
         if (k === "exhibit" && where.startsWith("cover")) continue;
-        if (["data", "chart", "path", "source", "rows"].includes(k)) continue;
+        if (k === "chart" && v && typeof v === "object") {          // the labels a chart prints
+          for (const lk of ["x_label", "series_name", "y_label", "title"]) if (typeof (v as any)[lk] === "string") out.push([`${where}.chart.${lk}`, (v as any)[lk]]);
+          continue;
+        }
+        if (["data", "chart", "path", "rows"].includes(k)) continue;
         walk(`${where}.${k}`, v);
       }
     }
   };
   for (const k of PROSE_KEYS) if (k in R) walk(k, R[k]);
-  if ("title" in R) out.push(["title", R.title]);
+  for (const [k, fields] of RECORD_FIELDS) {
+    const v = R[k];
+    if (v === undefined || v === null) continue;
+    if (!fields) {
+      walk(k, v);
+      continue;
+    }
+    (Array.isArray(v) ? v : []).forEach((e: any, i: number) => {
+      if (e && typeof e === "object") for (const f of fields) if (typeof e[f] === "string") out.push([`${k}[${i}].${f}`, e[f]]);
+    });
+  }
+  if (typeof R.title === "string") out.push(["title", R.title]);
   return out;
 }
 
@@ -107,7 +134,7 @@ const EXEMPT: Rule[] = [
   R_(String.raw`(?i)\b(?:foot)?notes?\s+\d+[a-z]?(?:\s*(?:,|and|to|–|-)\s*\d+[a-z]?)*\b`),   // footnote 5
   R_(String.raw`(?i)(?:=|equals?)\s*100\b(?!\s*(?:%|percent))`),             // an index base: (U.S. = 100), 2017=100
   // a confidence level is a convention, not a statistic: "90 percent margin of error", "significant at 90%"
-  R_(String.raw`(?i)\b(?:90|95|99)\s*(?:%|percent)(?=\s+(?:confidence|margins?|level|MOE|CI)\b)|` +
+  R_(String.raw`(?i)\b(?:90|95|99)\s*(?:%|percent)(?=\s+(?:confidence|margins?\s+of\s+error|level|MOE|CI)\b)|` +
     String.raw`\b(?:significant|confidence)\s+(?:at|level\s+of)\s+(?:the\s+)?(?:90|95|99)\s*(?:%|percent)`),
   R_(String.raw`(?i)\bin\s+sample\s+\d+(?:\s*(?:,|and|or)\s*\d+)*`),         // CPS months in sample 4 and 8
   R_(String.raw`(?i)\b(?:IPUMS\s+\w+\s+)?extract\s+(?:no\.\s*|number\s+|#)?\d+\b`),   // IPUMS extract 30
@@ -118,7 +145,8 @@ const EXEMPT: Rule[] = [
   R_(String.raw`(?i)\b(?:ch|chap|sec|art|para|pt|vol|no|pp?)\.\s*\d+(?:\.\d+)*(?:\s*[–-]\s*\d+)?\b`),
   R_(String.raw`(?i)\bpages?\s+\d+(?:\s*(?:[–-]|to|and)\s*\d+)?(?!\s*(?:%|percent))\b`),  // page 9
   R_(String.raw`\b[A-Z]{2,6}-\d{2}-[0-9A-Z]{1,8}\b`),                         // GAO-26-900644, USDL-26-0229
-  R_(String.raw`(?<![\d.])(?:1\.645|1\.96|2\.576)(?![\d])`),                  // z critical values
+  // z critical values; "1.96 percent" is a statistic
+  R_(String.raw`(?<![\d.])(?:1\.645|1\.96|2\.576)(?![\d])(?!\s*(?:%|percent|percentage|points?\b|pp\b|x\b|times\b))`),
   R_(String.raw`(?i)\b(?:under|younger than|older than)\s+(?:age\s+)?\d{1,2}(?=\s+(?:years?\b|year-olds?\b|who\b|in\b|and\b|or\b)|\s*[(),;:]` +
     String.raw`|\s*\.(?!\d)|\s*$)`),
   R_(String.raw`(?i)\b(?:at|those|workers|people|persons|adults|men|women|group)\s+\d{1,2}\s*(?:to|through|[–-])\s*\d{2}\b` +
@@ -163,8 +191,6 @@ const EXEMPT: Rule[] = [
   R_(String.raw`(?i)(?<!from )(?<!rose )(?<!fell )\b(?:about|roughly|approximately|between|some|around)?\s*` +
     String.raw`\d+(?:\.\d+)?\s+to\s+\d+(?:\.\d+)?(?=\s*(?:%|percent)\s+(?:range|of\s+(?:the|all|total)|target|` +
     String.raw`guidance|recommended|band))`),                                 // a guideline range: 15 to 20 percent range
-  R_(String.raw`(?i)\b(?:about|roughly|approximately|between)\s+\d+(?:\.\d+)?\s+(?:to|and)\s+\d+(?:\.\d+)?` +
-    String.raw`(?=\s*(?:%|percent)?)`),                                       // an approximate range: about 45 to 48
   R_(String.raw`\b(?:17|18|19|20)\d\d\s*–\s*\d{2,4}\b`),                      // year ranges with a dash: 1982–84
   R_(String.raw`(?i)(\d\.\d+)-(day|week|month|quarter|year)s?\b`, (m) => `${m[1]} ${m[2]}`),   // a 1.6-year rise
   R_(String.raw`(?i)(?<![\d.])\b(?:1|2|3|4|5|6|7|8|9|10|12|13|14|15|17|18|20|21|24|25|26|28|30|31|36|40|45|` +
@@ -180,7 +206,9 @@ const EXEMPT: Rule[] = [
   // with "and 20" or a year ("On March 3, 12 states" is not)
   R_(MONTHS + String.raw`\.?\s+\d{1,2}(?:\s*,\s*\d{1,2}\b)+(?:\s*,?\s*(?:and|or|&)\s*\d{1,2}\b(?:,?\s+\d{4}\b)?|` +
     String.raw`,?\s+\d{4}\b)`),
-  R_(MONTHS + String.raw`\.?\s+\d{1,2}(?:\s*(?:[–-]|and|&|or)\s*\d{1,2}\b(?!\.\d))*\b,?`),
+  // "May 7" but not "In May 7.5 percent" or "In June 18 percent"; the year of a full date goes with it
+  R_(MONTHS + String.raw`\.?\s+\d{1,2}(?![\d.,]?\d)(?!\s*(?:%|percent|percentage|points?\b|pp\b))` +
+    String.raw`(?:\s*(?:[–-]|and|&|or)\s*\d{1,2}\b(?![.,]\d))*\b(?:,?\s+(?:17|18|19|20)\d\d\b(?![.,]\d))?,?`),
   // FY2024-25, FY2020 to FY2026, fiscal years 2024 and 2025; "FY2024 and 146,482" keeps its number
   R_(String.raw`(?i)\b(?:fiscal years?|FY)\s*\d{2,4}(?:\s*[–-]\s*(?:FY\s?)?(?:(?:19|20)\d\d|\d\d)\b(?![,.]\d)` +
     String.raw`|\s*(?:to|and|through)\s*(?:FY\s?)?(?:19|20)\d\d\b(?![,.]\d))?`),
@@ -188,31 +216,96 @@ const EXEMPT: Rule[] = [
   R_(String.raw`(?m)^\s*\d{1,2}[.)]\s`),                                      // list markers "1. " "2) "
   R_(String.raw`(?im)^(\s*\|\s*(?:\*\*)?(?:total|all)\b.*)$`,                 // a share table's total row: 100 percent
     (m) => sub(/\b100(?:\.0+)?\s*(?:%|percent)/, " ", m[1])),
-  // a table's first column is its labels ("35 to 44", "Under 35", "2019 Q1"), when the row has more cells
-  R_(String.raw`(?m)^(\s*\|)([^|\n]*)(?=\|[^\n]*\|)`, (m) => m[1] + m[2].replace(/\d/g, " ")),
+  // a table's first column is its labels ("35 to 44", "Under 35", "2019 Q1"), when the row has more cells; a cell
+  // that is a statistic ("42.5", "1,234", "12 percent", "$3.4 billion") is checked like any other
+  R_(String.raw`(?m)^(\s*\|)([^|\n]*)(?=\|[^\n]*\|)`, (m) => m[1] + (statCell(m[2]) ? m[2] : m[2].replace(/\d/g, " "))),
   R_(String.raw`(?m)^\s*\|\s*\d+\s*(?:\(tie\)|=)?\s*\|`, "| |"),              // a rank or code in the first column
   R_(String.raw`(?<![\d.,])0\d+\b(?![.,]\d)`),                                // zero-padded codes: 0301, 06037
   R_(String.raw`(?i)\b(?:series|codes?|occupation|naics|soc|cip|sic|psc|nigp)\s+\(?\d{3,}[\d\-.]*\)?(?!\s*(?:%|percent))` +
     String.raw`|\b(?:series|codes?|occupation|naics|soc|cip|sic|psc|nigp)\s+\d[\d\-.]*` +
     String.raw`(?:\s*\([^)\n]{0,60}\))?(?:\s*(?:,|and|or)\s*\d[\d\-.]*(?:\s*\([^)\n]{0,60}\))?)*`),
-  R_(String.raw`(?i)\b(?:90|95|99)\s*(?:%|percent)(?=[\s-]*(?:confidence|margin|moe|ci\b|interval|level|signific))`),
+  R_(String.raw`(?i)\b(?:90|95|99)\s*(?:%|percent)(?=[\s-]*(?:confidence|margins?\s+of\s+error|moe|ci\b|interval|level|signific))`),
   R_(String.raw`\b\d+(?:st|nd|rd|th)\b`),                                     // ordinals: 118th Congress
 ];
-const CODE_STAT = rx(String.raw`\s*[-−]?\$?[\d,.]+\s*(?:%|percent|percentage points?|pp|million|billion|trillion)?\s*`);
+const STAT_CELL = rx(String.raw`(?i)\s*\**\s*[-−+]?\$?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\d+(?=\s*(?:%|percent|pp\b)))\s*` +
+  String.raw`(?:%|percent(?:age points?)?|pp|points?|thousand|million|billion|trillion|[kmbt]n?)?\s*\**\s*`);
+/** A first-column table cell that is a statistic, not a row label. */
+const statCell = (c: string) => !!fullmatch(STAT_CELL, c);
+const VALID_FACT = /\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:\|[^{}]*)?\}\}/g;
+const BAND_LABEL = /^\s*(?:(?:under|over|less than|fewer than|below|above)\s+\d[\d,]*|\d[\d,]*\s*(?:or more|or older|or over|and over|and older|\+|(?:to|-|\u2013)\s*\d[\d,]*))(?:\s+(?:years?|yrs?))?\s*$/i;
 
-/** The text with what is not a statistic blanked out: {{facts}}, code, links, footnote marks, table and exhibit
+/** The same number of spaces (line ends kept), so positions in the blanked text are positions in the original. */
+const blank = (s: string) => s.replace(/[^\n]/g, " ");
+const pad = (out: string, was: string) => (out.length < was.length ? out + " ".repeat(was.length - out.length) : out);
+
+/** Prose as a reader sees it: HTML entities decoded, full-width and other compatibility forms folded (NFKC),
+ * zero-width characters dropped. Superscript digits (footnote marks) become spaces, never part of a number. */
+export function normalizeProse(s: string): string {
+  return unescapeHtml(String(s ?? "")).replace(/[\u00B2\u00B3\u00B9\u2070-\u209F]/g, " ").normalize("NFKC")
+    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "");
+}
+
+/** The text with what is not a statistic blanked out: {{facts}}, links, footnote marks, table and exhibit
  * references, bill and law numbers, roll calls and line numbers, dates in any common form, periods and terms such
- * as 10-year note or U-6. Shared by the report audit and the quick-answer audit. */
-export function exempt(text: string): string {
-  let t = text.replace(FACT_RE, " ");
-  // a bare integer in backticks is a code (`0301`, `25`); a number with a unit, decimals or commas is checked
-  t = sub(/`([^`]*)`/, (m) => (fullmatch(CODE_STAT, m[1]) && !/^\s*\d+\s*$/.test(m[1]) ? m[0].replace(/^`+|`+$/g, "") : " "), t);
-  for (const [re, repl] of EXEMPT) t = sub(re, repl, t);
+ * as 10-year note or U-6. Shared by the report audit and the quick-answer audit (answer: true, where no {{fact}}
+ * placeholder is resolved, so what is between double braces is read like any text). Every blank keeps the
+ * length, so a position in the result is the same position in the text. */
+export function exempt(text: string, answer = false): string {
+  let t = answer ? text.replace(/\{\{|\}\}/g, "  ") : text.replace(VALID_FACT, blank);
+  // code spans are read too: a number in backticks is still a number the reader sees. Only a span that is a whole
+  // band label ("`65 or more`", "`25 to 34`", "`under 18`") is a category's name, not a statistic.
+  t = t.replace(/`([^`\n]*)`/g, (m, c: string) => (BAND_LABEL.test(c) ? blank(m) : ` ${c} `)).replace(/`/g, " ");
+  for (const [re, repl] of EXEMPT) t = sub(re, (m) => (typeof repl === "string" ? blank(m[0]) : pad(repl(m), m[0])), t);
   return t;
 }
 
+// ---------------------------------------------------------------------- is a bare 1789-2100 integer a year?
+const MONTH_WORD = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|` +
+  String.raw`oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`;
+// words that make the number after them a year: "in 2017", "since 2000", "fiscal year 2024", "May 2024", "Q4 2025"
+const YEAR_STRONG = rx(String.raw`(?i)(?:\b(?:in|since|during|until|till|through|thru|year|years|fy|fiscal|calendar|circa|` +
+  String.raw`before|after|between|as\s+of|q[1-4]|h[12]|` + MONTH_WORD + String.raw`)\.?(?:\s+\d{1,2},)?|['’]s)\s*$`);
+// words after which a number is a year unless a count noun follows ("of 2017" but "a total of 1875 people")
+const YEAR_WEAK = rx(String.raw`(?i)(?:\b(?:of|by|from|to|and|or|the|than|vs\.?|versus|for|on|at|its|their|this|that|each|` +
+  String.raw`every|last|next|early|late|mid|end|start|spring|summer|fall|autumn|winter|census|survey|acs|cps)|[(\[,]|` +
+  String.raw`(?:^|[.!?:;])\s*)\s*$`);
+// what after a number makes it a year: a range of years, "2017's", a period noun ("2017 dollars", "2025 estimates")
+const YEAR_AFTER_RANGE = rx(String.raw`(?i)^(?:['’]s\b|\s*[-–]\s*\d{2,4}\b|\s+(?:to|through|thru|until|and|or|vs\.?|versus)\s+` +
+  String.raw`(?:fy\s?)?(?:17|18|19|20)\d\d\b|\s*[/:]\s*(?:q[1-4]|h[12])\b|\s+(?:q[1-4]|h[12])\b|\s*\))`);
+export const YEAR_NOUNS = new Set(("dollars prices levels estimates estimate values data figures rates terms numbers quarters " +
+  "months years editions edition vintages vintage releases release budgets budget elections election sessions session laws " +
+  "acts amendments appropriations reports report surveys survey tables files samples weights results rules standards " +
+  "projections baselines totals peaks highs lows averages volumes issues census acs cps decennial level average rate total " +
+  "peak high low baseline base q1 q2 q3 q4 h1 h2 fiscal calendar crisis recession pandemic season").split(" "));
+const COUNT_WORDS = new Set("people persons children men women staff adults workers residents".split(" "));
+const VERB_S = new Set(("does goes shows appears remains marks sees seems ends begins starts covers includes contains lists " +
+  "looks gives brings rises falls stands follows means makes takes holds runs gets comes becomes needs uses matches leads adds " +
+  "equals exceeds reaches hits sets sits lies tops trails surpasses plus thus less across towards versus always also was is " +
+  "were").split(" "));
+
+/** Is the bare 1789-2100 integer at [start, end) of text (prose, not a table cell) a year? Only when its context says
+ * so: a word that introduces a year before it (in, since, through, a month, FY, ...), a range of years, "2017's", or a
+ * period noun after it. "Ohio recorded 1950 overdose deaths" and "Deaths reached 2048" are counts, and are checked. */
+export function yearByContext(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 40), start);
+  const after = text.slice(end, end + 50);
+  if (match(YEAR_AFTER_RANGE, after)) return true;
+  const next = /^\s+(?:[a-z][\w-]*\s+){0,2}?([a-z][a-z'’-]*)/i.exec(after);
+  const words = /^\s+([a-z][\w-]*)(?:\s+([a-z][\w-]*))?/i.exec(after);
+  const w1 = (words?.[1] || "").toLowerCase(), w2 = (words?.[2] || "").toLowerCase();
+  if (YEAR_NOUNS.has(w1) || (w2 && YEAR_NOUNS.has(w2) && !/s$/.test(w1))) return true;     // "2017 dollars", "2017 final estimates"
+  const counted = !!next && (COUNT_WORDS.has(next[1].toLowerCase()) ||
+    (/^[a-z]{3,}s$/i.test(next[1]) && !YEAR_NOUNS.has(next[1].toLowerCase()) && !VERB_S.has(next[1].toLowerCase())));
+  if (search(YEAR_STRONG, before)) return true;
+  if (search(YEAR_WEAK, before)) return !counted;
+  // an author-year citation: "Alpha 2026", "(Smith et al. 2019)", "Census Bureau, 2024;" (a name, then the year ends
+  // the phrase)
+  return /(?:\b[A-Z][\w'’&-]*\.?|\bet al\.?)\s*,?\s*$/.test(before) && /^\s*(?:$|[);\]]|,\s*(?:p{1,2}\.|[A-Z(]))/.test(after);
+}
+
 /** Numbers typed by hand (exempted: years, references, dates, periods). */
-export function hardNumbers(text: string, allow: Set<string>): string[] {
+export function hardNumbers(text0: string, allow: Set<string>): string[] {
+  const text = normalizeProse(text0);
   const t = exempt(text);
   const bad: string[] = [];
   for (const m of t.matchAll(NUM_RE)) {
@@ -220,14 +313,13 @@ export function hardNumbers(text: string, allow: Set<string>): string[] {
     const core = tok.replace(/\$/g, "").replace(/%/g, "").replace(/,/g, "").replace(/−/g, "-").replace(/^-+/, "");
     const v = toFloat(core);
     if (v === null) continue;
-    if (tok.replace(/,+$/, "") === core && /^\d+$/.test(core) && core.length === 4 && v >= 1900 && v <= 2100) continue;
+    if (tok.replace(/,+$/, "") === core && /^\d+$/.test(core) && core.length === 4 && v >= 1789 && v <= 2100 &&
+      yearByContext(text, m.index!, m.index! + tok.length)) continue;
     if (allow.has(tok) || allow.has(core)) continue;
     bad.push(tok);
   }
   return bad;
 }
-
-export const notes: string[] = MA.NOTES;
 
 /** Missing or malformed parts of the exhibit-chartbook layout (report mode). */
 export function structureProblems(R: any): string[] {
@@ -340,6 +432,59 @@ function readJson(p: string): any {
 
 const mtime = (p: string) => fs.statSync(p).mtimeMs;
 
+/** Resources the page would load from another host: src, srcset, poster, data, a stylesheet link, an SVG image,
+ * @import or url(), quoted or not. */
+export function externalLoads(page: string): string[] {
+  return page.match(/(?:\b(?:src|srcset|poster|background|data|formaction|xlink:href)\s*=\s*["']?\s*|<link\b[^>]*?\bhref\s*=\s*["']?\s*|@import\s+(?:url\(\s*)?["']?|url\(\s*["']?)(?:https?:)?\/\//gi) || [];
+}
+const arr = (x: unknown): any[] => (Array.isArray(x) ? x : []);
+const FACTS = "facts.json";
+
+/** facts.json as an object; a file that is not one is a failure, not a crash. */
+function readFacts(fpath: string): [Record<string, any>, string | null] {
+  if (!fs.existsSync(fpath)) return [{}, null];
+  if (!fs.statSync(fpath).isFile()) return [{}, `${FACTS} is not a file`];
+  let v: unknown;
+  try {
+    v = JSON.parse(readText(fpath));
+  } catch {
+    return [{}, `${FACTS} is not valid JSON: register the facts again with the facts tool`];
+  }
+  return v && typeof v === "object" && !Array.isArray(v) ? [v as Record<string, any>, null]
+    : [{}, `${FACTS} must be an object of facts by name: register the facts again with the facts tool`];
+}
+
+const PERIOD_COL = /^(?:year|years|period|date|month|quarter|fy|fiscal_year|time|time_period|week|day)$/i;
+
+/** The numbers of an exhibit's inline rows that no registered fact gives (value columns: the chart's y, else every
+ * column but the first and the period columns). */
+export function inlineRowProblems(e: any, factVals: number[]): string[] {
+  const rows = arr(e.rows).filter((r) => r && typeof r === "object" && !Array.isArray(r));
+  if (!Array.isArray(e.rows)) return [`"rows" ${repr(e.rows)} (a list of row objects is needed)`];
+  const cols = rows.length ? Object.keys(rows[0]) : [];
+  const c = e.chart && typeof e.chart === "object" ? e.chart : {};
+  const ys = (Array.isArray(c.y) ? c.y : c.y ? [c.y] : []).map(String);
+  const label = new Set([c.x, c.series].filter((x) => typeof x === "string"));
+  const valueCols = ys.length ? ys : cols.filter((k, j) => j > 0 && !PERIOD_COL.test(k) && !label.has(k));
+  const bad: string[] = [];
+  for (const r of rows) {
+    for (const k of valueCols) {
+      const cell = r[k];
+      if (cell === null || cell === undefined || cell === "") continue;
+      const txt = normalizeProse(String(cell)).trim();
+      const m = /^[-−+]?\$?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*%?$/.exec(txt);
+      if (!m) {
+        if (/\d/.test(txt)) bad.push(`${k} ${repr(String(cell).slice(0, 40))}`);   // text with a number in it
+        continue;
+      }
+      const v = Number(txt.replace(/[$,%+\s]/g, "").replace("−", "-"));
+      const tol = m[2] ? 0.5 * 10 ** -(m[2].length - 1) : 0.5;
+      if (!MA.isFact(v, tol * (typeof cell === "number" ? 1e-6 : 1), factVals)) bad.push(`${k} ${txt}`);
+    }
+  }
+  return bad;
+}
+
 export async function audit(reportPath: string, htmlPath?: string, online = false, rerunIt = false,
   rerunUntil?: number): Promise<Result[]> {
   const base = path.dirname(path.resolve(reportPath));
@@ -368,13 +513,20 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
   const page = fs.existsSync(htmlPath) ? readTextFile(htmlPath) : "";
   const pageText = unescapeHtml(page.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 
-  // ---- facts
-  const fpath = path.join(base, R.facts || "facts.json");
-  const facts: Record<string, any> = fs.existsSync(fpath) ? readJson(fpath) : {};
+  // ---- facts: only the workspace's facts.json (the facts tool writes it); report.json cannot name another file
+  if (R.facts !== undefined && R.facts !== null && !(typeof R.facts === "string" &&
+    path.posix.normalize(R.facts.replaceAll("\\", "/")) === FACTS)) {
+    res("facts", false, `report.json "facts" is ${repr(R.facts)}: the facts are always the workspace's ${FACTS} (the facts ` +
+      `tool writes it); remove "facts" from report.json`);
+    return results;
+  }
+  const fpath = path.join(base, FACTS);
+  const [facts, factsProblem] = readFacts(fpath);
+  if (factsProblem) res("facts", false, factsProblem);
   const cited = new Set([...JSON.stringify(R).matchAll(/\{\{\s*([A-Za-z_]\w*)/g)].map((m) => m[1]));
-  if (cited.size && !Object.keys(facts).length) res("facts", false, `report cites ${cited.size} facts but ${path.relative(base, fpath)} is missing`);
+  if (cited.size && !Object.keys(facts).length) res("facts", false, `report cites ${cited.size} facts but ${FACTS} is missing`);
   for (const name of sorted(cited)) {
-    const f = facts[name];
+    const f = Object.prototype.hasOwnProperty.call(facts, name) ? facts[name] : undefined;
     if (f === undefined || f === null) {
       res("facts", false, `{{${name}}} is cited but not registered in facts.json`);
       continue;
@@ -385,12 +537,14 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
     if (unknown.length && Object.keys(policies).length) {
       res("facts", false, `${name}: source pack ${repr(unknown)} is not one of the sources used (${repr(ids)})`);
     }
-    res("facts", ...MA.checkFact(name, f, base));
+    res("facts", ...MA.checkFact(name, f, base, facts));
   }
   if (!cited.size) res("facts", false, "the prose cites no {{facts}}; every number in the text must come from facts.json");
 
   // ---- hand-typed numbers
-  const allow = new Set<string>((R.audit_allow || []).map((x: any) => (x && typeof x === "object" ? str(x.value) : str(x))));
+  const allowList = MA.allowList(R);
+  for (const problem of allowList.problems) res("numbers", false, problem);
+  const allow = new Set<string>(allowList.entries.map((e) => e.value));
   const found = new Map<string, string[]>();
   for (const [where, text] of proseStrings(R)) {
     for (const tok of hardNumbers(text, allow)) found.set(tok, [...(found.get(tok) || []), where]);
@@ -400,19 +554,46 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
       "-> make it a {{fact}} or add it to audit_allow with a reason");
   }
   if (!found.size) res("numbers", true, "every number in the prose is a registered fact, a year, or allowed");
+  for (const e of allowList.entries) {
+    MA.basis("numbers", e.value, "allowed number (audit_allow)", e.reason);
+    res("numbers", true, `audit_allow: ${e.value} (${e.reason.slice(0, 80)})`);
+  }
 
   // ---- exhibits
-  (R.exhibits || []).forEach((e: any, j: number) => {
+  const factVals = MA.factValues(facts);
+  arr(R.exhibits).forEach((e: any, j: number) => {
     const i = j + 1;
+    if (!e || typeof e !== "object") {
+      res("exhibits", false, `exhibit ${i}: not an object (title, source, data or rows, chart)`);
+      return;
+    }
     if (!e.source) res("exhibits", false, `exhibit ${i}: no source line`);
-    else if (Object.keys(policies).length && !namesSource(e.source, policies)) {
+    else if (Object.keys(policies).length && !namesSource(String(e.source), policies)) {
       res("exhibits", false, `exhibit ${i}: the source line names none of the sources used ` +
         `(${Object.values(policies).map((P) => P.agency).join(", ")})`);
     }
-    if (!("data" in e)) return;
+    if (!("data" in e)) {
+      // inline rows are drawn as a chart or table like a CSV: every number in them must be a registered fact
+      if (!("rows" in e)) return;
+      const bad = inlineRowProblems(e, factVals);
+      res("exhibits", !bad.length, bad.length ? `exhibit ${i}: inline rows hold ${bad.slice(0, 8).join(", ")}` +
+        `${bad.length > 8 ? ` and ${bad.length - 8} more` : ""}, not registered facts: save the table with compute and ` +
+        'name it in "data" (its recipe is then replayed), or register each value with the facts tool'
+        : `exhibit ${i}: inline rows: every number is a registered fact`);
+      if (!bad.length) MA.basis("exhibits", `exhibit ${i}`, "inline rows, every number a registered fact");
+      return;
+    }
+    if (typeof e.data !== "string" || !e.data) {
+      res("exhibits", false, `exhibit ${i}: "data" must be the path of a CSV in exhibits/, not ${repr(e.data)}`);
+      return;
+    }
     const p = path.join(base, e.data);
     if (!fs.existsSync(p)) {
       res("exhibits", false, `exhibit ${i}: ${e.data} missing`);
+      return;
+    }
+    if (!fs.statSync(p).isFile()) {
+      res("exhibits", false, `exhibit ${i}: ${e.data} is not a file`);
       return;
     }
     const cols = new Set(csvGrid(readText(p))[0] || []);
@@ -434,7 +615,11 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
   // ---- links
   const withheld: Record<string, Set<string>> = {};
   for (const [sid, P] of Object.entries(policies)) withheld[sid] = PS.withheldKeys(base, sid, P, R);
-  for (const d of R.data_files || []) {
+  for (const d of arr(R.data_files)) {
+    if (!d || typeof d.path !== "string") {
+      res("links", false, `data_files entry ${repr(d)}: needs "path" (a workspace file) and "label"`);
+      continue;
+    }
     const ok = fs.existsSync(path.join(base, d.path));
     res("links", ok, `${d.path}: ${ok ? "exists" : "MISSING"}`);
     const dd = PS.decide(d.path, base, policies, R, withheld);
@@ -462,10 +647,10 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
   else {
     const dpath = path.join(base, "decisions.json");
     const newest = Math.max(mtime(reportPath), ...[fpath, dpath].filter((p) => fs.existsSync(p)).map(mtime),
-      ...(R.exhibits || []).filter((e: any) => e.data && fs.existsSync(path.join(base, e.data))).map((e: any) => mtime(path.join(base, e.data))));
+      ...arr(R.exhibits).filter((e: any) => typeof e?.data === "string" && fs.existsSync(path.join(base, e.data))).map((e: any) => mtime(path.join(base, e.data))));
     const up = mtime(htmlPath) >= newest;
     res("html", up, up ? "report.html is up to date" : "report.html is older than its inputs; rebuild it");
-    const ext = page.match(/(?:\bsrc\s*=\s*["']|<link[^>]+href\s*=\s*["']|@import\s+|url\(\s*["']?)(?:https?:)?\/\//gi) || [];
+    const ext = externalLoads(page);
     res("html", !ext.length, !ext.length ? "no external resources" : `${ext.length} external resource loads`);
     const first = page.indexOf('class="disclaimer"');
     res("html", first !== -1 && first < page.indexOf('class="masthead'), "AI disclaimer at top of page");
@@ -541,6 +726,29 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
     }
   }
 
+  // every clearance entry, listed with its basis (a clearance lifts a source's terms on someone's word)
+  for (const [k, list] of [["clearance", R.clearance], ["copyright_clearance", R.copyright_clearance]] as [string, unknown][]) {
+    if (list === undefined || list === null) continue;
+    if (!Array.isArray(list)) {
+      res("policy", false, `report.json "${k}" must be a list of {"source", "key", "basis", "redistribute"} entries`);
+      continue;
+    }
+    list.forEach((c: any, j: number) => {
+      const key = str(c?.key ?? c?.series_id ?? "");
+      const why = typeof c?.basis === "string" ? c.basis.trim() : "";
+      if (!c || typeof c !== "object" || !key || !why) {
+        res("policy", false, `${k}[${j}]: needs "key" and a non-empty "basis" (where the terms or the user allow it)`);
+        return;
+      }
+      MA.basis("policy", `${c.source ? `${c.source} ` : ""}${key}`, "clearance", `${why}; redistribute: ${c.redistribute === true}`);
+      res("policy", true, `${k}: ${c.source ? `${c.source} ` : ""}${key}, redistribute ${c.redistribute === true}: ${why.slice(0, 100)}`);
+    });
+  }
+
+  // ---- data: each folder as its fetch left it; tables read by hand, on their saved pages
+  for (const sid of Object.keys(policies)) results.push(...MA.checkDataFolder(base, sid));
+  for (const [, ok, msg] of MA.checkPublished(base)) res("vintage", ok, msg);
+
   // ---- secrets
   const hits = relHits(scanTree([base], knownKeys(), echoSources(policies).length > 0)[0], base);
   res("secrets", !hits.length, !hits.length ? "no API key or credential in any output file" : hits.slice(0, 10).join("; "));
@@ -573,14 +781,31 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
   else {
     let z: Record<string, Uint8Array> = {};
     try {
-      z = unzipSync(fs.readFileSync(zp));
-    } catch {
-      res("replication", false, "replication_package.zip is not a readable ZIP; call build_report");
+      z = unzipLimited(fs.readFileSync(zp));
+    } catch (e) {
+      res("replication", false, e instanceof ArchiveTooLarge ? "replication_package.zip would unpack beyond the size limit, " +
+        "so it was not checked: rebuild it with build_report (large data files stay out of it)"
+        : "replication_package.zip is not a readable ZIP; call build_report");
     }
-    const names = new Set(Object.keys(z));
+    // every member by its normalized name: a name that climbs out (..) or is absolute is refused outright, and the
+    // rules below apply to the path the bytes would be unpacked to
+    const names = new Set<string>(), unsafe: string[] = [];
+    const bytes = new Map<string, Uint8Array>();
+    for (const [raw, data] of Object.entries(z)) {
+      const n = PS.safeName(raw);
+      if (n === null) unsafe.push(raw);
+      else {
+        names.add(raw.endsWith("/") ? n + "/" : n);
+        bytes.set(n, data);
+      }
+    }
+    if (unsafe.length) {
+      res("replication", false, `replication_package.zip has members whose names leave the package (absolute or ..): ` +
+        `${repr(unsafe.slice(0, 5))}; rebuild it with build_report`);
+    }
     const need = ["REPLICATION.md", "facts.json"];
     need.push(...["spec.json", "plan.json", "exhibits/lineage.json"].filter((x) => fs.existsSync(path.join(base, x))));
-    need.push(...(R.exhibits || []).filter((e: any) => e.data).map((e: any) => String(e.data).replaceAll("\\", "/")));
+    need.push(...arr(R.exhibits).filter((e: any) => typeof e?.data === "string").map((e: any) => PS.safeName(e.data) ?? String(e.data)));
     for (const [sid, P] of Object.entries(policies)) {
       if (P.redistribution.mode === "definition_only") {
         need.push(`reproduce/${sid}/REPRODUCE.md`);
@@ -601,7 +826,7 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
       if (!d.ok && d.policy) viol.push(`${n} (${d.reason})`);
     }
     for (const [sid, P] of Object.entries(policies)) {            // core's own check, on the source's own files
-      const scope = [...names].filter((n) => n.startsWith(`data/${sid}/`) || !["data/", "exhibits/", "lib/"].some((x) => n.startsWith(x)));
+      const scope = [...names].filter((n) => n.startsWith(`data/${sid}/`) || !n.startsWith("data/"));
       viol.push(...PS.checkPackage(P, scope).map((n) => `${n} (core.policy.check_package: ${sid})`));
     }
     res("replication", !viol.length, !viol.length ? "no file the source terms forbid"
@@ -610,9 +835,9 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
       const keys = withheld[sid] || new Set<string>();
       const w = P.redistribution.withhold || {};
       if (!keys.size) continue;
-      for (const n of names) {
-        if (n.startsWith(`data/${sid}/`) && n.endsWith(".csv") && n !== `data/${sid}/${w.meta}`) {
-          const d = readDict(Buffer.from(z[n]).toString("utf8"));
+      for (const n of names) {               // any CSV, under whatever name it ships
+        if (n.toLowerCase().endsWith(".csv") && n !== `data/${sid}/${w.meta || "series.csv"}` && bytes.has(n)) {
+          const d = readDict(Buffer.from(bytes.get(n)!).toString("utf8"));
           if (d.fields.includes(w.key)) {
             const leaked = sorted(new Set(d.rows.map((r) => String(r[w.key] ?? "")).filter((v) => keys.has(v))));
             res("replication", !leaked.length, !leaked.length ? `${n}: no withheld rows` : `${n} holds rows of withheld ${w.key} ${repr(leaked.slice(0, 5))}`);
@@ -622,7 +847,7 @@ export async function audit(reportPath: string, htmlPath?: string, online = fals
     }
   }
   if (rerunIt) {
-    const tracked = (R.exhibits || []).filter((e: any) => e.data).map((e: any) => path.join(base, e.data));
+    const tracked = arr(R.exhibits).filter((e: any) => typeof e?.data === "string").map((e: any) => path.join(base, e.data));
     results.push(...(await MA.rerun(base, fpath, tracked, rerunUntil)));
   }
   return results;

@@ -6,14 +6,18 @@ and `guide("style")` (the house style). Ask for a section only when this page do
 
 ## The steps
 1. Every number in the prose is a fact: register it with `facts`, write it as `{{name}}` (or `{{name|fmt}}`).
-   References are `[@id]`, footnotes `[^n]`. A number typed by hand fails the audit unless `audit_allow` lists it.
+   References are `[@id]`, footnotes `[^n]`. A number typed by hand fails the audit unless `audit_allow` lists it
+   with a reason (`{"value", "reason"}`). A prose derivation needs evidence the audit can check (`[@id]` of a
+   saved page, or a fetched or computed CSV it names).
 2. Every exhibit is a CSV in `exhibits/` saved by `compute` or `write_table`.
 3. `build_report` with the report object. It writes report.json, report.html and replication_package.zip, and
    returns the style score with the sentences to fix. Later fixes: `build_report` with `patch`
    (`{"sections.0.body": "..."}`) or with no report (it rebuilds from report.json). Never send the whole object
    again for a small fix.
 4. `audit_report` (`rerun: true` replays every recipe and fact). It returns the failures only. Fix them and
-   rebuild until it prints AUDIT PASSED. A rerun that is still going answers `in_progress`: call again.
+   rebuild until it prints AUDIT PASSED. A rerun that is still going answers `in_progress`: call again. Each call
+   writes `audit/<time>-report.json` (verdict, file hashes, checks); without `rerun: true` it says
+   "replication: not run".
 
 ## What the audit requires (report mode)
 - `at_a_glance.text` and 3 to 5 findings, each `{"lead": "Section name.", "text": "..."}`.

@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { parse } from "csv-parse/sync";
+import { allowList } from "./report/method_audit.js";
 import { columnList, inLongRun, namesHint } from "./core/compact.js";
 import { trail, withRun } from "./core/context.js";
 import { outline, pick, splitSections } from "./core/sections.js";
@@ -230,6 +231,8 @@ export function recordDecisions(s: Session, a: { questions?: Question[]; disclos
   const method = a.method && typeof a.method === "object" && !Array.isArray(a.method) ? a.method as Record<string, unknown> : {};
   const rest = Object.fromEntries([...Object.entries(method), ...Object.entries(a)]
     .filter(([k, v]) => k !== "questions" && k !== "method" && v !== undefined));
+  // audit_allow is checked as it is recorded (the audit checks it again): each entry a number and a reason
+  if ("audit_allow" in rest) problems.push(...allowList(rest).problems);
   const d = s.recordDecisions({ questions, ...rest });
   return { status: problems.length ? "partial" : "ok", recorded: questions.map((q) => q.id),
     fields: Object.keys(rest), problems, decisions_file: s.decisionsPath, questions_total: d.questions.length,

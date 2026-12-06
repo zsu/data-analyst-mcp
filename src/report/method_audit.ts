@@ -21,9 +21,13 @@
  *   data_needs   every judgment assumption and every benchmark row "not checked" is named in a data_needs entry
  *   benchmark    exhibits/benchmark.csv compares the headline numbers with published figures
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { readLineage } from "../analysis/compute.js";
+import { CHECKSUMS, checksumProblems, sha256 as sha256File } from "../core/package.js";
+import { classifyDerivation, evalDerivation } from "../analysis/facts.js";
 import { awaitRerun, RerunPending } from "../analysis/rerun_job.js";
 import { workspaceFile } from "../core/guard.js";
 import { redact } from "../core/keys.js";
@@ -33,9 +37,28 @@ import { csvGrid, fmtG, match, readDictFile, repr, rx, str, strip, toFloat, unes
 
 export type Result = [string, boolean, string];
 
-/** Notes the audits print (not checks): collected per audit call. */
-export const NOTES: string[] = [];
-export const note = (m: string) => void NOTES.push(m);
+/** What a check that passed rests on, for the audit record: a table cell, an expression, a page the cite tool saved
+ * (fetched, or text the model supplied), a number allowed with its reason, a clearance and its basis. */
+export type Basis = { check: string; item: string; basis: string; detail?: string };
+
+/** One audit call's notes (printed, not checks) and the bases of its passes. Each call has its own (an
+ * AsyncLocalStorage scope), so concurrent audits in one process never see each other's notes. */
+export type AuditTrail = { notes: string[]; bases: Basis[] };
+const TRAIL = new AsyncLocalStorage<AuditTrail>();
+
+export const newTrail = (): AuditTrail => ({ notes: [], bases: [] });
+
+/** Run fn (sync or async) with its own trail; notes and bases recorded inside it go there. */
+export function withTrail<T>(trail: AuditTrail, fn: () => T): T {
+  return TRAIL.run(trail, fn);
+}
+
+/** A note for the current audit call (dropped outside one). */
+export const note = (m: string) => void TRAIL.getStore()?.notes.push(m);
+
+/** Record what a passing check rests on (dropped outside an audit call). */
+export const basis = (check: string, item: string, kind: string, detail?: string) =>
+  void TRAIL.getStore()?.bases.push({ check, item, basis: kind, ...(detail ? { detail } : {}) });
 
 export const BASES = ["empirical", "literature", "precedent", "user", "judgment"];      // strongest first
 export const NO_ANSWER = ["dont_know", "skipped", "not_asked"];
@@ -54,6 +77,7 @@ export const BENCH_COLS = ["measure", "period", "computed", "published", "source
 
 const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === "object" && !Array.isArray(x);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const arr = (x: unknown): any[] => (Array.isArray(x) ? x : []);
 
 export function load(base: string): any {
   const p = path.join(base, "decisions.json");
@@ -74,15 +98,15 @@ export function merged(base: string, R0?: any): any {
   const R: any = { ...(R0 || {}) };
   const D = load(base);
   const refs = new Map<any, any>();
-  for (const r of D.references || []) refs.set(r?.id, r);
-  for (const r of R.references || []) refs.set(r?.id, r);
+  for (const r of arr(D.references)) refs.set(r?.id, r);
+  for (const r of arr(R.references)) refs.set(r?.id, r);
   const asm = new Map<any, any>();
-  for (const a of D.assumptions || []) asm.set(a?.parameter, a);
-  for (const a of R.assumptions || []) asm.set(a?.parameter, a);
+  for (const a of arr(D.assumptions)) asm.set(a?.parameter, a);
+  for (const a of arr(R.assumptions)) asm.set(a?.parameter, a);
   if (refs.size) R.references = [...refs.values()];
   if (asm.size) R.assumptions = [...asm.values()];
   for (const k of ["questions", "literature_search", "data_needs"]) {
-    const d = D[k] || [], r = R[k] || [];
+    const d = arr(D[k]), r = arr(R[k]);
     if (d.length || r.length) R[k] = [...d, ...r.filter((x: unknown) => !d.some((y: unknown) => same(x, y)))];
   }
   if ((D.disclosures && Object.keys(D.disclosures).length) || (R.disclosures && Object.keys(R.disclosures).length)) {
@@ -91,12 +115,43 @@ export function merged(base: string, R0?: any): any {
   if ("data_needs" in D || "data_needs" in R) if (!("data_needs" in R)) R.data_needs = D.data_needs ?? [];
   if (D.data_needs_note && !R.data_needs_note) R.data_needs_note = D.data_needs_note;
   for (const k of ["audit_allow", "rounding_ties_ok"]) {
-    if (D[k] && D[k].length) {
+    if (D[k] === undefined || D[k] === null) continue;
+    if (!Array.isArray(D[k]) || (R[k] !== undefined && !Array.isArray(R[k]))) {
+      if (R[k] === undefined || Array.isArray(R[k])) R[k] = D[k];      // not a list: allowList() reports it
+      continue;
+    }
+    if (D[k].length) {
       const have = [...(R[k] || [])];
       R[k] = [...have, ...D[k].filter((x: unknown) => !have.some((y) => same(x, y)))];
     }
   }
   return R;
+}
+
+export type Allowed = { value: string; reason: string };
+
+/** audit_allow as [{value, reason}] entries, and what is wrong with the rest (each a FAIL: an entry without a reason
+ * exempts nothing). */
+export function allowList(R: any): { entries: Allowed[]; problems: string[] } {
+  const raw = R?.audit_allow;
+  if (raw === undefined || raw === null) return { entries: [], problems: [] };
+  if (!Array.isArray(raw)) {
+    return { entries: [], problems: [`audit_allow must be a list of {"value", "reason"} objects, not ${typeof raw === "object" ? "an object" : typeof raw}`] };
+  }
+  const entries: Allowed[] = [], problems: string[] = [];
+  raw.forEach((a: unknown, j: number) => {
+    const at = `audit_allow[${j}]`;
+    if (!isObj(a)) {
+      problems.push(`${at} ${repr(a)}: give {"value": "<the number as written>", "reason": "<why it is not a statistic>"}`);
+      return;
+    }
+    const v = typeof a.value === "number" ? String(a.value) : typeof a.value === "string" ? strip(a.value) : "";
+    const reason = typeof a.reason === "string" ? strip(a.reason) : "";
+    if (!v) problems.push(`${at}: "value" must be the number as written (a string or a number)`);
+    else if (!reason) problems.push(`${at} (${v}): needs a non-empty "reason" saying why this number is not a statistic`);
+    else entries.push({ value: v, reason });
+  });
+  return { entries, problems };
 }
 
 export function citedRefs(text: string): Set<string> {
@@ -143,7 +198,7 @@ export function readCsv(p: string): [string[], DictRow[], (string[] | undefined)
 }
 
 // ---- references opened: the snapshot the cite tool saved
-function openedLog(base: string): Record<string, any> {
+export function openedLog(base: string): Record<string, any> {
   try {
     const v = JSON.parse(fs.readFileSync(path.join(base, "references", "opened.json"), "utf8").replace(/^﻿/, ""));
     return isObj(v) ? v : {};
@@ -175,6 +230,46 @@ function snapshotText(p: string): string | null {
   return text;
 }
 
+/** How a snapshot came to be: the cite tool downloaded it, or saved text the model passed (its own fetch tool). */
+export const origin = (via: unknown) => (via === "download" ? "fetched" : "text supplied");
+
+export type Snapshot = { id: string; url: string; file: string; abs: string; via: string; text: string | null };
+
+/** The snapshot opened.json records under id, when its file is still in the workspace unchanged; else why not. */
+export function snapshot(base: string, id: string, opened = openedLog(base)): Snapshot | string {
+  const e = opened[id];
+  if (!isObj(e)) return `references/opened.json has no snapshot ${repr(id)}: open the page with the cite tool`;
+  const file = String(e.file ?? "");
+  const abs = path.resolve(base, file);
+  if (!file || !workspaceFile(file, base) || !fs.existsSync(abs) || !fs.statSync(abs).isFile() || sha256(abs) !== e.sha256) {
+    return `${str(e.file ?? null)} (snapshot ${id}) is missing or changed since it was opened: call cite again`;
+  }
+  return { id, url: String(e.url ?? ""), file, abs, via: String(e.via ?? ""), text: snapshotText(abs) };
+}
+
+/** The snapshots of a page (opened.json entries whose URL is this one), unchanged since they were saved. */
+export function snapshotsOf(base: string, url: string, opened = openedLog(base)): Snapshot[] {
+  const k = urlKey(url);
+  return Object.keys(opened).filter((id) => isObj(opened[id]) && urlKey(opened[id].url) === k)
+    .map((id) => snapshot(base, id, opened)).filter((x): x is Snapshot => typeof x !== "string");
+}
+
+const SNAP_NUM = /(?<![\d.])\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
+const numKey = (t: string) => String(Number(t.replace(/,/g, "")));
+const snapNums = new WeakMap<Snapshot, Set<string>>();
+
+/** Does the page show this number as written ("123,457" matches 123457; "4.0" matches 4)? */
+export function pageShows(s: Snapshot, written: string): boolean {
+  if (s.text === null) return false;
+  let nums = snapNums.get(s);
+  if (!nums) {
+    const t = unescapeHtml(s.text).normalize("NFKC");
+    snapNums.set(s, (nums = new Set((t.match(SNAP_NUM) || []).map(numKey))));
+  }
+  const m = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/.exec(String(written).normalize("NFKC"));
+  return !!m && nums.has(numKey(m[0]));
+}
+
 function checkOpened(rid: string, r: any, opened: Record<string, any>, base: string): [boolean, string, string | null] {
   const url = r.url || r.doi || "<url>";
   const e = opened[rid];
@@ -186,17 +281,16 @@ function checkOpened(rid: string, r: any, opened: Record<string, any>, base: str
   if (r.url && urlKey(e.url) !== urlKey(r.url)) {
     return [false, `reference ${rid}: the snapshot is of ${str(e.url)}, not ${r.url}: cite the page you opened`, null];
   }
-  const p = path.join(base, String(e.file ?? ""));
-  if (!e.file || !fs.existsSync(p) || !fs.statSync(p).isFile() || sha256(p) !== e.sha256) {
-    return [false, `reference ${rid}: ${str(e.file)} is missing or changed since it was opened: call cite again`, null];
-  }
+  const snap = snapshot(base, rid, opened);
+  if (typeof snap === "string") return [false, `reference ${rid}: ${snap}`, null];
   const msg = `reference ${rid}: opened ${String(e.opened ?? "").slice(0, 10)} (${str(e.via)})`;
+  basis("references", rid, `opened snapshot, ${origin(e.via)}`, `${snap.file} of ${str(e.url)}`);
   const q = strip(String(r.quote ?? ""));
   if (!q) return [true, msg, null];
   if (words(q).length < 20) {
     return [false, `reference ${rid}: quote ${repr(q)} is too short to identify a passage: give a full sentence`, null];
   }
-  const text = snapshotText(p);
+  const text = snap.text;
   if (text === null) {
     note(`reference ${rid}: the quote was not checked (${e.file} is a PDF; this server reads no PDF text)`);
     return [true, msg + "; quote not checkable", "uncheckable"];
@@ -646,24 +740,269 @@ export function checkBenchmark(base: string, facts?: any): Result[] {
   return out;
 }
 
-/** A fact read from a CSV cell must match that cell; one without a source needs a derivation. */
-export function checkFact(name: string, f: any, base: string): [boolean, string] {
-  if (f.source) {
+const CITED_ID = /\[@([A-Za-z0-9_-]+)(?:\s*[;,]\s*@[A-Za-z0-9_-]+)*\]/g;
+const CSV_NAMED = /(?:^|[\s(`"'])((?:exhibits|data\/[a-z0-9][a-z0-9_-]*)\/[\w.-]+\.csv)\b/g;
+const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1.0, Math.abs(a));
+
+/** The forms a fact's value is written in on a page: the value itself and the number the prose prints ("text"). */
+function writtenForms(f: any): string[] {
+  const out = [String(f.value ?? "")];
+  const t = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/.exec(String(f.text ?? ""));
+  if (t) out.push(t[0]);
+  return out.filter((x) => /\d/.test(x));
+}
+
+/** A CSV the audit may take as evidence for a prose derivation: a fetched table (data/<id>/, unchanged since the
+ * fetch) or an exhibit a compute recipe wrote and nobody changed since (exhibits/lineage.json keeps its hash; not a
+ * table typed in with write_table). */
+function csvEvidence(base: string, rel: string): string | null {
+  if (!workspaceFile(rel, base) || rel.split("/").includes("..")) return null;
+  const abs = path.join(base, rel);
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return null;
+  if (rel.startsWith("data/")) {
+    const sid = rel.split("/")[1], sub = rel.split("/").slice(2).join("/");
+    const want = checksumRecord(base, sid)?.[sub] ?? recordedTables(base, sid).get(sub);
+    return want && want === sha256File(abs) ? "a fetched table, unchanged since the fetch" : null;
+  }
+  const lin = readLineage(base)[rel];       // written by a recipe, and unchanged since (its lineage keeps the hash)
+  return isObj(lin) && lin.tool !== "write_table" && typeof lin.sha256 === "string" && lin.sha256 === sha256File(abs)
+    ? "an exhibit a compute recipe wrote, unchanged since" : null;
+}
+
+/** [ok, message] for a fact (and its basis in the audit trail). A fact read from a CSV cell must match that cell; a
+ * derived one is an expression over other facts that gives its value, or a prose derivation whose value the audit
+ * finds in evidence it can check: a page the cite tool saved ([@id] in the derivation) or a fetched or computed CSV
+ * the derivation names. A number nobody can trace to data fails. */
+export function checkFact(name: string, f: any, base: string, facts: Record<string, any> = {}): [boolean, string] {
+  const r = factValue(name, f, base, facts);
+  if (!r[0]) return r;
+  const se = seProblem(name, f, base);
+  return se ? [false, se] : r;
+}
+
+/** A problem with a fact's standard error, or null: an se must name the cell it was read from (se_source: {table,
+ * where, column}), and that cell must still hold it. A typed-in SE is not traced to any data. */
+export function seProblem(name: string, f: any, base: string | null): string | null {
+  if (!isObj(f) || f.se === undefined || f.se === null) return null;
+  const fix = "register the fact again with se_column (its table's SE column) or se: {table, where, column}";
+  if (typeof f.se !== "number" || !Number.isFinite(f.se)) return `${name}: se ${repr(f.se)} is not a number: ${fix}`;
+  const s = f.se_source;
+  if (!isObj(s) || typeof s.table !== "string" || !s.table || typeof s.column !== "string" || !s.column) {
+    return `${name}: se ${str(f.se)} names no source cell (se_source: {table, where, column}): ${fix}`;
+  }
+  if (base === null) return null;
+  const sp = path.join(base, s.table);
+  if (!workspaceFile(s.table, base) || !fs.existsSync(sp) || !fs.statSync(sp).isFile()) {
+    return `${name}: se_source table ${s.table} is not a workspace file: ${fix}`;
+  }
+  const where = isObj(s.where) ? s.where : {};
+  const rows = readCsv(sp)[1].filter((r) => Object.entries(where).every(([k, v]) => str(r[k]) === str(v)));
+  if (rows.length !== 1) return `${name}: ${rows.length} rows in ${s.table} match the se_source ${str(where)}: ${fix}`;
+  const cell = s.column in rows[0] ? toFloat(rows[0][s.column]) : null;
+  if (cell === null || !near(cell, f.se)) {
+    return `${name}: se ${str(f.se)} vs ${s.table} column ${s.column} ${cell === null ? "(missing or not numeric)" : pyFloatRepr(cell)}: ${fix}`;
+  }
+  basis("facts", `${name} (se)`, "table cell", `${s.table} where ${str(where)}, column ${s.column}`);
+  return null;
+}
+
+function factValue(name: string, f: any, base: string, facts: Record<string, any>): [boolean, string] {
+  if (!isObj(f)) return [false, `${name}: not a fact record (an object with value and source or derivation)`];
+  if (f.source !== undefined && f.source !== null && f.source !== "") {
+    if (typeof f.source !== "string") return [false, `${name}: source must be a workspace CSV path, not ${repr(f.source)}`];
     const sp = path.join(base, f.source);
     if (!workspaceFile(f.source, base)) return [false, `${name}: source ${f.source} is outside the workspace`];
     if (!fs.existsSync(sp)) return [false, `${name}: source ${f.source} does not exist`];
+    if (!fs.statSync(sp).isFile()) return [false, `${name}: source ${f.source} is not a file (a CSV path is needed)`];
+    const dm = /^data\/([^/]+)\/(.+)$/.exec(f.source.replaceAll("\\", "/").replace(/^\.\//, ""));
+    const rec = dm ? checksumRecord(base, dm[1]) : null;
+    if (dm && rec && !(dm[2] in rec)) {
+      return [false, `${name}: source ${f.source} is not in data/${dm[1]}/${CHECKSUMS}: it was added after the fetch; ` +
+        "register facts from fetched tables or from exhibits compute wrote"];
+    }
     const where = isObj(f.where) ? f.where : {};
     const rows = readCsv(sp)[1].filter((r) => Object.entries(where).every(([k, v]) => str(r[k]) === str(v)));
     if (rows.length !== 1) return [false, `${name}: ${rows.length} rows in ${f.source} match ${str(f.where ?? null)}`];
-    const raw = f.column !== undefined && f.column in rows[0] ? rows[0][f.column] : undefined;
+    const raw = typeof f.column === "string" && f.column in rows[0] ? rows[0][f.column] : undefined;
     const cell = raw === undefined ? null : toFloat(raw);
     if (cell === null) return [false, `${name}: column ${str(f.column ?? null)} missing or not numeric`];
     const v = toFloat(f.value);
-    const ok = v !== null && Math.abs(cell - v) <= 1e-9 * Math.max(1.0, Math.abs(cell));
+    const ok = v !== null && near(cell, v);
+    if (ok) basis("facts", name, "table cell", `${f.source} where ${str(where)}, column ${f.column}`);
     return [ok, ok ? `${name}: matches ${f.source}` : `${name}: facts.json ${str(f.value)} vs CSV ${pyFloatRepr(cell)}`];
   }
   if (!f.derivation) return [false, `${name}: no source cell and no derivation`];
-  return [true, `${name}: derived (${String(f.derivation).slice(0, 60)})`];
+  if (typeof f.derivation !== "string") return [false, `${name}: derivation must be text, not ${repr(f.derivation)}`];
+  const v = toFloat(f.value);
+  if (v === null) return [false, `${name}: value ${repr(f.value ?? null)} is not a number`];
+  const known = (n: string) => n !== name && Object.prototype.hasOwnProperty.call(facts, n);
+  const kind = classifyDerivation(f.derivation, known);
+  if (kind.kind === "error") {                   // a mistyped expression is never read as prose
+    return [false, `${name}: ${kind.message}`];
+  }
+  if (kind.kind === "expr") {                    // an expression over facts: computed again here
+    let got: unknown;
+    try {
+      got = evalDerivation(kind.node, (n) => toFloat(facts[n]?.value) ?? facts[n]?.value, name);
+    } catch (e) {
+      return [false, `${name}: derivation ${f.derivation}: ${(e as Error).message}`];
+    }
+    const ok = typeof got === "number" && near(got, v);
+    if (ok) basis("facts", name, "expression derivation", f.derivation);
+    return [ok, ok ? `${name}: derived (${f.derivation.slice(0, 60)}) and recomputed`
+      : `${name}: facts.json ${str(f.value)} but its derivation ${f.derivation} gives ${repr(got ?? null)}: register it again`];
+  }
+  const forms = writtenForms(f);
+  const opened = openedLog(base);
+  const tried: string[] = [];
+  for (const m of f.derivation.matchAll(CITED_ID)) {
+    for (const id of [...m[0].matchAll(/@([A-Za-z0-9_-]+)/g)].map((x) => x[1])) {
+      const snap = snapshot(base, id, opened);
+      if (typeof snap === "string") {
+        tried.push(snap);
+        continue;
+      }
+      if (snap.text === null) {
+        tried.push(`${snap.file} is a PDF (no PDF text reader here): cite the page's text (cite with "text")`);
+        continue;
+      }
+      if (forms.some((w) => pageShows(snap, w))) {
+        basis("facts", name, `prose with evidence: page ${origin(snap.via)}`, `[@${id}] ${snap.file} shows ${forms.join(" / ")}`);
+        return [true, `${name}: derived (${f.derivation.slice(0, 60)}); the value is on the page saved as [@${id}] (${origin(snap.via)})`];
+      }
+      tried.push(`${snap.file} ([@${id}]) does not show ${forms.join(" or ")}`);
+    }
+  }
+  for (const m of f.derivation.matchAll(CSV_NAMED)) {
+    const rel = m[1];
+    const why = csvEvidence(base, rel);
+    if (!why) {
+      tried.push(`${rel} is not a fetched table unchanged since the fetch, nor an exhibit a compute recipe wrote`);
+      continue;
+    }
+    const hit = csvGrid(decodeText(fs.readFileSync(path.join(base, rel)))).slice(1).some((row) => row.some((c) => {
+      const x = toFloat(c);
+      return x !== null && near(x, v);
+    }));
+    if (hit) {
+      basis("facts", name, "prose with evidence: csv cell", `${rel} (${why}) holds ${str(f.value)}`);
+      return [true, `${name}: derived (${f.derivation.slice(0, 60)}); ${rel} holds the value`];
+    }
+    tried.push(`no cell of ${rel} holds ${str(f.value)}`);
+  }
+  return [false, `${name}: the prose derivation ${repr(f.derivation.slice(0, 80))} gives no evidence the audit can check ` +
+    `for ${str(f.value)}` + (tried.length ? ` (${tried.slice(0, 3).join("; ")})` : "") + ": register it from its CSV cell " +
+    '(table, where, column), write the derivation as an expression over facts ("a / b - 1"), or name the evidence in ' +
+    "the derivation: [@id] of a page saved with the cite tool that shows the number, or the exhibits/ or data/<id>/ " +
+    "CSV that holds it"];
+}
+
+/** {file: sha256} of the tables data/<id>/request.json records (this fetch and earlier ones still in the folder). */
+export function recordedTables(base: string, sid: string): Map<string, string> {
+  const out = new Map<string, string>();
+  let req: any;
+  try {
+    req = JSON.parse(fs.readFileSync(path.join(base, "data", sid, "request.json"), "utf8").replace(/^\uFEFF/, ""));
+  } catch {
+    return out;
+  }
+  for (const e of [...arr(req?.earlier_fetches), req]) {
+    for (const t of arr(e?.tables)) {
+      if (isObj(t) && typeof t.file === "string" && typeof t.sha256 === "string" && !out.has(t.file)) out.set(t.file, t.sha256);
+    }
+  }
+  return out;
+}
+
+/** The integrity record data/<id>/checksums.json (every file of the folder as the fetch or ingest left it), or null. */
+export function checksumRecord(base: string, sid: string): Record<string, string> | null {
+  try {
+    const rec = JSON.parse(fs.readFileSync(path.join(base, "data", sid, CHECKSUMS), "utf8").replace(/^\uFEFF/, ""));
+    return isObj(rec?.files) ? rec.files : {};
+  } catch {
+    return null;
+  }
+}
+
+/** A data folder the answer or report relies on is as the fetch or ingest left it: every file of its integrity record
+ * (checksums.json) unchanged, none missing, none added. A folder written before records were kept is "not
+ * verifiable" (said so, not silently passed); the tables its request.json records are still checked. */
+export function checkDataFolder(base: string, sid: string): Result[] {
+  const dir = path.join(base, "data", sid);
+  const problems = checksumProblems(dir);
+  if (problems !== null) {
+    const ok = !problems.length;
+    if (ok) basis("vintage", `data/${sid}/`, "fetched files, every checksum matches checksums.json");
+    return [["vintage", ok, ok ? `data/${sid}/: every file as the fetch left it (checksums.json)` : `data/${sid}/ differs from ` +
+      `its checksums.json: ${problems.slice(0, 8).join(", ")}${problems.length > 8 ? ` and ${problems.length - 8} more` : ""}: ` +
+      "fetch the data again (the fetch tool); never edit, add or remove files in data/<id>/ (derive with compute into exhibits/)"]];
+  }
+  const out: Result[] = [];
+  const tables = recordedTables(base, sid);
+  for (const [file, sum] of tables) {
+    const rel = `data/${sid}/${file}`;
+    const abs = path.join(base, rel);
+    if (!workspaceFile(rel, base) || file.split(/[\\/]/).includes("..")) {
+      out.push(["vintage", false, `${rel}: request.json names a table outside data/${sid}/`]);
+      continue;
+    }
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      out.push(["vintage", false, `${rel}: recorded in data/${sid}/request.json but missing: fetch it again (the fetch tool)`]);
+      continue;
+    }
+    const ok = sha256File(abs) === sum;
+    out.push(["vintage", ok, ok ? `${rel}: unchanged since the fetch (SHA-256 as in request.json)` : `${rel}: changed since ` +
+      `the fetch (its SHA-256 differs from data/${sid}/request.json): fetch it again; never edit fetched data (derive with ` +
+      "compute into exhibits/)"]);
+  }
+  basis("vintage", `data/${sid}/`, "not verifiable", `no ${CHECKSUMS} (written before integrity records were kept)` +
+    (tables.size ? `; ${tables.size} table(s) checked against request.json` : ""));
+  note(`data/${sid}/: not verifiable: it has no ${CHECKSUMS} (fetched before integrity records were kept), so files added ` +
+    "or changed since the fetch cannot be detected; fetch it again to have it verified");
+  out.push(["vintage", true, `data/${sid}/: not verifiable (no ${CHECKSUMS}; fetch again to verify)`]);
+  return out;
+}
+
+/** Tables read by hand from an agency page: each row of published/<name>.csv names its page and date, and every
+ * number in the row is on that page as the cite tool saved it (written with write_table, the file alone proves
+ * nothing). Returns [file, ok, message, urls]. */
+export function checkPublished(base: string): [string, boolean, string, string[]][] {
+  const d = path.join(base, "published");
+  const out: [string, boolean, string, string[]][] = [];
+  const opened = openedLog(base);
+  for (const f of fs.existsSync(d) && fs.statSync(d).isDirectory() ? fs.readdirSync(d).sort() : []) {
+    if (!f.toLowerCase().endsWith(".csv") || !fs.statSync(path.join(d, f)).isFile()) continue;
+    const [head, rows] = readCsv(path.join(d, f));
+    const missing = ["source_url", "accessed"].filter((c) => !head.includes(c));
+    const blank = rows.filter((r) => !String(r.source_url || "").startsWith("http") || !/^\d{4}-\d{2}-\d{2}$/.test(strip(String(r.accessed || "")))).length;
+    const urls = [...new Set(rows.map((r) => String(r.source_url || "")))].sort();
+    if (!(rows.length > 0 && !missing.length && !blank)) {
+      out.push([f, false, `published/${f}: every row needs source_url (the page) and accessed (YYYY-MM-DD)` +
+        (missing.length ? `; missing columns ${repr(missing)}` : rows.length ? `; ${blank} row(s) lack them` : "; no rows"), urls]);
+      continue;
+    }
+    const unseen: string[] = [];
+    const via = new Set<string>();
+    rows.forEach((r, j) => {
+      const pages = snapshotsOf(base, String(r.source_url), opened).filter((sn) => sn.text !== null);
+      for (const c of head.filter((h) => h !== "source_url" && h !== "accessed")) {
+        const cell = strip(String(r[c] ?? ""));
+        if (!/^[-−+]?\$?\d[\d,]*(?:\.\d+)?\s*%?$/.test(cell)) continue;          // a label, not a figure
+        const page = pages.find((sn) => pageShows(sn, cell));
+        if (page) via.add(`${page.file} (${origin(page.via)})`);
+        else unseen.push(`line ${j + 2} ${c} ${cell}`);
+      }
+    });
+    if (unseen.length) {
+      out.push([f, false, `published/${f}: ${unseen.slice(0, 5).join("; ")}${unseen.length > 5 ? ` and ${unseen.length - 5} more` : ""} ` +
+        "not on the page of its source_url as the cite tool saved it: open each source_url with cite (pass the page's text " +
+        "when this server cannot reach it), then copy the figures exactly as the page prints them", urls]);
+      continue;
+    }
+    basis("vintage", `published/${f}`, "published figures on saved pages", [...via].join(", "));
+    out.push([f, true, `published/${f}: ${rows.length} rows read from agency pages, each figure on its saved page`, urls]);
+  }
+  return out;
 }
 
 /** --rerun: replay every exhibit's lineage and recompute every table fact (rerunWorkspace, as a background job); facts.json and the

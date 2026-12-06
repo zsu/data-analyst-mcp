@@ -33,6 +33,8 @@ Workflow: find_sources(question) -> source_brief(id) -> ask the user -> record_d
 names) -> fetch(id, spec) -> compute -> facts -> audit_answer (send only after AUDIT PASSED). guide() has the
 full method (framing, literature, accuracy checklist, combining sources, the answer, reports). When a question
 spans agencies, source_brief's paired_with names the usual cross-checks: fetch both and compare.
+Each audit writes a record under audit/ (verdict, checks, and a sha256 of every file it relied on): name it when
+the user asks how the answer was checked. "replication: not run" means the recipes were not replayed (rerun: true replays them).
 
 Ask before you fetch. source_brief returns questions_to_ask: the choices that change a headline number. Ask
 the ones the request leaves open in ONE round (at most 4 questions, each with exactly one "Don't know — decide

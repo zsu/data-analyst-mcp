@@ -116,7 +116,9 @@ decided and any sensitivity that matters; every `disclosures` line, word for wor
 data that would sharpen the answer (at most three, those the user can supply first); each source's citation
 (`citation.text`, `page_url`) and retrieval date; every required notice (`citation.notices`) word for word;
 the workspace files. Run `audit_answer` with the reply exactly as you will send it and `rerun: true`, fix every
-FAIL, and send it only when it prints AUDIT PASSED. Data only: send the `handoff` text, each source's caveats,
+FAIL, and send it only when it prints AUDIT PASSED. The audit writes its record to `audit/` (the answer's
+SHA-256, each check and what it rests on); without `rerun: true` it says "replication: not run", so do not
+call the answer replicated. Data only: send the `handoff` text, each source's caveats,
 and what could not be fetched with its route.
 
 ## 7. Report or paper (only when asked)

@@ -18,13 +18,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { zipSync } from "fflate";
 import { GUIDE_DIR, ROOT } from "../core/env.js";
-import { reportPathProblems } from "../core/guard.js";
+import { holdsCredential, reportPathProblems } from "../core/guard.js";
 import { holdsSecret } from "../core/keys.js";
 import * as manual from "../core/manual.js";
 import { pyJsonDumps } from "../core/py.js";
 import * as pol from "../core/policy.js";
 import type { Policy } from "../core/policy.js";
 import { FMT_PATTERN, formatValue } from "../analysis/factfmt.js";
+import { externalLoads } from "./audit_report.js";
 import * as MA from "./method_audit.js";
 import * as PS from "./policyset.js";
 import { knownKeys, scanText } from "./scan_secrets.js";
@@ -62,6 +63,25 @@ export function citedIds(text: string): Set<string> {
 }
 
 export const esc = (s: unknown) => escapeHtml(s === null || s === undefined ? "" : str(s));
+
+/** A link for an http(s) URL; anything else (javascript:, data:, a relative path) is shown as text, never linked. */
+export function linkOrText(u: unknown): string {
+  const s = str(u ?? "").trim();
+  return /^https?:\/\/[^\s<>"']+$/i.test(s) ? `<a href='${esc(s)}'>${esc(s)}</a>` : esc(s);
+}
+
+/** JSON that is safe inside a <script> element: no "<", ">" or "&" (so no "</script>" or "<!--"), and no line or
+ * paragraph separator, each written as a \u escape (the same value to JSON.parse and to the script). */
+export function scriptJson(v: unknown): string {
+  return JSON.stringify(v).replace(/[<>&\u2028\u2029]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
+/** The template with each marker replaced in one pass over the template only: text a substitution brings in (the
+ * report body, a cell of an exhibit) is never searched for markers again. */
+export function fillTemplate(tpl: string, values: Record<string, string>): string {
+  const keys = Object.keys(values).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"));
+  return tpl.replace(new RegExp(keys.join("|"), "g"), (m) => values[m]);
+}
 
 export function inlineMd(s0: unknown, scope?: string | null): string {
   let s = escapeHtml(str(s0 ?? ""));
@@ -298,28 +318,74 @@ class Ctx {
 
 const isFile = (p: string) => fs.existsSync(p) && fs.statSync(p).isFile();
 
-/** Top-level files of the package: the request, facts, decisions, report and every exhibit CSV and recipe. */
+/** Is rel a regular file reached without a symbolic link anywhere on its way from base? A link is never followed
+ * into the package (it could point at a key file or at data the terms keep local). */
+export function plainFile(base: string, rel: string): boolean {
+  let cur = base;
+  const parts = rel.split("/");
+  for (let i = 0; i < parts.length; i++) {
+    cur = path.join(cur, parts[i]);
+    let st: fs.Stats;
+    try {
+      st = fs.lstatSync(cur);
+    } catch {
+      return false;
+    }
+    if (st.isSymbolicLink()) return false;
+    if (i === parts.length - 1 ? !st.isFile() : !st.isDirectory()) return false;
+  }
+  return true;
+}
+
+/** Top-level files of the package: the request, facts, decisions, report and every exhibit CSV and recipe. Every name
+ * is normalized (PS.safeName): one that is absolute or climbs out with ".." stops the build; links are left out. */
 function replicationFiles(R: any, base: string): string[] {
-  const repl = R.replication || {};
-  const want: string[] = [...(repl.files || ["spec.json", "plan.json", "analysis.py", "facts.json", "decisions.json", "report.json"])];
-  want.push(...(R.exhibits || []).filter((e: any) => e.data).map((e: any) => e.data));
+  const repl = R.replication && typeof R.replication === "object" ? R.replication : {};
+  const list = (x: unknown, what: string): unknown[] => {
+    if (x === undefined || x === null) return [];
+    if (!Array.isArray(x)) fail(`report.json ${what} must be a list of workspace file names`);
+    return x;
+  };
+  const want: unknown[] = [...(repl.files === undefined ? ["spec.json", "plan.json", "analysis.py", "facts.json", "decisions.json",
+    "report.json"] : list(repl.files, "replication.files"))];
+  want.push(...(Array.isArray(R.exhibits) ? R.exhibits : []).filter((e: any) => e && e.data).map((e: any) => e.data));
   const exdir = path.join(base, "exhibits");
   if (fs.existsSync(exdir)) want.push(...fs.readdirSync(exdir).filter((f) => f.endsWith(".csv") || f.endsWith(".json")).sort().map((f) => `exhibits/${f}`));
-  want.push(...(repl.extra || []));
-  return [...new Set(want)].filter((w) => isFile(path.join(base, w))).map((w) => w.replaceAll("\\", "/"));
+  want.push(...list(repl.extra, "replication.extra"));
+  const bad = want.filter((w) => PS.safeName(w) === null);
+  if (bad.length) fail(`replication files ${str(bad.slice(0, 5))}: each must be a workspace path without ".." or a leading "/"`);
+  const names = [...new Set(want.map((w) => PS.safeName(w)!))];
+  const links = names.filter((n) => fs.existsSync(path.join(base, n)) && !plainFile(base, n));
+  if (links.length) MA.note(`left out of the package: ${str(links.slice(0, 5))} (a symbolic link or not a regular file)`);
+  return names.filter((n) => plainFile(base, n));
+}
+
+/** Is rel a folder reached without a symbolic link on its way from base? */
+function plainDir(base: string, rel: string): boolean {
+  let cur = base;
+  for (const part of rel.split("/")) {
+    cur = path.join(cur, part);
+    try {
+      const st = fs.lstatSync(cur);
+      if (st.isSymbolicLink() || !st.isDirectory()) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 function tree(base: string, top: string): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
     if (!fs.existsSync(d)) return;
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {     // a link (file or folder) is never followed
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.isFile()) out.push(path.relative(base, p).replaceAll("\\", "/"));
     }
   };
-  walk(path.join(base, top));
+  if (plainDir(base, top)) walk(path.join(base, top));
   return out.sort();
 }
 
@@ -331,6 +397,7 @@ function planPackage(ctx: Ctx): [Member[], Excluded[]] {
   const members: Member[] = [], excluded: Excluded[] = [];
   for (const n of [...new Set(names)]) {
     if (n.endsWith(".pyc") || n.includes("/__pycache__/")) continue;
+    if (!plainFile(ctx.base, n)) continue;
     const d = PS.decide(n, ctx.base, ctx.policies, ctx.R, ctx.withheld);
     if (d.ok) members.push({ name: n, path: path.join(ctx.base, n), filter: d.filter });
     else excluded.push({ name: n, reason: d.reason, policy: d.policy });
@@ -546,14 +613,14 @@ function makePackage(ctx: Ctx): [string, Member[], Excluded[]] {
   for (const name of Object.keys(files)) digest.update(`${name}\u0000`).update(files[name][0]);
   for (const m of members) {
     const data = m.filter ? Buffer.from(PS.filteredCsv(m.path, m.filter[0], m.filter[1])[0], "utf8") : fs.readFileSync(m.path);
-    if (holdsSecret(data)) leaked.push(m.name);
+    if (holdsSecret(data) || holdsCredential(Buffer.from(data))) leaked.push(m.name);
     files[m.name] = [data, { level: 6 }];
     digest.update(`${m.name}\u0000`).update(data);
   }
   // checked before anything is written: a package with a key in it is never made, not even in part
   if (leaked.length) {
     fs.rmSync(zp, { force: true });
-    fail(`an API key is in ${str(leaked.slice(0, 5))}; no replication package was written (remove it and build again)`);
+    fail(`an API key or credential is in ${str(leaked.slice(0, 5))}; no replication package was written (remove it and build again)`);
   }
   // the same members with the same bytes as the ZIP already there: it is not written again (zipping is the slow part)
   const sum = digest.digest("hex");
@@ -572,7 +639,7 @@ function makePackage(ctx: Ctx): [string, Member[], Excluded[]] {
   const names = members.map((m) => m.name);
   const bad = new Set<string>();
   for (const [sid, P] of Object.entries(ctx.policies)) {
-    const scope = names.filter((n) => n.startsWith(`data/${sid}/`) || !["data/", "exhibits/", "lib/"].some((x) => n.startsWith(x)));
+    const scope = names.filter((n) => n.startsWith(`data/${sid}/`) || !n.startsWith("data/"));
     for (const b of PS.checkPackage(P, scope)) bad.add(b);
   }
   if (bad.size) {
@@ -693,7 +760,7 @@ function referencesHtml(R: any): string {
   const refs = R.references || [];
   if (!refs.length) return "";
   const items = refs.map((r: any) => {
-    const url = r.url ? ` <a href='${esc(r.url)}'>${esc(r.url)}</a>` : "";
+    const url = r.url ? " " + linkOrText(r.url) : "";
     const acc = r.accessed ? ` (accessed ${esc(r.accessed)})` : "";
     const use = r.used_for ? `<br><span class='muted'>Used for: ${esc(r.used_for)}</span>` : "";
     return `<li id='ref-${esc(r.id)}'>${inlineMd(r.citation ?? "")}.${url}${acc}${use}</li>`;
@@ -907,7 +974,7 @@ function auditHtml(ctx: Ctx, outDir: string, facts: Record<string, any>, used: [
   }
   // balanced parentheses stay in a URL ("...RA%20(GW).aspx"), as in audit_report.findUrls
   const urls = [...new Set((JSON.stringify(R).match(/https?:\/\/(?:[^\s"'<>()[\]\\]|\([^\s"'<>()]*\))+/g) || []).map((u) => u.replace(/[.,;:]+$/, "")))].sort();
-  if (urls.length) parts.push("<h3>External references</h3><ul class='files'>" + urls.map((u) => `<li><a href='${esc(u)}'>${esc(u)}</a></li>`).join("") + "</ul>");
+  if (urls.length) parts.push("<h3>External references</h3><ul class='files'>" + urls.map((u) => `<li>${linkOrText(u)}</li>`).join("") + "</ul>");
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   parts.push(`<p class='audit-note'>Generated ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:` +
@@ -1062,10 +1129,16 @@ function inside(p: string, folder: string): boolean {
 export type BuildResult = { report: string; mode: string; sources: string[]; exhibits: number; facts_cited: number; bytes: number;
   external_refs: number; package: { file: string; members: number; left_out: string[] }; notices: number; notes: string[] };
 
+/** Build report.html and the package; the notes are this call's own (concurrent builds never share them). */
 export function build(reportPath: string, outPath?: string): BuildResult {
+  const trail = MA.newTrail();
+  const r = MA.withTrail(trail, () => buildPage(reportPath, outPath));
+  return { ...r, notes: [...trail.notes] };
+}
+
+function buildPage(reportPath: string, outPath?: string): BuildResult {
   const base = path.dirname(path.resolve(reportPath));
   if (inside(base, ROOT)) fail(`${base} is inside the server's package folder; build reports in the session workspace`);
-  MA.NOTES.length = 0;
   let R = MA.merged(base, parseJson(readText(reportPath), "report.json"));
   const outside = reportPathProblems(base, R);
   if (outside.length) fail(`report.json names files outside the workspace or where keys are kept: ${str(outside)} ` +
@@ -1078,10 +1151,18 @@ export function build(reportPath: string, outPath?: string): BuildResult {
   REF_LABELS = new Map((R.references || []).filter((r: any) => r.id).map((r: any) => [r.id, r.label || r.id]));
   const unknown = [...citedIds(JSON.stringify(R))].filter((i) => !REF_LABELS.has(i));
   if (unknown.length) fail(`[@citations] without a matching entry in references: ${str(unknown.sort())}`);
-  const factsPath = path.join(base, R.facts || "facts.json");
-  const facts = fs.existsSync(factsPath) ? parseJson(readText(factsPath), R.facts || "facts.json") : {};
+  if (R.facts !== undefined && R.facts !== null && !(typeof R.facts === "string" && PS.safeName(R.facts) === "facts.json")) {
+    fail(`report.json "facts" is ${str(R.facts)}: the facts are always the workspace's facts.json (the facts tool writes ` +
+      'it); remove "facts" from report.json');
+  }
+  const factsPath = path.join(base, "facts.json");
+  const facts = fs.existsSync(factsPath) ? parseJson(readText(factsPath), "facts.json") : {};
+  if (!facts || typeof facts !== "object" || Array.isArray(facts)) fail("facts.json must be an object of facts by name");
   let used: [string, string][];
   [R, used] = fillFacts(R, facts, mode);
+  // a standard error printed in the audit trail must name the cell it came from (and that cell must still hold it)
+  const seBad = [...new Set(used.map(([n]) => n))].map((n) => MA.seProblem(n, facts[n], base)).filter((x): x is string => !!x);
+  if (seBad.length) fail("standard errors not traced to a cell: " + seBad.join("; "));
   ctx.R = R;
   const left = JSON.stringify(Object.fromEntries(Object.entries(R).filter(([k]) => k !== "request"))).match(ANY_PLACEHOLDER) || [];
   if (left.length) fail(`unresolved or malformed fact placeholders (use {{name}} or {{name|fmt}}): ${str(left)}`);
@@ -1123,6 +1204,15 @@ export function build(reportPath: string, outPath?: string): BuildResult {
       const n = ch.recession_note || REC_NOTE;
       if (!String(ex.notes ?? "").includes(n)) ex.notes = (String(ex.notes ?? "").trimEnd() + " " + n).trim();
     }
+    if (!ex || typeof ex !== "object") fail(`exhibit ${i}: not an object (title, source, data or rows, chart)`);
+    if ("data" in ex) {
+      if (typeof ex.data !== "string" || !PS.safeName(ex.data) || !isFile(path.join(base, ex.data))) {
+        fail(`exhibit ${i}: "data" must be the path of a CSV file in the workspace, not ${str(ex.data)}`);
+      }
+      // the page embeds the exhibit's data: what the terms keep out of the package stays off the page too
+      const d = PS.decide(ex.data, base, ctx.policies, R, ctx.withheld);
+      if (!d.ok && d.policy) fail(`exhibit ${i}: ${ex.data}: ${d.reason}; an exhibit is shared with the page and the package`);
+    } else if ("rows" in ex && !Array.isArray(ex.rows)) fail(`exhibit ${i}: "rows" must be a list of row objects`);
     let [rows, cols, csvText] = loadRows(ex, base);
     const show: string[] | undefined = ch.columns;      // display/download only these columns (table exhibits)
     if (show && show.length) {
@@ -1165,11 +1255,8 @@ export function build(reportPath: string, outPath?: string): BuildResult {
   const parts: Parts = { meta, badge, methods: methodsHtml, refs: referencesHtml(R), repl: replHtml, audit };
   const body = mode === "report" ? reportBody(R, exBlocks, parts) : paperBody(R, exBlocks, parts);
   const tpl = fs.readFileSync(TEMPLATE, "utf8");
-  const dataJson = JSON.stringify(payload).replaceAll("</", "<\\/");
-  const attachJson = JSON.stringify(attachments).replaceAll("</", "<\\/");
-  const page = tpl.split("__TITLE__").join(esc(R.title ?? "Report")).split("__MODE__").join(mode)
-    .split("<!--__BODY__-->").join(body).split("<!--__FOOTER__-->").join(footerHtml(ctx))
-    .split("/*__DATA__*/null").join(dataJson).split("/*__ATTACH__*/null").join(attachJson);
+  const page = fillTemplate(tpl, { __TITLE__: esc(R.title ?? "Report"), __MODE__: esc(mode), "<!--__BODY__-->": body,
+    "<!--__FOOTER__-->": footerHtml(ctx), "/*__DATA__*/null": scriptJson(payload), "/*__ATTACH__*/null": scriptJson(attachments) });
   const leaks = scanText(page, knownKeys(), false, "report.html");
   if (leaks.length) {
     fs.rmSync(outPath, { force: true });
@@ -1177,11 +1264,11 @@ export function build(reportPath: string, outPath?: string): BuildResult {
     fail("an API key or credential appeared in the report content; nothing was written (" + leaks.slice(0, 3).join("; ") + ")");
   }
   fs.writeFileSync(outPath, page, "utf8");
-  const ext = page.match(/(?:\bsrc\s*=\s*["']|<link[^>]+href\s*=\s*["']|@import\s+|url\(\s*["']?)(?:https?:)?\/\//gi) || [];
+  const ext = externalLoads(page);
   return { report: path.resolve(outPath), mode, sources: ctx.ids, exhibits: exBlocks.size, facts_cited: new Set(used.map(([n]) => n)).size,
     bytes: Buffer.byteLength(page), external_refs: ext.length,
     package: { file: path.join(base, pkg), members: members.length + 1,
       left_out: excluded.filter((e) => !e.name.startsWith("lib/") && !e.name.startsWith("reproduce/")).map((e) => `${e.name}: ${e.reason}`).slice(0, 20) },
-    notices: ctx.notices.length, notes: [...MA.NOTES] };
+    notices: ctx.notices.length, notes: [] };
 }
 

@@ -58,7 +58,9 @@ export function fullmatch(re: RegExp, s: string): M | null {
 }
 
 export function finditer(re: RegExp, s: string): M[] {
-  return [...s.matchAll(clone(re, "g"))] as M[];
+  const g = clone(re, "g");
+  g.lastIndex = 0;              // matchAll starts where the shared clone's last search stopped
+  return [...s.matchAll(g)] as M[];
 }
 
 /** re.findall: the matches, or group 1 when the pattern has groups (a tuple of groups when it has several). */

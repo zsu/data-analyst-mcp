@@ -14,8 +14,9 @@
  *                   redistribution.withhold: rows of shared CSVs whose key is withheld are dropped, and raw
  *                   files named after a withheld key stay out
  *   data/<file>     (not in a source folder) follows the strictest rule of the sources used
- *   anything else   exhibits/, facts, decisions: in (exhibits are aggregates) unless an audit hook
- *                   forbid_in_package matches, or it is microdata of a definition_only source outside exhibits/
+ *   anything else   exhibits/, facts, decisions: in unless an audit hook forbid_in_package matches, it is
+ *                   microdata of a definition_only source (exhibits too), or an exhibit is above MICRO_MAX
+ *   every name is normalized first (safeName): one that is absolute or climbs out with ".." is refused
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -225,17 +226,29 @@ export function csvHeader(p: string): string[] {
 }
 
 // ---------------------------------------------------------------------- the package rule for one file
+/** A package member name, normalized (posix, no "." segments): null when it is absolute, climbs out with "..", or is
+ * empty. "exhibits/../data/x.dat" is data/x.dat, and the rules of data/x.dat apply to it. */
+export function safeName(name: unknown): string | null {
+  if (typeof name !== "string" || !name.trim() || name.includes("\0")) return null;
+  const s = name.replaceAll("\\", "/");
+  if (s.startsWith("/") || /^[A-Za-z]:/.test(s)) return null;
+  const n = path.posix.normalize(s).replace(/^(?:\.\/)+/, "").replace(/\/+$/, "");
+  if (!n || n === "." || n.split("/").includes("..")) return null;
+  return n;
+}
+
 export type Decision = { ok: boolean; reason: string; filter: [string, Set<string>] | null; policy: boolean };
 
 /** The package rule for a file (path relative to base). "policy" is true when the file stays out because of a
  * source's terms (not because of its size). */
 export function decide(rel0: string, base: string, policies: Record<string, Policy>, R: any,
   withheld: Record<string, Set<string>> = {}): Decision {
-  const rel = rel0.replaceAll("\\", "/");
-  const full = path.join(base, rel);
-  const repl = R?.replication || {};
   const res: Decision = { ok: true, reason: "", filter: null, policy: false };
   const no = (reason: string, policy = true): Decision => ({ ok: false, reason, filter: null, policy });
+  const rel = safeName(rel0);
+  if (rel === null) return no("its name is absolute or leaves the workspace (..)");
+  const full = path.join(base, rel);
+  const repl = R?.replication || {};
   const size = () => (fs.existsSync(full) && fs.statSync(full).isFile() ? fs.statSync(full).size : 0);
 
   for (const [sid, P] of Object.entries(policies)) {                  // audit hooks: forbid_in_package
@@ -288,12 +301,17 @@ export function decide(rel0: string, base: string, policies: Record<string, Poli
     if (size() > LIMITS.MICRO_MAX) return no(`larger than ${Math.floor(LIMITS.MICRO_MAX / 1_000_000)} MB`, false);
     return res;
   }
-  if (!rel.startsWith("exhibits/") && !rel.startsWith("lib/")) {
-    for (const [sid, P] of Object.entries(policies)) {
-      if (P.redistribution.mode === "definition_only" && isMicrodata(P, rel)) {
-        return no(`looks like microdata of ${sid} (its microdata_globs); its terms forbid redistribution`);
-      }
+  // exhibits and every other file too: an exhibit that is a copy of microdata is microdata (it is in the ZIP and
+  // embedded in the page), and a file this large is not a table of estimates
+  for (const [sid, P] of Object.entries(policies)) {
+    if (P.redistribution.mode === "definition_only" && isMicrodata(P, rel)) {
+      return no(`looks like microdata of ${sid} (its microdata_globs); its terms forbid redistribution`);
     }
+  }
+  if (rel.startsWith("exhibits/") && size() > LIMITS.MICRO_MAX) {
+    const strict = pol.strictest(Object.values(policies));
+    return no(`larger than ${Math.floor(LIMITS.MICRO_MAX / 1_000_000)} MB: an exhibit is a table of estimates, not row-level ` +
+      "data (aggregate it with compute)", strict !== "allowed");
   }
   return res;
 }

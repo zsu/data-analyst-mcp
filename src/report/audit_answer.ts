@@ -41,7 +41,8 @@ export const CHECKS = ["facts", "answer", "policy", "questions", "literature", "
 
 type Facts = Record<string, any>;
 export type Num = { tok: string; num: number; unit: string; scale: number; tol: number; dec?: number; neg: boolean;
-  dollar: boolean; plus?: boolean; line?: string; approx?: boolean; unit_after?: boolean; counts?: boolean; table?: boolean };
+  dollar: boolean; plus?: boolean; line?: string; approx?: boolean; unit_after?: boolean; counts?: boolean; table?: boolean;
+  pos?: number };
 type Disp = [number, string, number | null];
 type Shown = [string, Disp, any];
 
@@ -56,11 +57,16 @@ const cellsOf = (line: string) => strip(strip(line), "|").split("|");
 // ---------------------------------------------------------------------- the answer text
 const SCALE: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12, k: 1e3, m: 1e6, mn: 1e6,
   bn: 1e9, b: 1e9, t: 1e12, tn: 1e12 };
-const ANSWER_NUM = rx(String.raw`(?i)(?<![\w.,\-–/#@:])(?P<neg>[-−])?\$?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)` +
-  String.raw`(?P<unit>[\s-]*(?:%|percent(?:age[\s-]points?)?|percentage[\s-]points?|pp\b|p\.p\.|basis[\s-]points?|bps?\b` +
-  String.raw`|(?:thousand|million|billion|trillion)\b|(?:k|m|mn|bn|b|t|tn)\b))?` +
+const ANSWER_NUM = rx(String.raw`(?i)(?<![\w.,\-–/#@:])(?P<neg>[-−])?\$?(?P<num>\d+(?:\.\d+)?e[+-]?\d+(?![\w.])|` +
+  String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+,\d{1,2}(?=\s*(?:%|percent))|\d+(?:\.\d+)?)` +
+  String.raw`(?P<unit>[x×](?![\w])|[\s-]*(?:%|percent(?:age[\s-]points?)?|percentage[\s-]points?|pp\b|p\.p\.|basis[\s-]points?|bps?\b` +
+  String.raw`|fold\b|(?:thousand|million|billion|trillion)\b|(?:k|m|mn|bn|b|t|tn)\b))?` +
   String.raw`(?![\w/]|[-–](?!points?\b|percent|(?:days?|weeks?|months?|hours?|pages?|volumes?|records?|rows?|` +
   String.raw`people|persons|jobs|units|members|employees)\b)|\.\d|,\d)`);   // "9.9-point drop" and "43-day shutdown" are checked
+// "17.3-21.9 percent", "16-17.9 percent": a range of statistics (a decimal or a unit), each end checked; a range
+// of plain integers ("passed 236-188", "rows 3-5") is left to the tally and reference rules
+const RANGE = rx(String.raw`(?i)(?<![\w.,/#@:–-])(\$?\d[\d,]*(?:\.\d+)?)(\s*[-–]\s*)(?=(\$?\d[\d,]*(?:\.\d+)?)` +
+  String.raw`(\s*(?:%|percent\b|percentage\s+points?\b|points?\b|pp\b|(?:thousand|million|billion|trillion)\b))?)`);
 const TALLY = rx(String.raw`(?<![\w.,/$#-])(\d{1,3})\s*[-–]\s*(\d{1,3})(?![\w/%]|[.,]\d|\s*(?:percent|years?|months?))`);
 const VOTE_WORDS = rx(String.raw`(?i)\b(?:vote[sd]?|voting|roll|tally|yeas?|nays?|passed|failed|sustain\w*|overr\w*|` +
   String.raw`adopted|confirmed|rejected|agreed|cloture|motion|margin)\b`);
@@ -87,42 +93,71 @@ const VERBS_S = new Set(("does goes shows appears remains marks sees seems ends 
 // a bare 1789-2100 integer in prose is a count only after such a word and before a plural noun ("had 2017 pages")
 const COUNT_BEFORE = rx(String.raw`(?i)\b(?:had|has|have|against|totaled|totalled|totaling|totalling|were|are|was|is|` +
   String.raw`about|nearly|almost|roughly|approximately|exactly)\s+$`);
-const SEP_ROW = rx(String.raw`\s*\|?[\s:|-]+\|?\s*`);
+// a table separator row ("|---|:--:|"); one character class, so a long blank line cannot backtrack
+const SEP_ROW = /[\s:|-]+/;
 const YEAR_COL = rx(String.raw`\**\s*(?:years?|period|fy|fiscal|calendar|date|vintage|edition|session|` +
   String.raw`congress|month|quarter|as of|latest|release)\b`);
 
-/** Is this bare 1789-2100 integer a year? It is, unless it reads as a count. */
-function yearLike(t: string, m: M, text?: string): boolean {
-  const a = rfind(t, "\n", m.index) + 1;
-  const b = t.indexOf("\n", end(m));
-  const line = b < 0 ? t.slice(a) : t.slice(a, b);
+/** Lines of a text with their start offsets; the line holding a position. */
+type Lines = { lines: string[]; starts: number[] };
+function linesOf(t: string): Lines {
+  const lines = t.split("\n"), starts: number[] = [];
+  let at = 0;
+  for (const l of lines) {
+    starts.push(at);
+    at += l.length + 1;
+  }
+  return { lines, starts };
+}
+function lineAt(L: Lines, pos: number): number {
+  let lo = 0, hi = L.starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (L.starts[mid] <= pos) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/** Is this bare 1789-2100 integer a year? In a table, a label, a header or a cell under a period column is; in
+ * prose, only when its context says so (AR.yearByContext). tl: the lines of the exempted text t; sep[i]: the last
+ * |---| rule before line i (-1 if none). */
+function yearLike(t: string, m: M, text: string, tl: Lines, ol: Lines, sep: number[]): boolean {
+  const li = lineAt(tl, m.index);
+  const a = tl.starts[li], line = tl.lines[li];
   if (lstrip(line).startsWith("|")) {
-    const cells = cellsOf(line);
     const cell = count(line.slice(0, m.index - a), "|") - 1;
-    const nxt = b >= 0 ? t.slice(b + 1).split("\n")[0] : "";
-    if (cell <= 0 || (fullmatch(SEP_ROW, nxt) && nxt.includes("-"))) return true;       // first column or header row
-    const orig = text ? cellsOf(sourceLine(text, t, m.index)) : cells;
+    const nxt = li + 1 < tl.lines.length ? tl.lines[li + 1] : "";
+    if (cell <= 0 || (nxt.includes("-") && fullmatch(SEP_ROW, nxt))) return true;       // first column or header row
+    const orig = cellsOf(ol.lines[li] ?? line);
     if (cell >= orig.length || strip(strip(strip(orig[cell]), "*")) !== strip(m[0])) return true;   // a label or a date
-    const rows = splitlines(t.slice(0, a));
-    const sep = rows.map((l, i) => (fullmatch(SEP_ROW, l) && l.includes("-") ? i : -1)).filter((i) => i >= 0);
-    if (sep.length && sep[sep.length - 1] >= 1) {
-      const head = cellsOf(rows[sep[sep.length - 1] - 1]).map((c) => strip(c).toLowerCase());
+    const k = li > 0 ? sep[li - 1] : -1;
+    if (k >= 1) {
+      const head = cellsOf(tl.lines[k - 1]).map((c) => strip(c).toLowerCase());
       const col = cell < head.length ? head[cell] : "";
       return !!match(YEAR_COL, col);
     }
     return true;
   }
-  if (!search(COUNT_BEFORE, t.slice(Math.max(0, m.index - 20), m.index))) return true;
-  const after = match(/\s+([a-z]{4,}s)\b/, t.slice(end(m), end(m) + 40));
-  return !(after && !YEAR_NOUNS.has(after[1]) && !VERBS_S.has(after[1]));
+  return AR.yearByContext(text, m.index, end(m));
 }
 
 const APPROX = rx(String.raw`(?i)\b(?:about|nearly|almost|roughly|approximately|around|some|close to|more than|less than|over|under)\s*\$?$`);
 // a unit shared with the next number: "3.4 and 3.6 percent", "between 2.1 and 2.5 percent"
-const UNIT_AFTER = rx(String.raw`(?i)(?:\s*(?:,|and|or|to|–|-)\s*(?:[A-Za-z]+\s+){0,3}[-−+]?\d[\d,.]*)*\s*(?:%|percent|percentage points?|points?|pp\b|basis points?)`);
+const UNIT_AFTER = rx(String.raw`(?i)(?:\s*(?:,|and|or|to|–|-|~)\s*(?:[A-Za-z]+\s+){0,3}[-−+]?\d[\d,.]*)*\s*(?:%|percent|percentage points?|points?|pp\b|basis points?)`);
 const COUNT_NOUN = rx(String.raw`(?i)\s+(?:of\s+(?:the\s+)?\d|(?!percent|points?|pp\b|basis|in\b|and\b|or\b|to\b|vs\b|from\b|at\b|for\b|on\b|by\b)[a-z]{3,})`);
 
-const tokRe = (tok: string) => new RegExp(String.raw`(?<![\w.,$-])` + escapeRe(tok) + String.raw`(?![\d])`);
+/** A small cache of compiled patterns (cleared when it grows: tokens and names differ from answer to answer). */
+function cached(cache: Map<string, RegExp>, k: string, make: () => RegExp): RegExp {
+  let re = cache.get(k);
+  if (!re) {
+    if (cache.size > 5000) cache.clear();
+    cache.set(k, (re = make()));
+  }
+  return re;
+}
+const TOK_RE = new Map<string, RegExp>(), NAME_RE = new Map<string, RegExp>();
+const tokRe = (tok: string) => cached(TOK_RE, tok, () => new RegExp(String.raw`(?<![\w.,$-])` + escapeRe(tok) + String.raw`(?![\d])`));
 
 /** Where the number tok stands in x as a whole number (not "0.6 percent" inside "30.6 percent"); -1 if not. */
 export function at(x: string, tok: string): number {
@@ -131,45 +166,52 @@ export function at(x: string, tok: string): number {
 }
 const has = (x: string, tok: string) => at(x, tok) >= 0;
 
-/** The line of the original text that holds position pos of its exempted copy t. */
-function sourceLine(text: string, t: string, pos: number): string {
-  const i = count(t, "\n", 0, pos);
-  const lines = text.split("\n");
-  if (count(text, "\n") === count(t, "\n") && i < lines.length) return lines[i];
-  const j = t.indexOf("\n", pos);
-  return t.slice(rfind(t, "\n", pos) + 1, j >= 0 ? j : t.length);
-}
-
 const PERIOD_COUNT = rx(String.raw`(?i)\b\d{1,2}\s+of\s+(?:the\s+)?\d{1,2}\s+(?:days|weeks|months|quarters|years)\b|\(\d\)`);
 
-/** The statistics in an answer: {tok, num, unit ("pct", "pp", "bp", "scaled" or ""), scale, tol}. Years, dates, table
- * and line references, bill and law numbers, ordinals, list markers and "top 5" are skipped. */
-export function answerNumbers(text: string): Num[] {
-  const t = sub(PERIOD_COUNT, " ", sub(RANK_WORDS, " ", AR.exempt(text)));
+const blank = (m: M) => m[0].replace(/[^\n]/g, " ");
+
+/** The statistics in an answer: {tok, num, unit ("pct", "pp", "bp", "scaled" or ""), scale, tol, pos}. Years, dates,
+ * table and line references, bill and law numbers, ordinals, list markers and "top 5" are skipped. The text is read
+ * as a reader sees it (HTML entities decoded, full-width digits folded); every blank keeps positions, so pos is the
+ * number's offset in that text. */
+export function answerNumbers(text0: string): Num[] {
+  const text = AR.normalizeProse(text0);
+  const t = sub(PERIOD_COUNT, blank, sub(RANK_WORDS, blank, AR.exempt(text, true)));
+  const ranged = sub(RANGE, (m) => (m[1].includes(".") || (m[3] || "").includes(".") || (m[4] || "").trim()
+    ? m[1] + m[2].replace(/[-–]/, "~") : m[0]), t);
+  const tl = linesOf(t), ol = linesOf(text);
+  const sep: number[] = [];
+  tl.lines.forEach((l, i) => sep.push(l.includes("-") && fullmatch(SEP_ROW, l) ? i : i ? sep[i - 1] : -1));
+  const lineOf = (pos: number) => ol.lines[lineAt(ol, pos)] ?? "";
   const out: Num[] = [];
-  for (const m of finditer(ANSWER_NUM, t)) {
+  for (const m of finditer(ANSWER_NUM, ranged)) {
     const g = m.groups!;
-    const num = g.num.replace(/,/g, ""), unit = strip(g.unit || "", " -").toLowerCase();
+    const sci = /e/i.test(g.num);
+    const num = /^\d+,\d{1,2}$/.test(g.num) ? g.num.replace(",", ".") : g.num.replace(/,/g, "");
+    const unit = strip(g.unit || "", " -").toLowerCase();
     const v = Number(num);
-    if (!unit && !num.includes(".") && !g.num.includes(",") && v >= 1789 && v <= 2100 && yearLike(t, m, text)) continue;
+    if (!unit && !num.includes(".") && !sci && !g.num.includes(",") && v >= 1789 && v <= 2100 &&
+      yearLike(ranged, m, text, tl, ol, sep)) continue;
     const kind = ["percentage", "pp", "p.p"].some((p) => unit.startsWith(p)) ? "pp" : ["%", "percent"].some((p) => unit.startsWith(p)) ? "pct"
       : ["basis", "bp"].some((p) => unit.startsWith(p)) ? "bp" : unit ? "scaled" : "";
-    const dec = num.includes(".") ? num.split(".")[1].length : 0;
-    const line = sourceLine(text, t, m.index);
+    const mant = sci ? num.split(/e/i)[0] : num;
+    const dec = (mant.includes(".") ? mant.split(".")[1].length : 0) - (sci ? Number(num.split(/e/i)[1]) : 0);
+    const line = lineOf(m.index);
     out.push({ tok: strip(m[0]), num: v, unit: kind, scale: SCALE[unit] ?? 1.0, tol: 0.5 * 10 ** -dec, dec,
       neg: !!g.neg, dollar: m[0].includes("$"), plus: !g.neg && t.slice(Math.max(0, m.index - 1), m.index) === "+", line,
       approx: !!search(APPROX, t.slice(Math.max(0, m.index - 25), m.index)),
-      unit_after: !!match(UNIT_AFTER, t.slice(end(m), end(m) + 40)),
+      unit_after: !!match(UNIT_AFTER, ranged.slice(end(m), end(m) + 40)),
       counts: !num.includes(".") && !!match(COUNT_NOUN, t.slice(end(m), end(m) + 25)),
-      table: lstrip(line).startsWith("|") });
+      table: lstrip(line).startsWith("|"), pos: m.index });
   }
   for (const m of finditer(TALLY, t)) {           // "passed 236-188", "| 248-177 |": yeas and nays, each a fact
-    const line = sourceLine(text, t, m.index);
+    const line = lineOf(m.index);
     if (!search(VOTE_WORDS, t.slice(Math.max(0, m.index - 45), end(m) + 25)) && !lstrip(line).startsWith("|")) continue;
     if (search(rx(String.raw`(?i)\b(?:votes?|rolls?|roll\s+calls?|numbers?|nos?\.?|#)\s*$`), t.slice(Math.max(0, m.index - 15), m.index))) continue;
     for (const gi of [1, 2]) {
       out.push({ tok: m[gi], num: Number(m[gi]), unit: "", scale: 1.0, tol: 0.5, dec: 0, neg: false, dollar: false, plus: false,
-        line, approx: false, unit_after: false, counts: true, table: lstrip(line).startsWith("|") });
+        line, approx: false, unit_after: false, counts: true, table: lstrip(line).startsWith("|"),
+        pos: m.index + m[0].indexOf(m[gi], gi === 2 ? m[1].length : 0) });
     }
   }
   return out;
@@ -331,17 +373,32 @@ export function entities(facts: Facts): Ents {
 
 const ABBR = rx(String.raw`(?:\b(?:U\.S|U\.K|St|Mt|Ft|Dr|Mr|Ms|Mrs|No|vs|etc|Inc|Co|Corp|Jr|Sr|Gov|Sen|Rep|e\.g|i\.e|approx)\.|\b[A-Z]\.)$`);
 
-/** The block's sentences, not cut after an abbreviation or initial (U.S., St., e.g.). */
-export function sentences(block: string): string[] {
-  const out: string[] = [];
-  for (const piece of split(/(?<=[.;!?])\s+|(?<=[.;!?]\*\*)\s+|(?<=[.;!?]\*)\s+/, block)) {
-    if (out.length && search(ABBR, out[out.length - 1])) out[out.length - 1] += " " + piece;
-    else out.push(piece);
+const SENT_SPLIT = /(?<=[.;!?])\s+|(?<=[.;!?]\*\*)\s+|(?<=[.;!?]\*)\s+/g;
+
+/** The block's sentences as [start, end) offsets, not cut after an abbreviation or initial (U.S., St., e.g.). */
+export function sentenceSpans(block: string): [number, number][] {
+  const out: [number, number][] = [];
+  let start = 0;
+  const push = (a: number, b: number) => {
+    if (out.length && search(ABBR, block.slice(Math.max(out[out.length - 1][0], out[out.length - 1][1] - 20), out[out.length - 1][1]))) {
+      out[out.length - 1][1] = b;
+    } else out.push([a, b]);
+  };
+  for (const m of block.matchAll(SENT_SPLIT)) {
+    push(start, m.index!);
+    start = m.index! + m[0].length;
   }
+  push(start, block.length);
   return out;
 }
 
-const namePat = (e: string, extra = "") => rx(String.raw`(?i)(?<![\w-])` + escapeRe(e) + String.raw`(?![\w-])` + extra);
+/** The block's sentences, not cut after an abbreviation or initial (U.S., St., e.g.). */
+export function sentences(block: string): string[] {
+  return sentenceSpans(block).map(([a, b]) => block.slice(a, b));
+}
+
+const namePat = (e: string, extra = "") => cached(NAME_RE, `${e}\u0000${extra}`,
+  () => rx(String.raw`(?i)(?<![\w-])` + escapeRe(e) + String.raw`(?![\w-])` + extra));
 
 /** Prose that names an entity right before a number gives that entity's figure; returns the other entity's name. */
 export function misnamed(sents: string[], n: Num, fhits: any[], ents: Ents): string | null {
@@ -777,21 +834,59 @@ function sourceWords(sources: string[]): Set<string> {
   return out;
 }
 
+const WORD_RE = new Map<string, RegExp>();
 function cites(text: string, ws: Set<string>): boolean {
-  const low = text.toLowerCase();
-  return !!search(CITING, text) || [...ws].some((w) => new RegExp(String.raw`(?<![\w-])` + escapeRe(w) + String.raw`(?![\w-])`).test(low));
+  if (search(CITING, text)) return true;
+  if (!ws.size) return false;
+  const k = [...ws].sort().join("\u0000");
+  const re = cached(WORD_RE, k, () => new RegExp(String.raw`(?<![\w-])(?:` + [...ws].map(escapeRe).join("|") + String.raw`)(?![\w-])`));
+  return re.test(text.toLowerCase());
 }
+
+/** Per-block work shared by every number of the block (computed once per block, not once per number). */
+type BlockMemo = { pieces?: [number, number][]; lines?: string[]; lead?: boolean };
+let MEMO = new Map<string, BlockMemo>();
+const memo = (block: string): BlockMemo => {
+  let m = MEMO.get(block);
+  if (!m) MEMO.set(block, (m = {}));
+  return m;
+};
+const WIN = 300;                                  // the context read around a number in a long sentence
+const around = (s: string, a: number, b: number, pos: number, len: number): [string, number] => {
+  const x0 = Math.max(a, pos - WIN), x1 = Math.min(b, pos + len + WIN);
+  return [s.slice(x0, x1), pos - x0];
+};
 
 /** Is a number that is only a published benchmark figure credited to its publisher? */
 function attributed(block: string, n: Num, isTable: boolean, sources: string[] = []): boolean {
   const ws = sourceWords(sources);
+  const mm = memo(block);
   if (!isTable) {
-    const lead = match(/\s*(?:[-*]\s+)?\*\*(.+?)\*\*/, block);      // a bold lead-in labels its paragraph
-    if (lead && search(CITING, lead[1])) return true;
-    const sent = split(/(?<=[.!?])\s+(?=[A-Z*(\[])/, block).filter((x) => has(x, n.tok));
-    return (sent.length ? sent : [block]).some((x) => cites(x, ws));
+    if (mm.lead === undefined) {
+      const lead = match(/\s*(?:[-*]\s+)?\*\*(.+?)\*\*/, block);      // a bold lead-in labels its paragraph
+      mm.lead = !!(lead && search(CITING, lead[1]));
+    }
+    if (mm.lead) return true;
+    if (!mm.pieces) {
+      mm.pieces = [];
+      let at = 0;
+      for (const m of block.matchAll(/(?<=[.!?])\s+(?=[A-Z*(\[])/g)) {
+        mm.pieces.push([at, m.index!]);
+        at = m.index! + m[0].length;
+      }
+      mm.pieces.push([at, block.length]);
+    }
+    let sent: string[];
+    if (n.pos !== undefined && n.pos < block.length) {
+      const pc = mm.pieces.find(([a, b]) => n.pos! >= a && n.pos! < b) || [0, block.length];
+      sent = [around(block, pc[0], pc[1], n.pos, n.tok.length)[0]];
+    } else {
+      sent = mm.pieces.map(([a, b]) => block.slice(a, b)).filter((x) => has(x, n.tok));
+      if (!sent.length) sent = [block];
+    }
+    return sent.some((x) => cites(x, ws));
   }
-  const lines = tableLines(block);
+  const lines = mm.lines ?? (mm.lines = tableLines(block));
   if (!lines.length) return true;
   const head = cellsOf(lines[0]).map((c) => strip(c));
   let seen = false;                                   // every cell holding the number sits under a credited header
@@ -916,15 +1011,16 @@ export function tableSizes(text: string): Set<number> {
 /** "four of the five" in prose over a five-row table summarizes that table: a count to register. */
 export function subsetWords(block: string, sizes: Set<number>): Num[] {
   const out: Num[] = [];
-  const t = AR.exempt(block);
+  const t = AR.exempt(block, true);
   for (const m of finditer(SUBSET_WORDS, t)) {
-    const line = sourceLine(block, t, m.index);
+    const a = block.lastIndexOf("\n", m.index - 1) + 1, b = block.indexOf("\n", m.index);
+    const line = block.slice(a, b < 0 ? block.length : b);
     if (lstrip(line).startsWith("|")) continue;
     const w = m[1].toLowerCase(), tw = m[2].toLowerCase();
     const total = tw in NUMBER_WORDS ? NUMBER_WORDS[tw] : Number(tw);
     if (!sizes.has(total) || !(NUMBER_WORDS[w] > 0 && NUMBER_WORDS[w] < total)) continue;
     out.push({ tok: m[1], num: NUMBER_WORDS[w], unit: "", scale: 1.0, tol: 0.5, dec: 0, neg: false, dollar: false, plus: false,
-      line, approx: false, unit_after: false, counts: true, table: false });
+      line, approx: false, unit_after: false, counts: true, table: false, pos: m.index });
   }
   return out;
 }
@@ -942,27 +1038,52 @@ const SIZE_BEFORE = rx(String.raw`(?i)(?:\bwithin|\bdiffer\w*\s+by|\bdifference\
 const FELL_MINUS = rx(String.raw`(?i)\b(?:fell|falls?|fallen|falling|declined|declines?|decreased|decreases?|dropped|` +
   String.raw`drops?|down|lost|shr[ai]nk|shrunk)\s+(?:by\s+)?(?:about\s+|nearly\s+|almost\s+)?$`);
 
+const LABEL_MEMO = new WeakMap<RegExp, Map<string, boolean>>();
+/** Does the block (with its caption, or the opening for "preliminary") say the values are flagged? Once per block. */
+function labelled(ctx: string, flag: string, pat: RegExp, lead: string): boolean {
+  let m = LABEL_MEMO.get(pat);
+  if (!m) LABEL_MEMO.set(pat, (m = new Map()));
+  const near = ctx + (flag === "preliminary" ? "\n" + lead : "");
+  let v = m.get(near);
+  if (v === undefined) {
+    if (m.size > 200) m.clear();
+    m.set(near, (v = !!search(pat, near)));
+  }
+  return v;
+}
+
 /** answer.md, the reply as it will be sent: every number in it is a registered fact as its format shows it (or a
  * published benchmark figure, or in audit_allow); it carries every disclosure line; flagged facts are labelled; it
  * reports the benchmark check. Returns [results, answer text]. */
 export function checkAnswer(base: string, facts: Facts, D: any): [Result[], string] {
+  MEMO = new Map();
+  try {
+    return answerChecks(base, facts, D);
+  } finally {
+    MEMO = new Map();
+  }
+}
+
+function answerChecks(base: string, facts: Facts, D: any): [Result[], string] {
   const p = path.join(base, "answer.md");
   if (!fs.existsSync(p)) {
     return [[["answer", false, "answer.md missing: pass the reply exactly as you will send it to audit_answer (answer)"]], ""];
   }
-  const text = AR.readTextFile(p);
-  facts = facts || {};
+  const text = AR.normalizeProse(AR.readTextFile(p));
+  facts = isObj(facts) ? facts : {};
   const out: Result[] = [];
-  let shown: Shown[] = Object.entries(facts).map(([name, f]) => [name, factDisplay(f || {}), f || {}] as [string, Disp | null, any])
+  let shown: Shown[] = Object.entries(facts).map(([name, f]) => [name, factDisplay(isObj(f) ? f : {}), isObj(f) ? f : {}] as [string, Disp | null, any])
     .filter(([, d]) => d) as Shown[];
   // a fact printed without its sign (fmt ...:abs) may stand in a table cell as printed or with its sign
   shown = shown.concat(shown.filter(([, d, f]) => d[0] < 0 && String(f.fmt || "").split(":").includes("abs"))
     .map(([name, d, f]) => [name, [Math.abs(d[0]), d[1], d[2]], f] as Shown));
   const bp = path.join(base, "exhibits", "benchmark.csv");     // a published figure the answer compares with
   const benchRows = fs.existsSync(bp) ? MA.readCsv(bp)[1] : [];
-  for (const r of benchRows) {
+  const opened = MA.openedLog(base);
+  const unbacked: Shown[] = [];      // published figures no saved page shows: they count for nothing
+  benchRows.forEach((r, j) => {
     const b = MA.benchNumber(r.published);
-    if (!b) continue;
+    if (!b) return;
     // a published figure keeps its kind when the row says it (percent or an amount), never rescaled
     const desc = `${r.published ?? ""} ${r.measure ?? ""} ${r.units ?? ""}`;
     let pct: boolean = PCT_DESC.test(desc);
@@ -971,20 +1092,28 @@ export function checkAnswer(base: string, facts: Facts, D: any): [Result[], stri
     let kind = pct && !amt ? "pubpct" : amt && !pct ? "pubnum" : "pub";
     if (kind === "pubpct" && /\bpoints?\b|\bpp\b/i.test(desc)) kind = "pubpp";
     const dec = b[1] < 0.5 ? pyRound(-Math.log10(2 * b[1])) : 0;
+    // the figure counts only when the page the cite tool saved from the row's url shows it
+    const page = r.url ? MA.snapshotsOf(base, String(r.url), opened).find((sn) => MA.pageShows(sn, String(r.published))) : undefined;
     const meta = { _source: `${r.source ?? ""} ${r.url ?? ""}`, _period: str(r.period || ""),
-      _measure: ["measure", "geography", "geo", "area", "state", "name", "label", "item", "series", "group"].map((c) => str(r[c] || "")).join(" ") };
-    shown.push([`published ${r.measure ?? ""}`, [b[0], kind, dec], meta]);
+      _measure: ["measure", "geography", "geo", "area", "state", "name", "label", "item", "series", "group"].map((c) => str(r[c] || "")).join(" "),
+      _line: j + 2, _page: page ? `${page.file} (${MA.origin(page.via)})` : "" };
+    const into = page ? shown : unbacked;
+    into.push([`published ${r.measure ?? ""}`, [b[0], kind, dec], meta]);
     // a figure published in thousands (or millions) may be written out: -179 thousand as "179,000"
     const per = /\b(thousands|millions)\b/i.exec(`${r.measure ?? ""} ${r.units ?? ""}`);
     if (per && kind !== "pubpct") {
       const k = per[1].toLowerCase() === "thousands" ? 3 : 6;
-      shown.push([`published ${r.measure ?? ""}`, [b[0] * 10 ** k, "pubnum", Math.max(0, dec - k)], meta]);
+      into.push([`published ${r.measure ?? ""}`, [b[0] * 10 ** k, "pubnum", Math.max(0, dec - k)], meta]);
     }
-  }
+  });
   const isFactName = (name: string) => Object.prototype.hasOwnProperty.call(facts, name);
   const factToks = new Set(shown.flatMap(([, , f]) => answerNumbers(str(f.text ?? "")).map((n) => n.tok.toLowerCase())));
-  const allowed = new Set((D.audit_allow || []).map((a: any) => allowKey(isObj(a) ? a.value : a)));
+  const allow = MA.allowList(D);
+  for (const problem of allow.problems) out.push(["answer", false, problem]);
+  const allowed = new Map(allow.entries.map((e) => [allowKey(e.value), e]));
+  const allowUsed = new Set<string>();
   const bad: string[] = [], unsigned: string[] = [], unattributed: string[] = [], misrow: string[] = [], wrongyear: string[] = [];
+  const unpaged: string[] = [];
   const unlabelled = new Map<string, string[]>();
   const misnamedL: string[] = [], unbound: string[] = [], cited = new Set<string>();
   const ents = entities(facts);
@@ -998,23 +1127,54 @@ export function checkAnswer(base: string, facts: Facts, D: any): [Result[], stri
       const first = unboundTable(block, shown, facts);
       if (first) unbound.push(first);
     }
+    const spans = sentenceSpans(block);
+    /** The number's own sentence (a window of it, in a very long one) and where the number is in it. */
+    const own = (n: Num): [string, number] | null => {
+      let pos = n.pos !== undefined && block.startsWith(n.tok, n.pos) ? n.pos : -1;
+      if (pos < 0) {
+        const i = at(block, n.tok);
+        if (i < 0) return null;
+        pos = i;
+      }
+      let lo = 0, hi = spans.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (spans[mid][0] <= pos) lo = mid;
+        else hi = mid - 1;
+      }
+      return around(block, spans[lo][0], spans[lo][1], pos, n.tok.length);
+    };
     for (const n of [...answerNumbers(block), ...tableWords(block), ...subsetWords(block, sizes)]) {
       n.table = isTable || !!n.table;              // a table under a caption line too
-      if (allowed.has(allowKey(n.tok))) continue;
+      const ak = allowKey(n.tok);
+      if (allowed.has(ak)) {
+        allowUsed.add(ak);
+        continue;
+      }
       // a count with its noun ("3 months", "12 states") is no percent: it cannot be a pct, pp or bp fact
       const counted = !n.unit && !!n.counts;
-      const hits = shown.filter(([name, d, f]) => matches(n, ...d) && !(n.plus && below0(f))
-        && !(counted && isFactName(name) && ["pct", "pp", "bp"].includes(d[1]))).map(([name, , f]) => [name, f] as [string, any]);
+      const fits = ([name, d, f]: Shown) => matches(n, ...d) && !(n.plus && below0(f))
+        && !(counted && isFactName(name) && ["pct", "pp", "bp"].includes(d[1]));
+      const hits = shown.filter(fits).map(([name, , f]) => [name, f] as [string, any]);
       const tokLow = n.tok.toLowerCase();
-      if (!hits.length && !factToks.has(tokLow)) bad.push(n.tok);
+      if (!hits.length && !factToks.has(tokLow)) {
+        if (unbacked.some(fits)) unpaged.push(n.tok);
+        else bad.push(n.tok);
+      }
       const fhits = hits.filter(([name]) => isFactName(name)).map(([, f]) => f);
       if (fhits.length === 1) for (const [name] of hits) if (isFactName(name)) cited.add(name);
+      if (hits.length) {
+        MA.basis("answer", n.tok, fhits.length ? "registered fact" : "published figure on a saved page",
+          hits.slice(0, 4).map(([name, f]) => (isFactName(name) ? name : `${name} (benchmark.csv line ${f._line}; ${f._page})`)).join(", "));
+      } else if (factToks.has(tokLow)) MA.basis("answer", n.tok, "registered fact", "as a fact's text prints it");
       if (hits.length && !fhits.length && !factToks.has(tokLow) && !attributed(block, n, isTable, hits.map(([, f]) => f._source ?? ""))) {
         unattributed.push(n.tok);                 // a published figure passed off as the analysis's own
       }
-      const sent0 = sentences(block).filter((x) => has(x, n.tok));
-      const spots: [string, number][] = [];
-      for (const x of sent0) for (const m of finditer(tokRe(n.tok), x)) spots.push([x, m.index]);
+      const mine = own(n);
+      const sx = mine ? mine[0] : "", si = mine ? mine[1] : 0;
+      const sent0 = mine ? [sx] : [];
+      const spots: [string, number][] = mine ? [[sx, si]] : [];
+      const after0 = sx.slice(si + n.tok.length);
       if (fhits.length && !isTable && !n.table && spots.some(([x, i]) => wrongYear(x.slice(i + n.tok.length).slice(0, 40), fhits)
         || wrongYear(yearBefore(x.slice(0, i), x.slice(i + n.tok.length)), fhits))) {
         const pub = hits.filter(([name, f]) => !isFactName(name) && pubYearFits(f._period ?? "", spots, n.tok)).map(([, f]) => f._source ?? "");
@@ -1032,26 +1192,25 @@ export function checkAnswer(base: string, facts: Facts, D: any): [Result[], stri
         .map(([, f]) => f._source ?? "");
       if (isTable && fhits.length && !rowOk(n, fhits, facts) && !(pubSrcs.length && attributed(block, n, true, pubSrcs))) misrow.push(n.tok);
       const dhits = fhits.length && !n.table ? dated(sent0, n, fhits) : fhits;   // the sentence's year
-      const atx = (x: string) => at(x, n.tok);
-      if (fhits.length && !n.neg && !n.table && dhits.every((f) => value(f) > 0)
-        && (sent0.some((x) => search(FELL_BEFORE, x.slice(Math.max(0, atx(x) - 25), atx(x))))
-          || (dhits.every(isChange) && sent0.some((x) => match(LOWER_AFTER, x.slice(atx(x) + n.tok.length)))))
+      if (fhits.length && !n.neg && !n.table && dhits.every((f) => value(f) > 0) && mine
+        && (search(FELL_BEFORE, sx.slice(Math.max(0, si - 25), si))
+          || (dhits.every(isChange) && match(LOWER_AFTER, after0)))
         && !dhits.some((f) => search(SIZE_LABEL, str(f.label ?? "") + " " + str(f.derivation ?? "")))) {
         unsigned.push(n.tok);                     // "down 0.8" for a rise of 0.8
       }
       if (fhits.length && !n.neg && !n.table && dhits.every(negative) && n.num !== 0
         && !(n.unit === "" && n.num <= 12 && Number.isInteger(n.num))) {
-        const sl = sentences(block).filter((x) => has(x, n.tok));
-        const sent = sl.length ? sl : [block];
+        const sent = mine ? [sx] : [block];
+        const ix = mine ? si : Math.max(at(block, n.tok), 0);
         // the words just before the number say its direction ("Virginia rose 25,600"); else the sentence
-        const near = sent.filter((x) => has(x, n.tok)).map((x) => x.slice(Math.max(0, atx(x) - 60), atx(x)));
+        const near = sent.map((x) => x.slice(Math.max(0, ix - 60), ix));
         // or just after it ("426 fewer pages", "0.3 points lower")
-        const after = sent.filter((x) => has(x, n.tok)).map((x) => x.slice(atx(x) + n.tok.length, atx(x) + n.tok.length + 30));
+        const after = sent.map((x) => x.slice(ix + n.tok.length, ix + n.tok.length + 30));
         const upNear = near.some((w) => search(UP_WORDS, w) && !search(DOWN_WORDS, w));
         let down = [...near, ...after].some((w) => search(DOWN_WORDS, w));
         if (!down) {                  // a fall word earlier in the sentence with no rise word after it
           for (const x of sent) {
-            const pre = x.slice(0, Math.max(atx(x), 0));
+            const pre = x.slice(0, ix);
             const last = finditer(DOWN_WORDS, pre);
             if (last.length && !search(UP_WORDS, pre.slice(end(last[last.length - 1])))) down = true;
           }
@@ -1061,17 +1220,16 @@ export function checkAnswer(base: string, facts: Facts, D: any): [Result[], stri
         const size = near.some((w) => search(SIZE_BEFORE, w));
         const upAfter = after.some((w) => match(UP_AFTER, w));
         if ((upNear && !cmpAfter) || upAfter || (!down && !size)) unsigned.push(n.tok);   // "rose 4.2" for -4.2
-      } else if (fhits.length && !n.neg && !n.table && n.num !== 0
+      } else if (fhits.length && !n.neg && !n.table && n.num !== 0 && mine
         && dhits.every((f) => below0(f) && String(f.fmt || "").split(":").includes("abs"))) {
         // a fall printed without its sign (fmt ...:abs) may carry no fall word, but never a rise word
-        const close = sentences(block).filter((x) => has(x, n.tok)).map((x) => x.slice(Math.max(0, atx(x) - 25), atx(x)));
-        if (close.some((w) => search(UP_WORDS, w) && !search(DOWN_WORDS, w))) unsigned.push(n.tok);
+        const w = sx.slice(Math.max(0, si - 25), si);
+        if (search(UP_WORDS, w) && !search(DOWN_WORDS, w)) unsigned.push(n.tok);
       }
-      if (fhits.length && n.neg && !n.table && sent0.some((x) => search(FELL_MINUS, x.slice(Math.max(0, atx(x) - 30), atx(x))))) {
+      if (fhits.length && n.neg && !n.table && mine && search(FELL_MINUS, sx.slice(Math.max(0, si - 30), si))) {
         unsigned.push(n.tok);                     // "fell -8.3 percent": a fall word and a minus sign
       }
       for (const [flag, pat] of Object.entries(FLAG_WORDS)) {   // every reading of this number is flagged: say so here
-        const near = ctx + (flag === "preliminary" ? "\n" + lead : "");
         const agg = (xs: any[]) => (flag === "preliminary" ? xs.some((f) => f[flag]) : xs.every((f) => f[flag]));
         let flagged = agg(fhits);
         const pub = hits.filter(([name]) => !isFactName(name)).map(([, f]) => f._source ?? "");
@@ -1080,12 +1238,22 @@ export function checkAnswer(base: string, facts: Facts, D: any): [Result[], stri
           const exact = fhits.filter((f) => ((factDisplay(f) || [0, "", 0])[2] || 0) <= (n.dec ?? 0));
           flagged = exact.length ? agg(exact) : false;
         }
-        if (fhits.length && flagged && !search(pat, near)) {
+        if (fhits.length && flagged && !labelled(ctx, flag, pat, lead)) {
           if (!unlabelled.has(flag)) unlabelled.set(flag, []);
           unlabelled.get(flag)!.push(n.tok);
         }
       }
     }
+  }
+  for (const e of allow.entries) {
+    const used = allowUsed.has(allowKey(e.value));
+    MA.basis("answer", e.value, "allowed number (audit_allow)", e.reason + (used ? "" : "; not in the answer"));
+    out.push(["answer", true, `audit_allow: ${e.value} (${e.reason.slice(0, 80)})${used ? "" : ", not in answer.md"}`]);
+  }
+  if (unpaged.length) {
+    out.push(["answer", false, `answer.md: ${[...new Set(unpaged)].join(", ")} match only published figures in benchmark.csv ` +
+      "that no page saved with the cite tool shows: open the row's url with cite (or pass the page's text to cite) so the " +
+      "published figure is on the saved page, or register the number as a fact"]);
   }
   const okTies = new Set((D.rounding_ties_ok || []).map((t: any) => str(isObj(t) ? t.fact : t)));
   const ties = sorted([...cited].filter((n) => !okTies.has(n) && (facts[n] || {}).source && toFloat(facts[n].value) !== null
@@ -1167,22 +1335,20 @@ export function checkAnswer(base: string, facts: Facts, D: any): [Result[], stri
   return [out, text];
 }
 
-/** Tables read by hand from an agency page: each row of published/<name>.csv names its page and date. */
-export function checkPublished(base: string): [string, boolean, string, string[]][] {
-  const d = path.join(base, "published");
-  const out: [string, boolean, string, string[]][] = [];
-  for (const f of fs.existsSync(d) && fs.statSync(d).isDirectory() ? fs.readdirSync(d).sort() : []) {
-    if (!f.toLowerCase().endsWith(".csv")) continue;
-    const [head, rows] = MA.readCsv(path.join(d, f));
-    const missing = ["source_url", "accessed"].filter((c) => !head.includes(c));
-    const blank = rows.filter((r) => !String(r.source_url || "").startsWith("http") || !/^\d{4}-\d{2}-\d{2}$/.test(strip(String(r.accessed || "")))).length;
-    const ok = rows.length > 0 && !missing.length && !blank;
-    const msg = ok ? `published/${f}: ${rows.length} rows read from agency pages, each with its source_url and accessed date`
-      : `published/${f}: every row needs source_url (the page) and accessed (YYYY-MM-DD)` +
-        (missing.length ? `; missing columns ${repr(missing)}` : rows.length ? `; ${blank} row(s) lack them` : "; no rows");
-    out.push([f, ok, msg, sorted(new Set(rows.map((r) => String(r.source_url || ""))))]);
+export const checkPublished = MA.checkPublished;
+
+/** facts.json as an object of fact records; a file that is not one is a failure, not a crash. */
+export function readFactsFile(fpath: string): [Facts, string | null] {
+  if (!fs.existsSync(fpath)) return [{}, null];
+  if (!fs.statSync(fpath).isFile()) return [{}, "facts.json is not a file"];
+  let v: unknown;
+  try {
+    v = JSON.parse(AR.readTextFile(fpath));
+  } catch {
+    return [{}, "facts.json is not valid JSON: register the facts again with the facts tool"];
   }
-  return out;
+  if (!isObj(v)) return [{}, "facts.json must be an object of facts by name: register the facts again with the facts tool"];
+  return [v, null];
 }
 
 export async function audit(out: string, online = false, rerunIt = false, rerunUntil?: number): Promise<Result[]> {
@@ -1195,9 +1361,10 @@ export async function audit(out: string, online = false, rerunIt = false, rerunU
   }
   const D = MA.merged(base);
   const fpath = path.join(base, "facts.json");
-  const facts: Facts = fs.existsSync(fpath) ? JSON.parse(AR.readTextFile(fpath)) || {} : {};
-  if (!Object.keys(facts).length) res("facts", false, "facts.json missing or empty: register every number the answer cites (the facts tool)");
-  for (const name of sorted(Object.keys(facts))) res("facts", ...MA.checkFact(name, facts[name] || {}, base));
+  const [facts, factsProblem] = readFactsFile(fpath);
+  if (factsProblem) res("facts", false, factsProblem);
+  else if (!Object.keys(facts).length) res("facts", false, "facts.json missing or empty: register every number the answer cites (the facts tool)");
+  for (const name of sorted(Object.keys(facts))) res("facts", ...MA.checkFact(name, facts[name], base, facts));
 
   const [ans, answerText] = checkAnswer(base, facts, D);
   results.push(...ans, ...MA.checkMethod(D, base, facts), ...MA.checkBenchmark(base, facts));
@@ -1220,6 +1387,7 @@ export async function audit(out: string, online = false, rerunIt = false, rerunU
     const [rel] = PS.provenance(base, sid, {});
     res("vintage", !!rel, rel ? `${sid}: provenance ${rel}` : `${sid}: no provenance file in data/${sid}/ (request.json): the ` +
       "retrieval date cannot be stated");
+    results.push(...MA.checkDataFolder(base, sid));
   }
   const pubUrls: string[] = [];
   for (const [, ok, msg, urlsHere] of checkPublished(base)) {
@@ -1242,9 +1410,25 @@ export async function audit(out: string, online = false, rerunIt = false, rerunU
   return results;
 }
 
+const SOFT_BASIS = /prose with evidence|allowed number|text supplied|not verifiable|published figure|clearance/;
+
+/** The passes that rest on something other than fetched data: prose derivations with their evidence, allowed
+ * numbers, pages whose text the model supplied, published figures, unverifiable data folders, clearances. */
+export function softBases(bases: MA.Basis[]): MA.Basis[] {
+  const seen = new Set<string>();
+  return bases.filter((b) => {
+    const k = `${b.check}\u0000${b.item}\u0000${b.basis}`;
+    if (!SOFT_BASIS.test(b.basis) || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
 /** The lines audit_answer.py prints: one [PASS]/[FAIL] line per check, the failures (and the benchmark counts),
- * notes on what the answer must disclose, then AUDIT PASSED or AUDIT FAILED (n problems). */
-export function printed(results: Result[], checks: string[], answerText = "", notes: string[] = []): { lines: string[]; verdict: string; passed: boolean } {
+ * notes on what the answer must disclose, what the passes rest on beyond fetched data, whether the replication was
+ * run, then AUDIT PASSED or AUDIT FAILED (n problems). */
+export function printed(results: Result[], checks: string[], answerText = "", notes: string[] = [],
+  o: { bases?: MA.Basis[]; rerun?: boolean } = {}): { lines: string[]; verdict: string; passed: boolean } {
   const lines: string[] = [];
   const fails = results.filter(([, ok]) => !ok);
   for (const name of [...new Set([...checks, ...results.map(([c]) => c)])]) {
@@ -1260,11 +1444,20 @@ export function printed(results: Result[], checks: string[], answerText = "", no
     if (ok && (msg.includes("disclose") || msg.includes("opening paragraph of the answer"))) {
       const line = msg.includes("disclose in the answer: ") ? strip(msg.split("disclose in the answer: ").slice(1).join("disclose in the answer: ")).toLowerCase() : "";
       if (line && low.includes(line)) continue;
-      if (msg.includes("opening paragraph of the answer") && low && !results.some(([c, o]) => c === "disclosures" && !o)) continue;
+      if (msg.includes("opening paragraph of the answer") && low && !results.some(([c, o2]) => c === "disclosures" && !o2)) continue;
       lines.push(`note: ${redact(msg)}`);
     }
   }
   for (const n of notes) lines.push(`note: ${redact(n)}`);
+  const soft = softBases(o.bases || []);
+  if (soft.length) {
+    lines.push("passed on (not fetched data alone):");
+    for (const b of soft.slice(0, 25)) lines.push(`    - ${b.check} ${redact(b.item)}: ${b.basis}${b.detail ? ` (${redact(b.detail).slice(0, 160)})` : ""}`);
+    if (soft.length > 25) lines.push(`    - and ${soft.length - 25} more (see the audit record)`);
+  }
+  if (o.rerun === false) {
+    lines.push("replication: not run (rerun: true replays every exhibit recipe and fact; the verdict does not cover it)");
+  }
   const verdict = "AUDIT " + (!fails.length ? "PASSED" : `FAILED (${fails.length} problems)`);
   lines.push(verdict);
   return { lines, verdict, passed: !fails.length };

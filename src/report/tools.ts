@@ -9,7 +9,8 @@ import type { ToolDef } from "../toolkit.js";
 import * as AA from "./audit_answer.js";
 import * as AR from "./audit_report.js";
 import { build, BuildError } from "./build_report.js";
-import { NOTES, type Result } from "./method_audit.js";
+import { newTrail, withTrail, type Result } from "./method_audit.js";
+import { writeAuditRecord } from "./record.js";
 import { SourceError } from "./policyset.js";
 import { scanWorkspace } from "./scan_secrets.js";
 import { styleCheck } from "./style_check.js";
@@ -101,12 +102,16 @@ export async function auditAnswerTool(s: Session, a: { answer: string; online?: 
   fs.writeFileSync(p, a.answer.endsWith("\n") ? a.answer : a.answer + "\n", "utf8");
   const until = rerunDeadline(s, a.rerun);
   return guarded(async () => {
-    NOTES.length = 0;
-    const results = await AA.audit(s.workspace, !!a.online, !!a.rerun, until);
-    const out = AA.printed(results, AA.CHECKS, a.answer, NOTES);
-    return { status: "ok", summary: out.verdict, passed: out.passed, check_counts: counts(results),
-      checks: checks(results, a.verbose), report: out.lines.join("\n"), files: [p], notes: [...NOTES],
-      next: out.passed ? "Send the answer exactly as audited (with every disclosure line it carries)."
+    const trail = newTrail();                     // this call's own notes and bases (concurrent audits never mix)
+    const results = await withTrail(trail, () => AA.audit(s.workspace, !!a.online, !!a.rerun, until));
+    const out = AA.printed(results, AA.CHECKS, a.answer, trail.notes, { bases: trail.bases, rerun: !!a.rerun });
+    const rec = writeAuditRecord(s.workspace, "answer", { results, trail, verdict: out.verdict, passed: out.passed,
+      rerun: !!a.rerun, online: !!a.online });
+    return { status: "ok", summary: out.verdict, passed: out.passed, replication: a.rerun ? "run" : "not run",
+      check_counts: counts(results), checks: checks(results, a.verbose), report: out.lines.join("\n"),
+      audit_record: rec.record, answer_sha256: rec.answer_sha256, files: [p, rec.record, rec.latest], notes: [...trail.notes],
+      next: out.passed ? "Send the answer exactly as audited (with every disclosure line it carries)." +
+        (a.rerun ? "" : " The replication was not run: call again with rerun: true before calling the answer replicated.")
         : "Fix every FAIL (each message says what to do), then call audit_answer again with the revised reply. Never send an answer that failed." };
   }, "audit_answer");
 }
@@ -143,13 +148,16 @@ export async function auditReportTool(s: Session, a: { online?: boolean; rerun?:
   readReport(s);
   const until = rerunDeadline(s, a.rerun);
   return guarded(async () => {
-    NOTES.length = 0;
-    const results = await AR.audit(path.join(s.workspace, "report.json"), undefined, !!a.online, !!a.rerun, until);
-    const out = AA.printed(results, AR.CHECKS, "", NOTES);
-    return { status: "ok", summary: out.verdict, passed: out.passed, check_counts: counts(results),
-      checks: checks(results, a.verbose), report: out.lines.join("\n"), files: [path.join(s.workspace, "report.html")],
-      notes: [...NOTES],
-      next: out.passed ? "Hand the report and replication_package.zip to the user."
+    const trail = newTrail();
+    const results = await withTrail(trail, () => AR.audit(path.join(s.workspace, "report.json"), undefined, !!a.online, !!a.rerun, until));
+    const out = AA.printed(results, AR.CHECKS, "", trail.notes, { bases: trail.bases, rerun: !!a.rerun });
+    const rec = writeAuditRecord(s.workspace, "report", { results, trail, verdict: out.verdict, passed: out.passed,
+      rerun: !!a.rerun, online: !!a.online });
+    return { status: "ok", summary: out.verdict, passed: out.passed, replication: a.rerun ? "run" : "not run",
+      check_counts: counts(results), checks: checks(results, a.verbose), report: out.lines.join("\n"),
+      audit_record: rec.record, files: [path.join(s.workspace, "report.html"), rec.record, rec.latest], notes: [...trail.notes],
+      next: out.passed ? "Hand the report and replication_package.zip to the user." +
+        (a.rerun ? "" : " The replication was not run: call again with rerun: true before calling the report replicated.")
         : "Fix every FAIL (build_report with patch, or with no report after editing facts or exhibits), then audit_report again." };
   }, "audit_report");
 }
@@ -177,7 +185,9 @@ export const TOOLS: ToolDef[] = [
       "across years state nominal or real, the method record (questions, literature, disclosures, references opened, " +
       "assumptions, sensitivity, data needs, benchmark), provenance, links (online: true requests them) and secrets; " +
       "rerun: true replays every exhibit recipe and fact. Returns one line per check, the failures with their messages " +
-      "(verbose: every check), and \"AUDIT PASSED\" only when nothing fails. Send the answer only after it passes.",
+      "(verbose: every check), what the passes rest on beyond fetched data, whether the replication ran, and \"AUDIT " +
+      "PASSED\" only when nothing fails; each call writes an audit record (audit/latest-answer.json, with the answer's " +
+      "SHA-256). Send the answer only after it passes.",
     inputSchema: {
       answer: z.string().describe("The reply as it will be sent (Markdown)"),
       online: z.boolean().optional().describe("Also request every external link"),
@@ -214,13 +224,14 @@ export const TOOLS: ToolDef[] = [
       "true requests them), the page (up to date, disclaimer, nothing external, no raw markup), vintage, each source's " +
       "notices and audit hooks, clearances, secrets, style, chartbook structure, the method record, benchmarks and the " +
       "replication package; rerun: true replays every exhibit recipe and fact. Returns one line per check, the failures " +
-      "with their messages (verbose: every check), and \"AUDIT PASSED\" only when nothing fails.",
+      "with their messages (verbose: every check), what the passes rest on beyond fetched data, whether the replication " +
+      "ran, and \"AUDIT PASSED\" only when nothing fails; each call writes an audit record (audit/latest-report.json).",
     inputSchema: {
       online: z.boolean().optional().describe("Also request every external link"),
       rerun: z.boolean().optional().describe("Replay every exhibit recipe and recompute every fact"),
       verbose: z.boolean().optional().describe("List every check, not only the failures"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
     handler: auditReportTool,
   },
   {

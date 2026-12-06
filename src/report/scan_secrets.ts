@@ -17,7 +17,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { unzipSync } from "fflate";
+import { ArchiveTooLarge, unzipLimited } from "../core/tabular.js";
 import { findKey, secretValues } from "../core/keys.js";
 import { CREDENTIAL_PATTERNS } from "../core/secret_patterns.js";
 import type { Policy } from "../core/policy.js";
@@ -181,13 +181,15 @@ export function scanFile(p: string, keys: string[] | string = [], hex32 = false,
   let hits = scanChunks(fileChunks(p), p, ks, hex32 && !pdf && hexRule(rel || p, quiet), patterns);
   if (isZip(p)) {                                          // members are compressed: scan them decompressed too
     try {
-      const z = unzipSync(fs.readFileSync(p));
+      const z = unzipLimited(fs.readFileSync(p));
       for (const [name, data] of Object.entries(z)) {
         if (name.endsWith("/")) continue;
         hits = hits.concat(scanChunks(bufferChunks(data), `${p}!${name}`, ks, hex32 && hexRule(name, quiet)));
       }
-    } catch {
-      // a damaged archive: its raw bytes were scanned above
+    } catch (e) {
+      // too large to unpack: its members cannot be checked, so the scan fails; a damaged archive: its raw bytes were
+      // scanned above
+      if (e instanceof ArchiveTooLarge) hits.push(`${p}: members not scanned (the archive would unpack beyond the size limit)`);
     }
   }
   return [...new Set(hits)].sort();

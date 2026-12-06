@@ -48,7 +48,9 @@ const SENS = "parameter,base,alternative,headline_base,headline_alt,conclusion_c
 const BENCH = "measure,period,computed,published,source\nslope,2024,0.5,0.5,Test Agency\n";
 const FACTS: any = {
   slope: { value: 0.5, source: "exhibits/trend.csv", where: { year: "2024" }, column: "slope", pack: "bls", headline: true },
-  slope_incl: { value: 0.42, derivation: "trend refit with top-coded rows included", pack: "bls" } };
+  // read from the sensitivity table's cell (a prose derivation with no checkable evidence fails the audit)
+  slope_incl: { value: 0.42, source: "exhibits/sensitivity.csv", where: { parameter: "top_code" }, column: "headline_alt",
+    pack: "bls" } };
 const HANDBOOK = "<html><body><h1>Handbook</h1><p>Wages are deflated with the CPI-U.</p></body></html>";
 const ANSWER = "The 2024 slope was 0.5 (BLS, retrieved 2026-10-20; subject to revision), the same as the published figure. " +
   "BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.\n";
@@ -85,6 +87,9 @@ beforeEach(() => {
   write(P("exhibits", "sensitivity.csv"), SENS);
   write(P("exhibits", "benchmark.csv"), BENCH);
   snapshot("https://example.org/hb", "cpi_hb", HANDBOOK);
+  // the agency pages the benchmark rows quote (a published figure counts only when its page, saved by cite, shows it)
+  snapshot("https://x.gov", "x_gov", "<p>Published: 0.5; $770; 137,100; 1 percent; -45; -50; 2; 254; 170; 8.0.</p>");
+  snapshot("https://x.gov/?id=1", "x_gov_1", "<p>Federal contribution: -0.11</p>");
 });
 afterEach(() => fs.rmSync(out, { recursive: true, force: true }));
 
@@ -501,7 +506,8 @@ describe("answer gate", () => {
     const f224 = disp({ value: 22.4, fmt: "pct100:1" });
     expect(A.matches(A.answerNumbers("22 percent")[0], ...f224)).toBe(false);
     expect(A.matches(A.answerNumbers("about 22 percent")[0], ...f224)).toBe(true);
-    expect(toks("above the 15 to 20 percent range; about 45 to 48 percent; rose from 3 to 5 percent")).toEqual(["3", "5 percent"]);
+    // an approximate range is still two published numbers: both ends are checked
+    expect(toks("above the 15 to 20 percent range; about 45 to 48 percent; rose from 3 to 5 percent")).toEqual(["45", "48 percent", "3", "5 percent"]);
     expect(A.at("against 30.6 percent and 0.6 percent", "0.6 percent")).toBe(25);
     const m13 = disp({ value: -13.0, fmt: "pct100:0" });
     expect(A.matches(A.answerNumbers("13 of the 15 departments")[0], ...m13)).toBe(false);
@@ -526,6 +532,8 @@ describe("answer gate", () => {
     expect(r[0][1]).toBe(false);
     expect(r[0][2]).toContain("1 row(s)");
     write(P("published", "dash.csv"), "state,employees,source_url,accessed\nMD,121612,https://data.opm.gov/x,2026-10-21\n");
+    expect(A.checkPublished(out).map((x) => [x[1], x[3]])).toEqual([[false, ["https://data.opm.gov/x"]]]);   // no snapshot
+    snapshot("https://data.opm.gov/x", "opm_x", "<td>Maryland</td><td>121,612</td>");
     expect(A.checkPublished(out).map((x) => [x[1], x[3]])).toEqual([[true, ["https://data.opm.gov/x"]]]);
     fs.rmSync(P("published"), { recursive: true });
     // a published benchmark figure is quoted at its published precision, never a coarser rounding
@@ -694,7 +702,8 @@ describe("answer gate", () => {
     expect(toks("Statements of January 17 and 21, 2025; 2 U.S.C. 653; 40 CFR 60.5; Montgomery (24031); usa:20; SuDoc " +
       "Y 4.J 89/2:; budget function 900; Somerset's 10.7 percent; U.S. 4.1 percent; S. 5 passed; " +
       "standard error 9.9 percentage points; HTTP 403; On March 3, 12 states")).toEqual(["10.7 percent", "4.1 percent", "9.9 percentage points", "12"]);
-    expect(toks("| 0301 | Misc | 24,530 |\n\nSeries 0343 and code 1802; `2210` but `22.3%`")).toEqual(["24,530", "22.3%"]);
+    // a number in backticks is read like any other (only a whole band label such as `65 or more` is a name)
+    expect(toks("| 0301 | Misc | 24,530 |\n\nSeries 0343 and code 1802; `2210` but `22.3%`")).toEqual(["24,530", "2210", "22.3%"]);
     expect(A.allowKey("90 percent")).toBe(A.allowKey("90-percent"));
     expect(A.allowKey("90")).not.toBe(A.allowKey("90 percent"));
     const F = copy(FACTS);

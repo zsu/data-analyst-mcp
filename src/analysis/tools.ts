@@ -163,7 +163,7 @@ export const TOOLS: ToolDef[] = [
       "(add) is one cell of a saved CSV: table (exhibits/<x>.csv, data/<id>/<t>.csv or published/<x>.csv), where (the row's " +
       "key values, matched to the CSV's own text) and column; its value is read from the cell. A derived fact (derived) has " +
       "a derivation: written as an expression over fact names (\"deaths_2024 / deaths_2020 - 1\") it is computed here, so " +
-      "leave value out (an expression naming a fact that is not registered is refused); a prose derivation needs value. Refuses empty cells and NaN, an ambiguous pack, unknown formats and " +
+      "leave value out (an expression naming a fact that is not registered is refused); a prose derivation needs value, and the audit passes it only with evidence: a cited page ([@id]) that shows the value, or a named data/<id>/ or exhibits/ CSV holding it. Refuses empty cells and NaN, an ambiguous pack, unknown formats and " +
       "units slips (a share given to pct100, millions given to usd_b ...); nothing is saved when any fact is refused. " +
       "Returns this call's facts with their text (the value as the answer prints it: quote it exactly) and notes " +
       "(rounding ties); with no arguments, every fact registered so far. A standard error is read from a cell, never " +
