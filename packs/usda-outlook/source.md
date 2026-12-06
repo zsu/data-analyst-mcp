@@ -127,7 +127,9 @@ income, baseline). Limit used: one request per second. The usda.gov WASDE web pa
 works around a 403. `fetch` downloads the files; the ERS file links change media ids and are read from the pages
 each run.
 
-Manual (a browser; `manual_bundle` writes the links to INSTRUCTIONS.md): WASDE, open
+Manual (a browser; `manual_bundle` writes the links to INSTRUCTIONS.md, read from ESMIS and the ERS pages as `fetch`
+reads them: the newest WASDE month, the release, summary and archive files, the baseline edition's ZIP; when a page
+cannot be read, the link is the page or this month's CSV name, with a note): WASDE, open
 `https://www.usda.gov/sites/default/files/documents/oce-wasde-report-data-YYYY-MM.csv` for the month (or the
 Historical WASDE Report Data page for the consolidated CSV); farm income, open the data-files page
 (https://www.ers.usda.gov/data-products/farm-income-and-wealth-statistics/data-files-us-and-state-level-farm-income-and-wealth-statistics)
