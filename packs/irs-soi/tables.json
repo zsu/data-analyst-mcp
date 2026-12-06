@@ -1,6 +1,6 @@
 {
- "checked": "2026-11-08",
- "note": "Catalog of the SOI published tables the irs-soi `table` endpoint reads. `index` is the page (or pages) that links the files; `file` is a case-insensitive regular expression on a linked file name, its first group the two-digit year. `overrides` adds a year's file where the page links the wrong one. `whole_series`: one file holds every year (read the latest edition).",
+ "checked": "2026-12-06",
+ "note": "Catalog of the SOI published tables the irs-soi `table` endpoint reads. `index` is the page (or pages) that links the files; `file` is a case-insensitive regular expression on a linked file name, its first group the two-digit year. `overrides` adds a year's file where the page links the wrong one. `whole_series`: one file holds every year (read the latest edition). `other_numbering`: the same items published under another table number (the SOI Bulletin tables of 1995-2011 beside Publication 1304 Tables 1.4, 2.1, 2.5, 3.1, 3.1A, 3.3, 3.4, 3.5, 3.6, as the index pages list them); a year the table has no file for is read from that numbering's file, its rows marked with that table's id.",
  "tables": [
   {
    "id": "in_1.1",
@@ -30,10 +30,11 @@
    "number": "1.4",
    "title": "All returns: sources of income, adjustments, deductions, exemptions and tax items, by size of AGI",
    "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-size-of-adjusted-gross-income",
-   "file": "^(\\d\\d)in14(ar)?\\.xls$",
+   "file": "^(\\d\\d)in14(ar|si)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1995,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_bul_1"
   },
   {
    "id": "in_1.4A",
@@ -77,7 +78,8 @@
    "file": "^(\\d\\d)in21(id)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1993,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_bul_3"
   },
   {
    "id": "in_2.3",
@@ -99,7 +101,8 @@
    "file": "^(\\d\\d)in25(ic)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1996,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_bul_4"
   },
   {
    "id": "in_2.7",
@@ -121,7 +124,8 @@
    "file": "^(\\d\\d)in31(mt)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1997,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_rates_4a"
   },
   {
    "id": "in_3.1A",
@@ -132,7 +136,8 @@
    "file": "^(\\d\\d)in31amt\\.xls$",
    "year_type": "tax year",
    "first_year": 2008,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_rates_4b"
   },
   {
    "id": "in_3.2",
@@ -154,7 +159,8 @@
    "file": "^(\\d\\d)in33(ar)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1996,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_bul_2"
   },
   {
    "id": "in_3.4",
@@ -165,7 +171,8 @@
    "file": "^(\\d\\d)in34(tr|mt)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1996,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_rates_1"
   },
   {
    "id": "in_3.5",
@@ -176,7 +183,8 @@
    "file": "^(\\d\\d)in35(tr|mt)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1996,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_rates_2"
   },
   {
    "id": "in_3.6",
@@ -187,7 +195,120 @@
    "file": "^(\\d\\d)in36(tr|mt|ms)?\\.xls$",
    "year_type": "tax year",
    "first_year": 1996,
-   "last_year_verified": 2023
+   "last_year_verified": 2023,
+   "other_numbering": "in_rates_3"
+  },
+  {
+   "id": "in_bul_1",
+   "product": "individual (SOI Bulletin, Individual Income Tax Returns)",
+   "number": "B1",
+   "title": "All returns: sources of income, adjustments, deductions and exemptions, by size of AGI",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-size-of-adjusted-gross-income",
+   "file": "^((\\d\\d)in01(ar|ag)|indt1)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_1.4",
+   "overrides": {
+    "1998": "indt1.xls"
+   },
+   "override_why": "the page also links 98in01ar.xls for 1998, a table of income by gender and age"
+  },
+  {
+   "id": "in_bul_2",
+   "product": "individual (SOI Bulletin, Individual Income Tax Returns)",
+   "number": "B2",
+   "title": "All returns: tax liability, tax credits and tax payments, by size of AGI",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-size-of-adjusted-gross-income",
+   "file": "^((\\d\\d)in02(ar|ag)|indt2)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_3.3"
+  },
+  {
+   "id": "in_bul_3",
+   "product": "individual (SOI Bulletin, Individual Income Tax Returns)",
+   "number": "B3",
+   "title": "Returns with itemized deductions: itemized deductions by type and by size of AGI",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-size-of-adjusted-gross-income",
+   "file": "^((\\d\\d)in03(id|ag|ga)|indt3)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_2.1"
+  },
+  {
+   "id": "in_bul_4",
+   "product": "individual (SOI Bulletin, Individual Income Tax Returns)",
+   "number": "B4",
+   "title": "Returns with earned income credit, by size of AGI",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-size-of-adjusted-gross-income",
+   "file": "^((\\d\\d)in04(ic|ag)|indt4)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_2.5"
+  },
+  {
+   "id": "in_rates_1",
+   "product": "individual (SOI Bulletin, Individual Income Tax Rates and Tax Shares)",
+   "number": "R1",
+   "title": "All returns: tax classified by marginal tax rate and by filing status",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-tax-rate-and-income-percentile",
+   "file": "^(\\d\\d)in01(tr|sr|mt|ty)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_3.4"
+  },
+  {
+   "id": "in_rates_2",
+   "product": "individual (SOI Bulletin, Individual Income Tax Rates and Tax Shares)",
+   "number": "R2",
+   "title": "All returns: tax generated, by tax rate and by size of AGI",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-tax-rate-and-income-percentile",
+   "file": "^(\\d\\d)in02(tr|sr|mt|ty)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_3.5"
+  },
+  {
+   "id": "in_rates_3",
+   "product": "individual (SOI Bulletin, Individual Income Tax Rates and Tax Shares)",
+   "number": "R3",
+   "title": "Returns with modified taxable income: taxable income and tax, by tax rate and by filing status",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-tax-rate-and-income-percentile",
+   "file": "^(\\d\\d)in03(tr|ts|sr|mt|ty)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_3.6"
+  },
+  {
+   "id": "in_rates_4a",
+   "product": "individual (SOI Bulletin, Individual Income Tax Rates and Tax Shares)",
+   "number": "R4a",
+   "title": "Returns with modified taxable income: AGI and tax items, by type of tax computation and by size of AGI",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-tax-rate-and-income-percentile",
+   "file": "^(\\d\\d)in04(a?tr|ts|sr|mt|ty)\\.xls$",
+   "year_type": "tax year",
+   "first_year": 1995,
+   "last_year_verified": 2011,
+   "other_numbering": "in_3.1"
+  },
+  {
+   "id": "in_rates_4b",
+   "product": "individual (SOI Bulletin, Individual Income Tax Rates and Tax Shares)",
+   "number": "R4b",
+   "title": "Returns with Form 8615 tax computation: tax items, by type of tax computation and by size of AGI",
+   "index": "https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-tax-rate-and-income-percentile",
+   "file": "^(\\d\\d)in04btr\\.xls$",
+   "year_type": "tax year",
+   "first_year": 2007,
+   "last_year_verified": 2011,
+   "other_numbering": "in_3.1A"
   },
   {
    "id": "shares_4.1",

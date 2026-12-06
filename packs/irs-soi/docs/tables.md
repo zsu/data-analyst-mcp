@@ -3,7 +3,7 @@
 From the irs-soi playbook's "Published tables (`table`, `table_list`)" section.
 
 SOI publishes its national statistics as .xls/.xlsx workbooks, one per table and year. `packs/irs-soi/tables.json`
-catalogs 125 of them (checked 2026-11-08); `table_list` lists them (`product`, `query`; `live: true` adds the
+catalogs 134 of them (checked 2026-12-06); `table_list` lists them (`product`, `query`; `live: true` adds the
 years posted now). File names change over the years (the Data Book renumbered its tables in 2006, `97in11.xls`,
 `ccr`/`nr`/`tabl` suffixes), so the adapter reads the table's index page and takes the year's link from it; a link
 the page gets wrong is corrected in the catalog (`overrides`: partnership Tables 5 and 7 for 2023).
@@ -11,6 +11,7 @@ the page gets wrong is corrected in the catalog (`overrides`: partnership Tables
 | Product (ids) | Tables | Years | Year |
 |---|---|---|---|
 | Individual, Publication 1304 (`in_1.1` ... `in_3.6`) | 1.1 income and tax by size of AGI, 1.2 by marital status, 1.4 sources of income, 1.4A capital gains, 1.6 age, 1.7 dependents, 2.1 itemized deductions, 2.5 EITC, 2.7 ACA, 3.1-3.6 tax computation, tax by rate (3.5: income taxed at each rate) | TY1996-2023 | tax year |
+| Individual, SOI Bulletin (`in_bul_1` ... `_4`, `in_rates_1` ... `_4b`) | the earlier numbering of Publication 1304 tables: Bulletin Tables 1-4 (`in01ar`, `in02ar`, `in03id`, `in04ic`) = 1.4, 3.3, 2.1, 2.5; Rates and Shares Tables 1-4b (`in01tr` ... `in04btr`) = 3.4, 3.5, 3.6, 3.1, 3.1A | TY1995-2011 | tax year |
 | Individual, percentiles (`shares_4.1`, `shares_4.2`, `shares_4.3`) | returns, AGI floor, AGI, income tax, average tax rate and shares, top 0.001% ... top 50% and bottom 50% | 2001-2023 in one file | edition |
 | Corporations, Publication 16 (`corp_1` ... `corp_14`) | 1 minor industry, 2.1-2.4A size of total assets (2.3 C corporations, 2.4 S corporations), 3.x size of receipts, 4 size of tax, 5.x minor industry, 6-9 S corporations, 10 foreign (1120-F), 11 tax and credits, 12-14 COGS, depreciation, research credit; `corp_1-CV` coefficients of variation | TY2014-2023 (Table 1 from 1994) | tax year |
 | Partnerships (`partnership_1` ... `_7`, `_10`, `_23`) | by industrial group: income and deductions, balance sheets, rental real estate, income allocated to partners, LLCs, receipts, foreign transactions | TY1993-2023 | tax year |
@@ -48,3 +49,17 @@ read from it), `**` data combined or suppressed, `d`/`[d]` deleted to avoid disc
 a footnote (e.g. `[2]` less than 0.05 percent), `n.a.` not available, `--`/`-` zero or not applicable as the
 table's footnotes say. `UNITS` is the money unit of the headnote (usually thousands of dollars; gift tables whole
 dollars; historical tables millions or billions); count, percent and average columns are as their header says.
+
+Earlier numbering (`OTHER_NUMBERING` in `table_list`): from 1995 to 2011 the individual index pages list, beside
+the Publication 1304 tables, the SOI Bulletin tables that carry the same items under other numbers (Bulletin
+Table 1, `{yy}in01ar.xls`, is Table 1.4; `98in01ar.xls` is a table by gender and age, and 1998's Table 1 is
+`indt1.xls`). A year a table has no file for is read from its other numbering's file, and says so; those rows
+carry the other table's id in `TABLE` (in_3.3 for 1995 is read from `95in02ar.xls` as `in_bul_2`). The Bulletin
+tables are condensed: their column numbers differ, so match columns by `COLUMN` text. Checked: 2011 Bulletin
+Table 1 and Table 1.4 give the same returns (145,370,240) and AGI ($8,374,142,977 thousand); 2011 Bulletin Rates
+Table 2 and Table 3.5 the same taxable income and tax generated; 1995 Bulletin Table 2 the same number of returns
+as 1995 Table 1.4 (118,218,327).
+
+Not here: the Corporation Source Book (Publication 1053), published for tax years 2000-2013 only: 2013 is its
+last year (https://www.irs.gov/statistics/soi-tax-stats-corporation-source-book-publication-1053). For 2014 on use
+Publication 16 (`corp_*`).

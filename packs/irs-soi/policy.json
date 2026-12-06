@@ -81,6 +81,10 @@
     "exempt organizations",
     "nonprofits",
     "form 990",
+    "form 990 xml",
+    "e-filed form 990",
+    "990 e-file",
+    "officer compensation",
     "private foundations",
     "eo bmf",
     "controlled foreign corporations",
@@ -103,7 +107,8 @@
     "how many estates pay estate tax and how much",
     "partnership and S corporation net income by industry",
     "revenue, expenses and assets of 501(c)(3) organizations",
-    "nonprofit organizations in a state by NTEE category"
+    "nonprofit organizations in a state by NTEE category",
+    "total revenue, expenses and officer compensation of one nonprofit from its Form 990"
   ],
   "homepage": "https://www.irs.gov/statistics/soi-tax-stats-data-by-geographic-area",
   "terms_url": "https://www.irs.gov/statistics/soi-tax-stats-about-soi",
@@ -133,7 +138,8 @@
       "base": "https://www.irs.gov/pub/irs-soi",
       "probe": "https://www.irs.gov/robots.txt",
       "hosts": [
-        "www.irs.gov"
+        "www.irs.gov",
+        "apps.irs.gov"
       ]
     },
     "manual": {
