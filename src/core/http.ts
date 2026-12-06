@@ -541,6 +541,32 @@ export class Client {
   get(p = "", params?: Record<string, unknown> | null, o: RequestOptions = {}): Promise<Response> {
     return this.request("GET", p, params, o);
   }
+
+  /**
+   * Bytes start..end (inclusive) of a file at an absolute URL, or its last -start bytes (start < 0), by an HTTP Range
+   * request; total = the file's size. The range is written into the URL's fragment, which is never sent, so the trail,
+   * the cache and recorded fixtures tell one file's ranges apart. A server (or a fixture of the whole file) that sends
+   * the whole file instead is cut to the range here.
+   */
+  async getRange(url: string, start: number, end?: number): Promise<{ body: Buffer; total: number }> {
+    const spec = start < 0 ? `bytes=${start}` : `bytes=${start}-${end}`;
+    const plain = url.split("#")[0];
+    let r: Response;
+    try {
+      r = await this.get(`${plain}#${spec}`, null, { headers: { Range: spec }, okStatuses: [206, 200] });
+    } catch (e) {
+      if (!(e instanceof DataError && e.kind === "fixture_missing")) throw e;
+      r = await this.get(plain);
+    }
+    if (r.status === 206) {
+      const total = Number(/\/(\d+)\s*$/.exec(r.headers["content-range"] || "")?.[1]);
+      if (!Number.isFinite(total)) throw new DataError(`${this.name}: ${plain}: a byte range came without its file size`, "api");
+      return { body: r.body, total };
+    }
+    const n = r.body.length;
+    const body = start < 0 ? r.body.subarray(Math.max(0, n + start)) : r.body.subarray(start, Math.min(n, (end ?? n - 1) + 1));
+    return { body, total: n };
+  }
   async getJson<T = any>(p = "", params?: Record<string, unknown> | null, o: RequestOptions = {}): Promise<T> {
     return (await this.get(p, params, o)).json<T>();
   }

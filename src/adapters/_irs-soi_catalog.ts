@@ -16,6 +16,8 @@ export type TableEntry = {
   id: string; product: string; number: string; title: string; index: string | string[]; file: string;
   year_type: string; first_year: number | null; last_year_verified: number | null; whole_series?: boolean; series?: string;
   overrides?: Record<string, string>; override_why?: string; sheet?: string | number; header_lines?: number[];
+  /** The id of the same items under another table number (SOI Bulletin tables 1995-2011 beside Publication 1304). */
+  other_numbering?: string;
 };
 
 const BASE = "https://www.irs.gov/pub/irs-soi";
@@ -118,6 +120,12 @@ export function checkTable(r: SpecRequest): string[] {
   const probs: string[] = [];
   if (r.endpoint === "table_list") return probs;
   const [t, near] = findTable(p.table);
+  if (!t && /source ?book|\b1053\b/i.test(pyStr(p.table ?? ""))) {
+    probs.push(`request ${name}: the Corporation Source Book (Publication 1053) is not read here. It was published for tax years ` +
+      "2000-2013 only: 2013 is the last year (https://www.irs.gov/statistics/soi-tax-stats-corporation-source-book-publication-1053). " +
+      "For 2014 on, use the Publication 16 tables (corp_1 ... corp_14)");
+    return probs;
+  }
   if (!t) {
     probs.push(`request ${name}: table ${JSON.stringify(p.table ?? null)} is not in the catalog` +
       (near.length ? `; did you mean ${near.map((x) => `${x.id} (${x.title.slice(0, 60)})`).join("; ")}?` : "") +
@@ -133,9 +141,11 @@ export function checkTable(r: SpecRequest): string[] {
   const fin = ys.filter(Number.isFinite);
   if (fin.length > 1 && fin[fin.length - 1] < fin[0]) probs.push(`request ${name}: end_year is before start_year`);
   if (fin.length > 15 && !t.whole_series) probs.push(`request ${name}: ${fin.length} years is one workbook each; narrow the range`);
-  if (t.first_year && fin.length && fin[0] < t.first_year && !t.whole_series) {
-    probs.push(`request ${name}: ${t.id} is listed from ${t.first_year} (asked ${fin[0]}); older years use other table numbers ` +
-      `on ${[t.index].flat()[0]}`);
+  const other = t.other_numbering ? catalog().find((x) => x.id === t.other_numbering) : undefined;
+  const first = Math.min(...[t.first_year, other?.first_year].filter((y): y is number => !!y));
+  if (Number.isFinite(first) && fin.length && fin[0] < first && !t.whole_series) {
+    probs.push(`request ${name}: ${t.id} is listed from ${first}${other ? ` (with ${other.id}, its other numbering)` : ""} ` +
+      `(asked ${fin[0]}); see ${[t.index].flat()[0]}`);
   }
   if (!blank(p.layout) && !["long", "wide"].includes(pyStr(p.layout))) probs.push(`request ${name}: layout is long or wide`);
   return probs;
@@ -155,6 +165,12 @@ export async function fetchTable(r: SpecRequest, pages: Pages, limit: number, no
   const links = await pages.links(t);
   const posted = [...links.keys()].filter((y): y is number => y !== null).sort((a, b) => a - b);
   const asked = askedYears(p);
+  // the same items under another table number fill the years this table has no file for
+  const other = t.other_numbering ? catalog().find((x) => x.id === t.other_numbering) : undefined;
+  const otherLinks = other && !t.whole_series ? await pages.links(other) : new Map<number | null, Link>();
+  const fills = new Map<number, Link>();
+  for (const [y, l] of otherLinks) if (y !== null && !links.has(y)) fills.set(y, l);
+  const all = [...new Set([...posted, ...fills.keys()])].sort((a, b) => a - b);
   let pick: Link[];
   if (t.whole_series) {
     // one file holds every year: the latest edition (or the asked edition, when it is posted)
@@ -165,15 +181,21 @@ export async function fetchTable(r: SpecRequest, pages: Pages, limit: number, no
       " (filter the years with rows or section)");
   } else {
     let ys = asked.length ? asked : posted.slice(-1);
-    if (ys.includes(Infinity)) ys = [...ys.filter(Number.isFinite), ...posted.filter((y) => y > Math.max(...ys.filter(Number.isFinite)))];
-    const missing = ys.filter((y) => !links.has(y));
-    if (!posted.length) throw new DataError(`${t.id}: no file found on ${[t.index].flat().join(", ")} (the page changed?)`, "not_found");
+    if (ys.includes(Infinity)) ys = [...ys.filter(Number.isFinite), ...all.filter((y) => y > Math.max(...ys.filter(Number.isFinite)))];
+    const missing = ys.filter((y) => !links.has(y) && !fills.has(y));
+    if (!all.length) throw new DataError(`${t.id}: no file found on ${[t.index].flat().join(", ")} (the page changed?)`, "not_found");
     if (missing.length) {
       throw new DataError(`request ${JSON.stringify(r.name)}: ${t.id} is not posted for ${missing.join(", ")} (posted: ` +
-        `${posted[0]}-${posted[posted.length - 1]}${posted.length < posted[posted.length - 1] - posted[0] + 1 ? ", with gaps: " + posted.join(", ") : ""}); ` +
-        `see ${[t.index].flat()[0]}`, "not_found");
+        `${all[0]}-${all[all.length - 1]}${all.length < all[all.length - 1] - all[0] + 1 ? ", with gaps: " + all.join(", ") : ""}` +
+        `${fills.size ? `, with ${other!.id}` : ""}); see ${[t.index].flat()[0]}`, "not_found");
     }
-    pick = ys.map((y) => links.get(y)!);
+    pick = ys.map((y) => links.get(y) ?? fills.get(y)!);
+    const filled = ys.filter((y) => !links.has(y));
+    if (filled.length) {
+      notes.push(`${r.name}: ${filled.join(", ")} read from ${other!.id} (${other!.product} table ${other!.number}, "${other!.title}"), ` +
+        `the other numbering of these items on ${[other!.index].flat()[0]}; those rows carry TABLE ${other!.id}. Column numbers (COL) ` +
+        "differ between the two numberings: match columns by their COLUMN text, and check that a row label means the same in both");
+    }
   }
   const layout = pyStr(p.layout ?? "long");
   const f = filterOf(p);
@@ -203,7 +225,7 @@ export async function fetchTable(r: SpecRequest, pages: Pages, limit: number, no
         }
         throw e;
       }
-      const id = { TABLE: t.id, YEAR: year, YEAR_TYPE: t.whole_series ? "edition" : t.year_type, SHEET: sheet.trim() };
+      const id = { TABLE: otherLinks.get(link.year) === link && !links.has(link.year) ? other!.id : t.id, YEAR: year, YEAR_TYPE: t.whole_series ? "edition" : t.year_type, SHEET: sheet.trim() };
       if (layout === "wide") {
         const [rows, h] = wideRows(tab, id, f);
         if (head && h.join("|") !== head.join("|")) {
@@ -245,7 +267,7 @@ export async function tableList(r: SpecRequest, pages: Pages | null): Promise<Ro
   for (const t of tabs) {
     const row: Row = { TABLE: t.id, PRODUCT: t.product, NUMBER: t.number, TITLE: t.title, YEAR_TYPE: t.whole_series ? "edition" : t.year_type,
       FIRST_YEAR: t.first_year ?? "", LAST_YEAR_VERIFIED: t.last_year_verified ?? "", WHOLE_SERIES: t.whole_series ? "True" : "False",
-      SERIES: t.series || "", INDEX: [t.index].flat().join(" ") };
+      SERIES: t.series || "", INDEX: [t.index].flat().join(" "), OTHER_NUMBERING: t.other_numbering || "" };
     if (live) {
       const ys = [...(await pages!.links(t)).keys()].filter((y): y is number => y !== null).sort((a, b) => a - b);
       row.YEARS_POSTED = ys.join(" ");
@@ -271,7 +293,8 @@ export function manualTableItems(r: SpecRequest): any[] {
   return [{ name: `${r.name}#1`, request: r.name, url: [t.index].flat()[0], filename: `${r.name}.xls`, also_ext: [".xlsx", ".zip"],
     needs_key: false, method: "GET", body: null,
     note: `open the page, find ${t.product} table ${t.number} ("${t.title.slice(0, 80)}") and download ${what} ` +
-      `(file names match /${t.file}/); upload it unchanged (keep the published file name, e.g. 23in11si.xls, so the year is known)` }];
+      `(file names match /${t.file}/); upload it unchanged (keep the published file name, e.g. 23in11si.xls, so the year is known)` +
+      (t.other_numbering ? `; years ${t.id} has no file for are under ${t.other_numbering} (its other numbering)` : "") }];
 }
 
 /** Rows of uploaded workbooks for a `table` request (the year from the file name). */

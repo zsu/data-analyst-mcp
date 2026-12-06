@@ -191,7 +191,9 @@ describe("irs-soi table", () => {
       { name: "all", endpoint: "table_list" },
       { name: "ind", endpoint: "table_list", params: { product: "individual", query: "size of AGI earned income", live: true } }] });
     const all = csv(s, "irs-soi", "all");
-    expect(all.length).toBe(125);
+    expect(all.length).toBe(134);
+    expect(one(all, (x) => x.TABLE === "in_1.4").OTHER_NUMBERING).toBe("in_bul_1");
+    expect(one(all, (x) => x.TABLE === "in_bul_1").OTHER_NUMBERING).toBe("in_1.4");
     const ind = csv(s, "irs-soi", "ind");
     const eitc = one(ind, (x) => x.TABLE === "in_2.5");
     expect(eitc.YEARS_POSTED.split(" ").slice(-2)).toEqual(["2022", "2023"]);

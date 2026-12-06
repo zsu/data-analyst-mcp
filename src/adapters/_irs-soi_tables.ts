@@ -124,6 +124,14 @@ function findNumberRow(grid: Grid, from: number, to: number): number {
     }
     if (other || nums.length < 2) continue;
     if (nums.every((n, k) => k === 0 || n === nums[k - 1] + 1)) return r;
+    // side-by-side panels number their columns in runs (1995 Bulletin Table 2: 1-7 beside 16-17): rising runs of 2 or more
+    const runs: number[] = [1];
+    for (let k = 1; k < nums.length && runs.length; k++) {
+      if (nums[k] === nums[k - 1] + 1) runs[runs.length - 1]++;
+      else if (nums[k] > nums[k - 1]) runs.push(1);
+      else runs.length = 0;
+    }
+    if (runs.length && runs.every((n) => n >= 2)) return r;
   }
   return -1;
 }

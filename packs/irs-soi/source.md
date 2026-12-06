@@ -21,12 +21,15 @@ international), plus the Exempt Organizations Business Master File and the Form 
   wealth holders, the nonprofit sector (Form 990 totals, private foundations), controlled foreign corporations,
   foreign tax credits and country-by-country reports. Recipes: `docs/estimate_patterns.md`.
 - One nonprofit or the nonprofits of a state (`eo_bmf`: registry; `eo_extract`: Form 990 financial data).
+- One nonprofit's own e-filed Form 990, 990-EZ or 990-PF (`efile_index`, `efile_return`): revenue by source,
+  expenses, assets, liabilities, employees, and officer compensation, as filed.
 - Not here: person- or household-level income, poverty and median household income (census: ACS); personal
   income, GDP and corporate profits in the national accounts (bea); federal receipts by month and the budget
   totals (treasury, omb); projections (CBO, not covered); tax-return microdata: the Individual Public-Use
   Microdata File is not public (it was sold under license; tax years 2012-2015 are no longer available, and SOI
-  has announced a synthetic file instead), so no row-level data; Form 990 e-file XML (100-500 MB zips of single
-  returns); tax gap detail by type of tax (report Tables 2-5, not read); the Corporation Source Book (frozen at 2013).
+  has announced a synthetic file instead), so no row-level data; tax gap detail by type of tax (report Tables 2-5,
+  not read); the Corporation Source Book (Publication 1053), published for tax years 2000-2013 only (2013 is its last
+  year; use Publication 16, `corp_*`, for 2014 on).
 
 ## Endpoints and datasets
 One all-states CSV per year under `https://www.irs.gov/pub/irs-soi/` (verified 2026-10-30). The adapter
@@ -70,9 +73,11 @@ at `/pub/irs-pdf/p5869.pdf`, the 10-2024 release with TY 2022 projections on 202
   gross - enforced and other late payments, VCR = 1 - gross / true tax, NCR = 1 - net / true tax, within the
   rounding of whole billions) or when the newest column differs from the report's executive summary.
 
-## Exempt organizations (`eo_bmf`, `eo_extract`)
-The exempt-organization registry (`eo_bmf`) and Form 990 extracts (`eo_extract`): `source_brief({source:
-"irs-soi", doc: "eo"})`. Read it before the first request for either.
+## Exempt organizations (`eo_bmf`, `eo_extract`, `efile_index`, `efile_return`)
+The exempt-organization registry (`eo_bmf`), Form 990 extracts (`eo_extract`, CSV and the space-delimited `.dat`
+files of 2012-2017) and e-filed Form 990-series returns (`efile_index` searches the yearly index, `efile_return`
+reads the headline fields of a few returns from the XML): `source_brief({source: "irs-soi", doc: "eo"})`. Read it
+before the first request for any of them.
 
 ## Spec examples
 ```json
@@ -177,6 +182,11 @@ page and the file pattern; upload the workbook under its published name (`23in11
 like `fetch` (the year from the name). `eo_bmf`: one GET per state file (up to about 25 MB for California);
 `eo_extract`: one GET of the extract page, the state's EO BMF file, and the zip (10-57 MB, held in memory and
 read as a stream). Manual: upload the zip under its published name (and `eo_<state>.csv` with `state`).
+`efile_index`: one GET of the downloads page and of each index year's CSV (50-93 MB, to a temporary folder).
+`efile_return`: also the index (with `ein`), then HTTP byte ranges of the batch zip: its directory (up to about
+55 MB; a return without XML_BATCH_ID may need the directories of several batches of the year, and the result says
+how many) and the return (tens of KB to a few MB). Manual: upload `index_{yyyy}.csv` and the batch zip under their
+published names, or the single `{OBJECT_ID}_public.xml`.
 
 Traps for estimates from the published tables (see `docs/estimate_patterns.md`):
 - Estimates from samples: totals are reliable; cells marked `*` are not; Publication 16 Table 1 has its
@@ -193,4 +203,5 @@ Traps for estimates from the published tables (see `docs/estimate_patterns.md`):
 ## Citation and terms
 "Internal Revenue Service, Statistics of Income Division, <product, e.g. County Data, Tax Year 2022, or
 Publication 1304 Table 1.1, Tax Year 2023>, irs.gov/statistics, retrieved <date>." The EO BMF: "Internal Revenue
-Service, Exempt Organizations Business Master File Extract, <month year>". Public domain (U.S. government work); redistribution allowed.
+Service, Exempt Organizations Business Master File Extract, <month year>". An e-filed return: "<organization>, Form 990 for tax year
+<TAX_YEAR> (EIN <EIN>), Internal Revenue Service, Form 990 Series Downloads, object <OBJECT_ID>, retrieved <date>." Public domain (U.S. government work); redistribution allowed.

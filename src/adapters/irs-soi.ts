@@ -33,10 +33,11 @@ import { pyStr } from "../core/py.js";
 import { pyRepr, state, StateError } from "./_dol_states.js";
 import { checkTable, manualTableItems, Pages, fetchTable, tableList, uploadedTable } from "./_irs-soi_catalog.js";
 import { BMF_PAGE, checkEo, EXTRACT_FILES, EXTRACT_PAGE, fetchBmf, fetchExtract, type Get } from "./_irs-soi_eo.js";
+import { checkEfile, DOWNLOADS_PAGE, EfileReader, fetchIndex, fetchReturns, indexYears, liveIO, uploadIO } from "./_irs-soi_efile.js";
 import { checkTaxGap, fetchTaxGap, manualTaxGapItem, uploadedTaxGap } from "./_irs-soi_taxgap.js";
 
 /** Endpoints read by the published-table and exempt-organization modules (not the geographic CSV files). */
-const OTHER = new Set(["table", "table_list", "eo_bmf", "eo_extract"]);
+const OTHER = new Set(["table", "table_list", "eo_bmf", "eo_extract", "efile_index", "efile_return"]);
 
 const BASE = "https://www.irs.gov/pub/irs-soi";
 const INDEX: Record<string, string> = {
@@ -160,7 +161,7 @@ function checkSpec(spec: Spec, _pack: Pack): string[] {
       continue;
     }
     if (OTHER.has(endpoint)) {
-      probs.push(...(endpoint.startsWith("eo_") ? checkEo(r) : checkTable(r)));
+      probs.push(...(endpoint.startsWith("eo_") ? checkEo(r) : endpoint.startsWith("efile_") ? checkEfile(r) : checkTable(r)));
       continue;
     }
     if (!(endpoint in EPS())) continue; // generic resolve() names the unknown endpoint
@@ -450,6 +451,8 @@ async function fetch(spec: Spec, pack: Pack, _route: string): Promise<[Tables, s
   const got = new Map<string, string>(); // file name -> local path (one download per run)
   const pages = new Pages(client); // index pages, read once per run
   const get: Get = async (url) => (await client.get(url)).body;
+  const efile = liveIO(client, tmp); // the downloads page, index files and batch directories, read once per run
+  const reader = new EfileReader(efile);
   try {
     for (const r of spec.requests) {
       const [ep, , probs] = gr.resolve(pack, r);
@@ -464,7 +467,9 @@ async function fetch(spec: Spec, pack: Pack, _route: string): Promise<[Tables, s
       if (OTHER.has(endpoint)) {
         const rows = endpoint === "table" ? await fetchTable(r, pages, limit, notes)
           : endpoint === "table_list" ? await tableList(r, pages)
-            : endpoint === "eo_bmf" ? await fetchBmf(r, get, limit, notes) : await fetchExtract(r, get, limit, notes);
+            : endpoint === "efile_index" ? await fetchIndex(r, efile, limit, notes)
+              : endpoint === "efile_return" ? await fetchReturns(r, efile, reader, limit, notes)
+                : endpoint === "eo_bmf" ? await fetchBmf(r, get, limit, notes) : await fetchExtract(r, get, limit, notes);
         if (!rows.length && !r.allow_empty) {
           throw new DataError(`request ${pyRepr(r.name)} matched no rows: check the filters (see source.md); add ` +
             '"allow_empty": true if none is a correct answer', "bad_request");
@@ -541,6 +546,25 @@ function manualItems(spec: Spec, _pack: Pack): any[] {
       }
       continue;
     }
+    if (endpoint === "efile_index" || endpoint === "efile_return") {
+      let ys: number[] = [];
+      try {
+        ys = indexYears(r.params || {});
+      } catch {
+        /* checkSpec names it */
+      }
+      for (const y of ys) {
+        items.push({ name: `${r.name}#${y}`, request: r.name, url: `https://apps.irs.gov/pub/epostcard/990/xml/${y}/index_${y}.csv`,
+          filename: `index_${y}.csv`, needs_key: false, method: "GET", body: null,
+          note: `the e-file index of ${y} (50-90 MB), uploaded unchanged; listed on ${DOWNLOADS_PAGE}` });
+      }
+      if (endpoint === "efile_return") {
+        items.push({ name: `${r.name}#xml`, request: r.name, url: DOWNLOADS_PAGE, filename: `${r.name}.zip`, needs_key: false,
+          method: "GET", body: null, note: "download the zip batch that holds each return (the index's XML_BATCH_ID, 2024 on; " +
+            "0.1-3.7 GB) and upload it under its published name, or upload each return as {OBJECT_ID}_public.xml taken from it" });
+      }
+      continue;
+    }
     if (endpoint === "eo_extract") {
       items.push({ name: `${r.name}#1`, request: r.name, url: EXTRACT_PAGE, filename: `${r.name}.zip`, needs_key: false, method: "GET",
         body: null, note: "download the asked year's extract zip for the asked form (e.g. 23eoextract990.zip) and upload it under its " +
@@ -575,6 +599,8 @@ async function parseUpload(_pack: Pack | null, req: SpecRequest, files: string[]
     const max = Number(req.max_rows || 200000);
     if (endpoint === "table") return uploadedTable(req, files, max, notes);
     if (endpoint === "table_list") return tableList(req, null);
+    if (endpoint === "efile_index") return fetchIndex(req, uploadIO(files), max, notes);
+    if (endpoint === "efile_return") return fetchReturns(req, uploadIO(files), new EfileReader(uploadIO(files)), max, notes);
     // the uploaded file of the same name stands for each URL; the extract page is replaced by the uploaded zip's name
     const byName = new Map(files.map((f) => [path.basename(f).toLowerCase(), f]));
     const get: Get = async (url) => {

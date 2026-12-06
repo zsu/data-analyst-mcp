@@ -87,7 +87,7 @@
     "table": {
       "path": "/{file}",
       "method": "GET",
-      "description": "One SOI published table (an .xls/.xlsx workbook on irs.gov) as tidy rows: national individual tables by size of AGI and by percentile (Publication 1304, tax shares of the top 1%), corporations (Publication 16), partnerships, sole proprietorships, integrated business data, the IRS Data Book (collections, refunds and returns by type of tax and state), historical tables, estate tax, gift tax, personal wealth, exempt organizations and private foundations, and international (CFC, foreign tax credit, country-by-country). `table` names a catalog entry (table_list lists all 125, e.g. in_1.1, in_3.5, shares_4.1, corp_1, corp_2.1, partnership_1, soleprop_1, databook_1-6, estate_1, eo_1). The adapter finds the year's file on the table's index page, downloads it and reads the layout: header lines, the column-number row, sections, row levels, footnote markers. Long layout (default): one row per cell, TABLE, YEAR, YEAR_TYPE, SHEET, SECTION, LINE, LEVEL, PARENT, ROW_LABEL, COL (the published column number), COLUMN (the header lines joined with ' | '), VALUE (as published), FLAG (marker: * high sampling variability, ** or d or [d] suppressed/combined, [n] footnote, n.a.), UNITS (the headnote's money unit, usually thousands of dollars).",
+      "description": "One SOI published table (an .xls/.xlsx workbook on irs.gov) as tidy rows: national individual tables by size of AGI and by percentile (Publication 1304, tax shares of the top 1%), corporations (Publication 16), partnerships, sole proprietorships, integrated business data, the IRS Data Book (collections, refunds and returns by type of tax and state), historical tables, estate tax, gift tax, personal wealth, exempt organizations and private foundations, and international (CFC, foreign tax credit, country-by-country). `table` names a catalog entry (table_list lists all 134, e.g. in_1.1, in_3.5, shares_4.1, corp_1, corp_2.1, partnership_1, soleprop_1, databook_1-6, estate_1, eo_1). The adapter finds the year's file on the table's index page, downloads it and reads the layout: header lines, the column-number row, sections, row levels, footnote markers. Long layout (default): one row per cell, TABLE, YEAR, YEAR_TYPE, SHEET, SECTION, LINE, LEVEL, PARENT, ROW_LABEL, COL (the published column number), COLUMN (the header lines joined with ' | '), VALUE (as published), FLAG (marker: * high sampling variability, ** or d or [d] suppressed/combined, [n] footnote, n.a.), UNITS (the headnote's money unit, usually thousands of dollars).",
       "params": {
         "table": {"in": "spec", "required": true, "desc": "catalog id (see table_list), or a product word and table number such as 'corporation 2.1' or 'data book 1-6'"},
         "year": {"in": "spec", "desc": "tax year (fiscal year for the Data Book, filing year for estate and gift tables); default the latest posted"},
@@ -155,14 +155,55 @@
     "eo_extract": {
       "path": "/{yy}eoextract{form}.zip",
       "method": "GET",
-      "description": "SOI annual extract of Form 990, 990-EZ or 990-PF financial data (every return filed in the year; 2012-2024): one zip per form and year (57 MB for the 2024 Form 990 file, a 247 MB CSV of 246 columns), read as a stream keeping only the asked EINs, or the organizations of the asked states (EINs from the current EO BMF). Amounts in whole dollars; field names and definitions in the year's {yy}eofinextractdoc.xlsx. Some 2012-2017 files are fixed-width .dat files and are refused.",
+      "description": "SOI annual extract of Form 990, 990-EZ or 990-PF financial data (every return filed in the year; 2012-2025; no 990-PF file for 2017-2019): one zip per form and year (57 MB for the 2024 Form 990 file, a 247 MB CSV of 246 columns), read as a stream keeping only the asked EINs, or the organizations of the asked states (EINs from the current EO BMF). Amounts in whole dollars; field names and definitions in the year's {yy}eofinextractdoc.xlsx (.xls to 2017). The 2012-2017 zips hold a .dat file: space-delimited with a header line, as that documentation says; it is read the same way, every line is checked to have the header's field count, and the number of returns is compared with the record count the documentation states.",
       "params": {
-        "year": {"in": "spec", "required": false, "desc": "filing year of the extract, 2012-2024"},
+        "year": {"in": "spec", "required": false, "desc": "filing year of the extract, 2012-2025"},
         "filing_year": {"in": "spec", "desc": "same as year"},
         "form": {"in": "spec", "enum": ["990", "990ez", "990pf", "990EZ", "990PF", "990-EZ", "990-PF"], "desc": "990 (default), 990ez or 990pf"},
         "ein": {"in": "spec", "desc": "EIN(s) to keep"},
         "state": {"in": "spec", "desc": "keep the organizations of these states (EO BMF)"},
         "columns": {"in": "spec", "desc": "columns to keep beside EIN (names as in the extract, e.g. totrevenue, totfuncexpns)"}
+      },
+      "records": "$adapter",
+      "paging": {"type": "none"},
+      "max_rows": 200000,
+      "flatten": false
+    },
+    "efile_index": {
+      "path": "https://apps.irs.gov/pub/epostcard/990/xml/{year}/index_{year}.csv",
+      "method": "GET",
+      "description": "Search the IRS index of Form 990-series returns filed electronically (the e-file XML of \"Form 990 series downloads\" on irs.gov): one CSV a year (50-93 MB, 400,000-730,000 returns) for each year the IRS posted returns, 2019 on. Rows: INDEX_YEAR, RETURN_ID, FILING_TYPE, EIN (9 digits), TAX_PERIOD (YYYYMM of the period's end), SUB_DATE, TAXPAYER_NAME, RETURN_TYPE (990, 990EZ, 990PF, 990T), DLN, OBJECT_ID (names the return for efile_return), XML_BATCH_ID (the zip holding it: 2024 on, blank before).",
+      "first_year": 2019,
+      "last_year_verified": 2026,
+      "params": {
+        "year": {"in": "spec", "desc": "the year the IRS posted the returns (2019 on; not the tax year), or start_year/end_year (4 at most)"},
+        "start_year": {"in": "spec", "desc": "first index year of a range"},
+        "end_year": {"in": "spec", "desc": "last index year of a range"},
+        "ein": {"in": "spec", "desc": "EIN(s), 9 digits (leading zeros kept)"},
+        "name": {"in": "spec", "desc": "text to find in TAXPAYER_NAME (case ignored)"},
+        "tax_period": {"in": "spec", "desc": "tax period(s): YYYYMM, or YYYY for every period ending in that year"},
+        "form": {"in": "spec", "desc": "return type(s): 990, 990EZ, 990PF or 990T"}
+      },
+      "records": "$adapter",
+      "paging": {"type": "none"},
+      "max_rows": 200000,
+      "flatten": false
+    },
+    "efile_return": {
+      "path": "https://apps.irs.gov/pub/epostcard/990/xml/{year}/{batch}.zip",
+      "method": "GET",
+      "description": "Headline fields of e-filed Form 990, 990-EZ and 990-PF returns, read from the IRS XML (whole dollars as filed; blank = the return leaves the line out). part summary (default), one row per return: OBJECT_ID, EIN, NAME, FORM, TAX_YEAR, TAX_PERIOD_BEGIN, TAX_PERIOD_END, RETURN_VERSION (schema), TOTAL_REVENUE, CONTRIBUTIONS, PROGRAM_SERVICE_REVENUE, INVESTMENT_INCOME, OTHER_REVENUE, TOTAL_EXPENSES, REVENUE_LESS_EXPENSES, TOTAL_ASSETS_EOY, TOTAL_LIABILITIES_EOY, NET_ASSETS_EOY, EMPLOYEES, XML_BATCH. part officers, one row per person listed (990 Part VII Section A, 990-EZ Part IV, 990-PF Part VIII): PERSON, TITLE, AVERAGE_HOURS_PER_WEEK, COMPENSATION, COMPENSATION_RELATED_ORGS, OTHER_COMPENSATION, BENEFITS, EXPENSE_ACCOUNT and the 990 role boxes. Returns are named by object_id (from efile_index) or found by ein and year (the index year). Only the asked returns are read out of the 0.1-3.7 GB zip batches (by byte range), never a whole batch; 20 returns at most per request.",
+      "first_year": 2019,
+      "last_year_verified": 2026,
+      "params": {
+        "object_id": {"in": "spec", "desc": "OBJECT_ID(s) from efile_index (18 digits), 20 at most"},
+        "ein": {"in": "spec", "desc": "EIN(s): read the returns the index of year lists for them"},
+        "year": {"in": "spec", "desc": "with ein: the index year (the year the IRS posted the returns), or start_year/end_year"},
+        "start_year": {"in": "spec", "desc": "first index year of a range"},
+        "end_year": {"in": "spec", "desc": "last index year of a range"},
+        "tax_period": {"in": "spec", "desc": "with ein: keep these tax periods (YYYYMM or YYYY)"},
+        "form": {"in": "spec", "desc": "with ein: keep these return types (990, 990EZ, 990PF)"},
+        "part": {"in": "spec", "enum": ["summary", "officers"], "desc": "summary (default: one row per return) or officers (one row per person listed)"}
       },
       "records": "$adapter",
       "paging": {"type": "none"},
@@ -224,6 +265,18 @@
       "name": "SOI Form 990 / 990-EZ / 990-PF annual extracts",
       "endpoint": "eo_extract",
       "description": "nonprofit financial data from Form 990 returns: revenue, expenses, assets by organization"
+    },
+    "efile_index": {
+      "id": "efile_index",
+      "name": "IRS Form 990 series e-file index",
+      "endpoint": "efile_index",
+      "description": "find a nonprofit's e-filed Form 990, 990-EZ or 990-PF returns by EIN, name, tax period or form; the object id of each return"
+    },
+    "efile_return": {
+      "id": "efile_return",
+      "name": "IRS Form 990 series e-file returns (XML)",
+      "endpoint": "efile_return",
+      "description": "one nonprofit's Form 990 as filed: total revenue, contributions, program service revenue, expenses, assets, liabilities, employees, officer compensation"
     }
   }
 }
