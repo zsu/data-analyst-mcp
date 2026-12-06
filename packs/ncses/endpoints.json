@@ -1,0 +1,35 @@
+{
+ "base_url": "https://ncses.nsf.gov",
+ "timeout": 90,
+ "endpoints": {
+  "table_list": {
+   "path": "/{survey}",
+   "method": "GET",
+   "description": "The data tables a survey's year page on ncses.nsf.gov lists: SURVEY, YEAR (as the page shows it), TABLE (the table id, e.g. nsf27308-tab001: publication nsf27308, table 1), NUMBER ('Table 1', 'Table A-3' for technical tables), TITLE, SECTION (Data Tables or Technical Tables), GROUP (the heading it is listed under), XLSX (its Excel file). Tables shown only in NCSES's Table Builder are not listed.",
+   "params": {
+    "survey": {"in": "spec", "required": true, "desc": "herd, sed, gss, berd, national-patterns, federal-funds, federal-support, ffrdc, ffrdc-postdocs, sdr, nscg, ecds, abs, state-rd, npra, facilities, federal-facilities, ntews (or the page's name, e.g. earned-doctorates)"},
+    "year": {"in": "spec", "desc": "the survey year as its page shows it (HERD 2025 = FY 2025; National Patterns 2023-2024); default the latest"}
+   },
+   "records": "$adapter",
+   "paging": {"type": "none"},
+   "max_rows": 5000
+  },
+  "table": {
+   "path": "/pubs/{table}.xlsx",
+   "method": "GET",
+   "description": "One NCSES data table (its Excel file) as tidy rows, one per published cell: TABLE, ROW (the sheet line), LEVEL (the row label's indent), PARENT (the labels the row is indented under, joined with ' > '), ROW_LABEL, ROW_FLAG (footnote marks on the label), COLUMN (the stacked header joined with ' | '), VALUE (as published: numbers as plain decimals, symbols such as D, NA, na, - unchanged), FLAG (footnote marks on the value, and flags NCSES puts in a column beside it such as i = imputed), UNITS (the table's units line). <name>__notes holds the table's number, title, units, stub header and notes as published (legend, footnotes with their mark, Note(s), Source(s)).",
+   "params": {
+    "table": {"in": "spec", "required": true, "desc": "the table id from table_list (e.g. nsf27308-tab001), or with survey (and year) a table number such as 'Table 1', '1' or 'A-1'"},
+    "survey": {"in": "spec", "desc": "the survey (as in table_list); needed when table is a number"},
+    "year": {"in": "spec", "desc": "the survey year (with survey); default the latest"},
+    "rows": {"in": "spec", "desc": "keep rows whose label, or a label they are indented under, equals one of these (or, for an item equal to no label, contains it), e.g. ['All institutions']"},
+    "columns": {"in": "spec", "desc": "keep columns whose header equals or contains one of these, e.g. ['Federal government']"},
+    "sheet": {"in": "spec", "desc": "sheet name or 1-based number (default the first; NCSES workbooks have one)"},
+    "header_lines": {"in": "spec", "desc": "1-based header line numbers, only when the notes show the header was read wrong (default: the lines from the first with two cells to the frozen pane)"}
+   },
+   "records": "$adapter",
+   "paging": {"type": "none"},
+   "max_rows": 200000
+  }
+ }
+}

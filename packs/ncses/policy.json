@@ -1,0 +1,94 @@
+{
+  "id": "ncses",
+  "title": "NSF NCSES survey data tables: R&D spending, doctorates, graduate students, business R&D",
+  "agency": "U.S. National Science Foundation, National Center for Science and Engineering Statistics (NCSES)",
+  "depth": "standard",
+  "domains": [
+    "science",
+    "research and development",
+    "higher education",
+    "science and engineering workforce"
+  ],
+  "keywords": [
+    "ncses",
+    "herd",
+    "higher education r&d",
+    "university r&d expenditures",
+    "academic r&d",
+    "survey of earned doctorates",
+    "doctorates awarded",
+    "phd recipients",
+    "graduate students",
+    "postdocs",
+    "postdoctoral appointees",
+    "business r&d",
+    "berd",
+    "brdis",
+    "national patterns of r&d resources",
+    "r&d to gdp",
+    "federal funds for r&d",
+    "ffrdc",
+    "science and engineering statistics"
+  ],
+  "questions": [
+    "total higher education R&D expenditures in a fiscal year",
+    "R&D expenditures of a university, ranked",
+    "doctorates awarded by field",
+    "graduate students and postdocs in science and engineering",
+    "business R&D spending by industry",
+    "U.S. R&D as a share of GDP"
+  ],
+  "homepage": "https://ncses.nsf.gov/surveys",
+  "terms_url": "https://ncses.nsf.gov/licensing",
+  "auth": {
+    "env": null,
+    "required": "none",
+    "placement": "none",
+    "signup_url": null,
+    "echoes_key": false
+  },
+  "limits": {
+    "rps": 2,
+    "burst": 4,
+    "max_rows": 200000
+  },
+  "routes": {
+    "api": {
+      "base": "https://ncses.nsf.gov",
+      "probe": "https://ncses.nsf.gov/surveys",
+      "hosts": [
+        "ncses.nsf.gov"
+      ]
+    },
+    "manual": {
+      "how": "Open the survey's page on https://ncses.nsf.gov/surveys (choose the year), find the table under Data Tables, use its Download menu (Excel), and upload the .xlsx with ingest."
+    }
+  },
+  "cache": {
+    "mode": "run_only",
+    "ttl_hours": null,
+    "why": "NCSES revises tables between releases (preliminary years, corrections); data/ is reused within a run."
+  },
+  "redistribution": {
+    "mode": "allowed",
+    "why": "NCSES data tables are U.S. government works in the public domain (17 U.S.C. 105); see ncses.nsf.gov/licensing."
+  },
+  "notices": [],
+  "retention": null,
+  "citation": "National Center for Science and Engineering Statistics, National Science Foundation, {dataset}, ncses.nsf.gov, retrieved {retrieved_long}.",
+  "audit_hooks": [],
+  "clarify": [
+    "Which survey year? Each year's tables are a separate publication (nsf27308 for HERD FY 2025); a later release can revise earlier years. Default: the latest year the survey's page shows, said as such.",
+    "Which population or definition? HERD reports all institutions (standard and short form) in some tables and the standard form population in others; the title says which. Default: the table whose title matches the question, named in the answer.",
+    "Current or constant dollars, and which unit? Units are in the table's third line (millions or thousands of dollars, number, percent). Default: as published, unit stated."
+  ],
+  "formats": [
+    "xlsx",
+    "html"
+  ],
+  "aliases": [
+    "NCSES",
+    "National Center for Science and Engineering Statistics",
+    "NSF science and engineering statistics"
+  ]
+}

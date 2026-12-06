@@ -1,0 +1,12 @@
+{
+ "GET https://ncses.nsf.gov/surveys/higher-education-research-development/2025": "herd_2025.html",
+ "GET https://ncses.nsf.gov/surveys/higher-education-research-development": "herd_2025.html",
+ "GET https://ncses.nsf.gov/surveys/higher-education-research-development/2030": {
+  "file": "not_found.html",
+  "status": 404
+ },
+ "GET https://ncses.nsf.gov/pubs/nsf27308/assets/data-tables/tables/nsf27308-tab001.xlsx": "nsf27308-tab001.xlsx",
+ "GET https://ncses.nsf.gov/pubs/nsf27308/assets/data-tables/tables/nsf27308-tab002.xlsx": "nsf27308-tab002.xlsx",
+ "GET https://ncses.nsf.gov/pubs/nsf27308/assets/data-tables/tables/nsf27308-tab020.xlsx": "nsf27308-tab020.xlsx",
+ "GET https://ncses.nsf.gov/pubs/nsf26307/assets/data-tables/tables/nsf26307-tab001-001.xlsx": "nsf26307-tab001-001.xlsx"
+}

@@ -11,8 +11,8 @@ Award Search API, one row per award:
 - NSF funding to a university, a state or a program; NSF awards on a research topic; a researcher's NSF
   awards; new awards in a period.
 - Not here: NIH grants (nih); all federal grants by agency and recipient, including NSF in USAspending's
-  accounting (usaspending); national R&D spending statistics (NSF NCSES surveys such as HERD and Federal Funds for
-  R&D are not covered here); patents (uspto).
+  accounting (usaspending); national R&D spending statistics, doctorates and graduate students (the NCSES survey tables
+  such as HERD, SED and Federal Funds for R&D: ncses); patents (uspto).
 
 ## Endpoints
 | Endpoint | Returns | Parameters (at least one filter) |

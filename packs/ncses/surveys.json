@@ -1,0 +1,24 @@
+{
+ "checked": "2026-12-06",
+ "source": "https://ncses.nsf.gov/surveys (titles as listed there); aliases are search words for the survey argument",
+ "surveys": [
+  {"id": "herd", "path": "surveys/higher-education-research-development", "title": "Higher Education Research and Development (HERD) Survey", "aliases": ["higher education r&d", "higher education research and development", "university r&d", "academic r&d"]},
+  {"id": "sed", "path": "surveys/earned-doctorates", "title": "Survey of Earned Doctorates (SED)", "aliases": ["earned doctorates", "doctorates awarded", "doctorate recipients from u.s. universities"]},
+  {"id": "gss", "path": "surveys/graduate-students-postdoctorates-s-e", "title": "Survey of Graduate Students and Postdoctorates in Science and Engineering (GSS)", "aliases": ["graduate students", "postdocs", "postdoctorates"]},
+  {"id": "berd", "path": "surveys/business-enterprise-research-development", "title": "Business Enterprise Research and Development (BERD) Survey", "aliases": ["brdis", "business r&d", "business research and development"]},
+  {"id": "national-patterns", "path": "data-collections/national-patterns", "title": "National Patterns of R&D Resources", "aliases": ["national patterns", "u.s. r&d", "total u.s. r&d", "r&d to gdp"]},
+  {"id": "federal-funds", "path": "surveys/federal-funds-research-development", "title": "Survey of Federal Funds for Research and Development", "aliases": ["federal funds for r&d", "federal r&d obligations"]},
+  {"id": "federal-support", "path": "surveys/federal-support-survey", "title": "Survey of Federal Science and Engineering Support to Universities, Colleges, and Nonprofit Institutions", "aliases": ["federal s&e support", "fss"]},
+  {"id": "ffrdc", "path": "surveys/ffrdc-research-development", "title": "FFRDC Research and Development Survey", "aliases": ["ffrdc r&d", "federally funded research and development centers"]},
+  {"id": "ffrdc-postdocs", "path": "surveys/ffrdc-postdocs", "title": "Survey of Postdocs at Federally Funded Research and Development Centers", "aliases": ["ffrdc postdocs"]},
+  {"id": "sdr", "path": "surveys/doctorate-recipients", "title": "Survey of Doctorate Recipients (SDR)", "aliases": ["doctorate recipients", "doctoral workforce"]},
+  {"id": "nscg", "path": "surveys/national-survey-college-graduates", "title": "National Survey of College Graduates (NSCG)", "aliases": ["college graduates"]},
+  {"id": "ecds", "path": "surveys/early-career-doctorates", "title": "Early Career Doctorates Survey (ECDS)", "aliases": ["early career doctorates", "ecd"]},
+  {"id": "abs", "path": "surveys/annual-business-survey", "title": "Annual Business Survey (ABS)", "aliases": ["annual business survey", "business innovation"]},
+  {"id": "state-rd", "path": "surveys/state-government-research-development", "title": "Survey of State Government Research and Development", "aliases": ["state government r&d"]},
+  {"id": "npra", "path": "surveys/nonprofit-research-activities", "title": "Nonprofit Research Activities (NPRA) Survey", "aliases": ["nonprofit r&d", "nonprofit research"]},
+  {"id": "facilities", "path": "surveys/science-engineering-research-facilities", "title": "Survey of Science and Engineering Research Facilities", "aliases": ["research facilities", "research space"]},
+  {"id": "federal-facilities", "path": "surveys/federal-facilities-research-development", "title": "Federal Facilities Research and Development Survey", "aliases": ["federal facilities r&d"]},
+  {"id": "ntews", "path": "surveys/national-training-education-workforce", "title": "National Training, Education, and Workforce Survey (NTEWS)", "aliases": ["skilled technical workforce", "ntew"]}
+ ]
+}

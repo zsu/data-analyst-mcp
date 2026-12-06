@@ -209,6 +209,11 @@
    "adapter.py"
   ]
  },
+ "ncses": {
+  "python": [
+   "adapter.py"
+  ]
+ },
  "nhtsa": {
   "python": [
    "adapter.py"
