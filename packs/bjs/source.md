@@ -3,9 +3,9 @@ Depth: standard. Key: none. Two kinds of data:
 - NCVS Select records from BJS's API at api.ojp.gov: the person and household files of the National Crime
   Victimization Survey, 1993-2024 (collection years), one row per victimization, person or household, with
   weights.
-- The CSV tables of BJS reports from bjs.ojp.gov: Criminal Victimization (official NCVS numbers, rates and
-  standard errors), Prisoners (National Prisoner Statistics), Jail Inmates, Probation and Parole, Capital
-  Punishment.
+- The tables of BJS reports from bjs.ojp.gov: Criminal Victimization (official NCVS numbers, rates and
+  standard errors), Prisoners (National Prisoner Statistics), Jail Inmates, Probation and Parole in the United
+  States, Capital Punishment, Correctional Populations in the United States.
 
 ## When to use
 - Crime as victims report it, including crimes never reported to police: violent and property victimization
@@ -19,16 +19,30 @@ Depth: standard. Key: none. Two kinds of data:
 | Endpoint | Returns | Parameters |
 |---|---|---|
 | `query` | NCVS Select records (JSON rows, every value text) | `dataset` (catalog alias or 4x4 id), `$select` (plain columns), `$where`, `$order` |
-| `statistical_table` | one CSV table of a report package | `report` (code or alias), `member` (file, e.g. `cv24t01.csv`), `header_lines` or `header_row` |
+| `report_table` | one table of a report package as tidy rows (`row`, `section`, `label`, `label_marks`, `level`, one column per published column), plus `<name>_notes` (title, report and NCJ number, data source, version date, every note and footnote) | `report` (code or alias), `table` (`t01`, `at02`, `f01`, a file name, or `list`), `header_lines` (only to override) |
+| `statistical_table` | one CSV table of a report package, every line numbered or with named header lines | `report` (code or alias), `member` (file, e.g. `cv24t01.csv`), `header_lines` or `header_row` |
 
 NCVS Select datasets: `personal_victimization` (gcuy-rt5g), `personal_population` (r4j4-fdwx),
 `household_victimization` (gkck-euys), `household_population` (ya4e-n9zp). Report packages (verified
-2026-11-07): `cv24` and `cv23` (Criminal Victimization, 2024 and 2023), `p23st` (Prisoners in 2023), `ji24st`
-and `ji23st` (Jail Inmates), `ppus23` (Probation and Parole, 2023), `cp22st` (Capital Punishment, 2022). In a
-package, `<code>t01.csv` is table 1, `at01` appendix table 1 (estimates with standard errors and confidence
-intervals), `f01` figure 1. A `member` that matches nothing fails with the list of files in the zip.
+2026-11-07 and 2026-12-06; catalog aliases in request_schema):
+- Criminal Victimization: `cv24`, `cv23`.
+- Prisoners: `p23st` (Prisoners in 2023, the newest; NCJ 310197), `p22st_rev` (2022, revised).
+- Jail Inmates: `ji24st` (NCJ 311504), `ji23st`, `ji22st`.
+- Probation and Parole in the United States: `ppus24` (NCJ 311290; its tables are .xlsx files), `ppus23`, `ppus22`.
+- Capital Punishment: `cp23st` (NCJ 310309), `cp22st`, `cp21st`.
+- Correctional Populations in the United States: `cpus23st` (NCJ 310413), `cpus22st` (revised).
+
+A newer edition follows the same pattern: its code is the zip's name on the report page
+(https://bjs.ojp.gov/library/publications/...). In a package, `<code>t01` is table 1, `at01` appendix table 1
+(estimates with standard errors and confidence intervals), `f01` figure 1. A table that matches nothing fails
+with the list of files in the zip; `"table": "list"` gives every table with its title.
 
 ## Spec examples
+```json
+{"description": "Persons under correctional supervision, 2013-2023, and prisoners by state, as BJS published them",
+ "requests": [{"name": "cpus23_t01", "endpoint": "report_table", "params": {"report": "correctional_populations_2023", "table": "t01"}},
+  {"name": "prisoners_by_state", "endpoint": "report_table", "params": {"report": "prisoners_2023", "table": "t02"}}]}
+```
 ```json
 {"description": "Violent victimization numbers and rates, 2020-2024, as BJS published them",
  "requests": [{"name": "cv24_t01", "endpoint": "statistical_table",
@@ -45,7 +59,20 @@ Then `compute`: the sum of `newwgt` by `newoff` gives victimizations. Divide by 
 year and multiply by 1,000 for the rate per 1,000 persons age 12 or older.
 
 ## Data format and traps
-- Report tables (`statistical_table`): the first fetch, without `header_lines`, gives every line numbered (`row`,
+- Report tables, tidy (`report_table`): each row keeps its line number (`row`), the section it is under (`section`:
+  "Sex", "Percent change"), its label without footnote letters (`label`: "Alaska") and those letters (`label_marks`:
+  "b"; "*" marks the comparison year), and `level` (1 for a label in the first column, 2 for one indented under
+  it, as states under "State"). Columns are named by the header lines joined with " | " ("2023 | Total",
+  "Community supervision | Probation"); a column of marks or units beside a value is "<column> | mark" (`†`
+  significant difference, `%`). A table that stacks panels (by race: total, community supervision, incarcerated)
+  gives each panel its own columns. Values are the published text ("1,254,224"; the .xlsx tables of Probation and
+  Parole 2024 have no thousands separators). `<name>_notes` holds the title, report and NCJ number, data source,
+  version date, the label column's name (`stub`), and each note (`kind` note, comparison, significance, symbol,
+  footnote with its `marker`, source): cite the footnotes of every number you quote. The fetch notes name the header
+  lines used; a note warns when a value column holds words (two lists side by side, as in Capital Punishment table 1,
+  or a misprint in the published file such as "3-Dec" in Probation and Parole 2023 table 2): read such a table with
+  `statistical_table`. The report page's summary rounds counts to hundreds (1,254,224 prisoners is "1,254,200").
+- Report tables, numbered lines (`statistical_table`): the first fetch, without `header_lines`, gives every line numbered (`row`,
   `col1`...). Lines 1-8 are the BJS banner, file name, title, report, data source, authors and version date;
   the title repeats above the header. Read the header line numbers, then fetch again with `header_lines` (e.g.
   `11-12`). Column names join the stacked header (`2024* | Number`, `2024* | Rate per 1,000/a`). A column of

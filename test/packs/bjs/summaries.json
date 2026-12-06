@@ -1,0 +1,32 @@
+[
+ {
+  "report": "cpus23st",
+  "page": "https://bjs.ojp.gov/library/publications/correctional-populations-united-states-2023-statistical-tables",
+  "retrieved": "2026-12-06",
+  "sentence": "At yearend 2023, more than two-thirds of persons under correctional supervision were supervised in the community on probation or parole (3,772,000), while almost one-third (1,852,900) were incarcerated in state or federal prisons or local jails."
+ },
+ {
+  "report": "p23st",
+  "page": "https://bjs.ojp.gov/library/publications/prisoners-2023-statistical-tables",
+  "retrieved": "2026-12-06",
+  "sentence": "The U.S. prison population was 1,254,200 at yearend 2023, an increase of 24,100 persons (up 2%) from 2022 (1,230,100). The number of females in state or federal prison increased almost 4% from yearend 2022 (87,800) to yearend 2023 (91,100)."
+ },
+ {
+  "report": "cp23st",
+  "page": "https://bjs.ojp.gov/library/publications/capital-punishment-2023-statistical-tables",
+  "retrieved": "2026-12-06",
+  "sentence": "At yearend, a total of 26 states and the Federal Bureau of Prisons (FBOP) held 2,192 prisoners under sentence of death, which was 73 (3%) fewer than at yearend 2022."
+ },
+ {
+  "report": "ji24st",
+  "page": "https://bjs.ojp.gov/library/publications/jail-inmates-2024-statistical-tables",
+  "retrieved": "2026-12-06",
+  "sentence": "The average daily population in 2024 was 667,700 persons, nearly unchanged from 664,800 in 2023 but down 10% from 739,000 in 2014."
+ },
+ {
+  "report": "ppus24",
+  "page": "https://bjs.ojp.gov/library/publications/probation-and-parole-united-states-2024",
+  "retrieved": "2026-12-06",
+  "sentence": "At yearend 2024, an estimated 3,681,900 adults were under community supervision (probation or parole)."
+ }
+]
