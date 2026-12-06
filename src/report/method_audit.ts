@@ -33,6 +33,7 @@ import { workspaceFile } from "../core/guard.js";
 import { redact } from "../core/keys.js";
 import { decodeText } from "../core/tabular.js";
 import { pyFloatRepr } from "../core/py.js";
+import { pdfText } from "../core/pdf.js";
 import { csvGrid, fmtG, match, readDictFile, repr, rx, str, strip, toFloat, unescapeHtml, type DictRow } from "./py.js";
 
 export type Result = [string, boolean, string];
@@ -218,10 +219,41 @@ export function sha256(p: string): string {
   return crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 }
 
-/** The words of a saved page; null for a PDF (no PDF text reader here: the quote is then not checked). */
+/** The text of the PDFs opened.json records, read once per audit call before its checks run (they are synchronous,
+ * the PDF reader is not). Scoped to the call, like its trail. */
+const PDFS = new AsyncLocalStorage<Map<string, string>>();
+const PDF_BUDGET_MS = 120_000;
+
+/** Run an audit with the text of the workspace's cited PDFs at hand. A PDF that cannot be read (encrypted, over a
+ * cap, past the time budget) has no text: quotes from it are reported as not checked, never passed as found. */
+export async function withPdfText<T>(base: string, fn: () => Promise<T>): Promise<T> {
+  const texts = new Map<string, string>();
+  const until = Date.now() + PDF_BUDGET_MS;
+  for (const e of Object.values(openedLog(base))) {
+    const file = isObj(e) ? String(e.file ?? "") : "";
+    if (path.extname(file).toLowerCase() !== ".pdf" || !workspaceFile(file, base)) continue;
+    const abs = path.resolve(base, file);
+    if (texts.has(abs) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
+    const left = until - Date.now();
+    if (left <= 0) {
+      note(`${file}: not read (the audit's time for reading PDFs ran out); quotes from it are not checked`);
+      continue;
+    }
+    try {
+      const text = (await pdfText(fs.readFileSync(abs), { timeMs: left, what: file })).map((pg) => pg.text).join("\n");
+      // a word broken across lines ("statis-\ntics") is matched both ways: joined, and as printed
+      texts.set(abs, /\w-\n\w/.test(text) ? `${text}\n${text.replace(/(\w)-\n(\w)/g, "$1$2")}` : text);
+    } catch (err) {
+      note(`${file}: its text could not be read (${(err as Error).message}); quotes from it are not checked`);
+    }
+  }
+  return PDFS.run(texts, fn);
+}
+
+/** The words of a saved page; for a PDF, the text withPdfText read (null when it could not be read). */
 function snapshotText(p: string): string | null {
   const ext = path.extname(p).toLowerCase();
-  if (ext === ".pdf") return null;
+  if (ext === ".pdf") return PDFS.getStore()?.get(p) ?? null;
   let text = fs.readFileSync(p).toString("utf8");
   if (ext === ".html" || ext === ".xml") {
     text = text.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ");
@@ -292,7 +324,7 @@ function checkOpened(rid: string, r: any, opened: Record<string, any>, base: str
   }
   const text = snap.text;
   if (text === null) {
-    note(`reference ${rid}: the quote was not checked (${e.file} is a PDF; this server reads no PDF text)`);
+    note(`reference ${rid}: the quote was not checked (the text of the PDF ${e.file} could not be read)`);
     return [true, msg + "; quote not checkable", "uncheckable"];
   }
   if (!words(text).includes(words(q))) {
@@ -863,7 +895,7 @@ function factValue(name: string, f: any, base: string, facts: Record<string, any
         continue;
       }
       if (snap.text === null) {
-        tried.push(`${snap.file} is a PDF (no PDF text reader here): cite the page's text (cite with "text")`);
+        tried.push(`${snap.file} is a PDF whose text could not be read: cite the page's text (cite with "text")`);
         continue;
       }
       if (forms.some((w) => pageShows(snap, w))) {

@@ -1379,7 +1379,12 @@ export function readFactsFile(fpath: string): [Facts, string | null] {
   return [v, null];
 }
 
+/** Audit an answer workspace (the text of its cited PDFs read first, for the quote checks). */
 export async function audit(out: string, online = false, rerunIt = false, rerunUntil?: number): Promise<Result[]> {
+  return MA.withPdfText(path.resolve(out), () => auditIn(out, online, rerunIt, rerunUntil));
+}
+
+async function auditIn(out: string, online = false, rerunIt = false, rerunUntil?: number): Promise<Result[]> {
   const base = path.resolve(out);
   const results: Result[] = [];
   const res = (check: string, ok: unknown, msg: string) => void results.push([check, !!ok, msg]);

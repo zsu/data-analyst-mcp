@@ -490,7 +490,13 @@ export function inlineRowProblems(e: any, factVals: number[]): string[] {
   return bad;
 }
 
+/** Audit a report (the text of its cited PDFs read first, for the quote checks). */
 export async function audit(reportPath: string, htmlPath?: string, online = false, rerunIt = false,
+  rerunUntil?: number): Promise<Result[]> {
+  return MA.withPdfText(path.dirname(path.resolve(reportPath)), () => auditIn(reportPath, htmlPath, online, rerunIt, rerunUntil));
+}
+
+async function auditIn(reportPath: string, htmlPath?: string, online = false, rerunIt = false,
   rerunUntil?: number): Promise<Result[]> {
   const base = path.dirname(path.resolve(reportPath));
   const R = MA.merged(base, readJson(reportPath));
