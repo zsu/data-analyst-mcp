@@ -1,0 +1,95 @@
+{
+  "id": "fjc-idb",
+  "title": "FJC Integrated Database: federal civil cases, criminal defendants, appeals and bankruptcy cases, one record each",
+  "agency": "Federal Judicial Center (data from the Administrative Office of the U.S. Courts)",
+  "depth": "standard",
+  "domains": [
+    "courts",
+    "criminal justice",
+    "bankruptcy"
+  ],
+  "keywords": [
+    "fjc",
+    "federal judicial center",
+    "integrated database",
+    "idb",
+    "federal civil cases",
+    "nature of suit",
+    "federal criminal defendants",
+    "offense",
+    "courts of appeals",
+    "appeals",
+    "bankruptcy cases",
+    "case-level",
+    "case records",
+    "district courts",
+    "dispositions",
+    "pro se"
+  ],
+  "questions": [
+    "civil cases terminated in a district by nature of suit",
+    "civil cases filed in a fiscal year by district, nature of suit or jurisdiction",
+    "criminal defendants filed, terminated and pending by district and offense",
+    "appeals filed and terminated by circuit, type of appeal or nature of suit",
+    "bankruptcy cases filed and closed by chapter and district",
+    "how civil cases ended (disposition, judgment, trial)"
+  ],
+  "homepage": "https://www.fjc.gov/research/idb",
+  "terms_url": "https://www.fjc.gov/research/idb",
+  "auth": {
+    "env": null,
+    "required": "none",
+    "placement": "none",
+    "signup_url": null,
+    "echoes_key": false
+  },
+  "limits": {
+    "rps": 1,
+    "burst": 2,
+    "max_rows": 200000
+  },
+  "routes": {
+    "api": {
+      "base": "https://www.fjc.gov",
+      "probe": "https://www.fjc.gov/research/idb",
+      "hosts": [
+        "www.fjc.gov"
+      ]
+    },
+    "manual": {
+      "how": "Open the dataset's page under https://www.fjc.gov/research/idb (Civil, Criminal, Appeals or Bankruptcy, then Dataset Download), download the year's SAS file (.sas7bdat, or the .zip that holds it) or the cumulative text file (.zip), and upload it unchanged with ingest. Files over 2 GB unpacked cannot be ingested: upload the zip."
+    }
+  },
+  "cache": {
+    "mode": "run_only",
+    "ttl_hours": null,
+    "why": "The FJC replaces the files each quarter and revises earlier years' records; data/ is reused within a run."
+  },
+  "redistribution": {
+    "mode": "allowed",
+    "why": "The IDB is published by the Federal Judicial Center, a federal agency; its files are U.S. government works in the public domain (17 U.S.C. 105)."
+  },
+  "notices": [
+    "Counts from the IDB are of records as the FJC published them; the Administrative Office's published caseload tables (uscourts) are the official counts and can differ slightly (filings by filing date differ by a few cases per district)."
+  ],
+  "retention": null,
+  "citation": "Federal Judicial Center, Integrated Database, {dataset}, fjc.gov/research/idb, retrieved {retrieved_long}.",
+  "audit_hooks": [],
+  "clarify": [
+    "Which fiscal year, and counted how? A year's file holds the cases terminated in it (civil, appeals) or every case filed, terminated or pending in it (criminal, bankruptcy snapshots); filings by filing date need the cumulative file (civil, appeals). Default: the latest complete fiscal year, terminated cases or the snapshot's filed flag, said as such.",
+    "Which unit? Civil and appeals count cases; criminal counts defendants; bankruptcy counts cases (petitions). Default: as the dataset counts, named in the answer.",
+    "Including transfers and reopened cases? The AO's tables count criminal defendants including inter-district transfers (CTFILTRN, CTTRTRN) and pending defendants without long-term fugitives (CTPNWOF). Default: those flags, as the AO counts."
+  ],
+  "formats": [
+    "sas7bdat",
+    "zip",
+    "txt",
+    "html"
+  ],
+  "aliases": [
+    "IDB",
+    "Integrated Database",
+    "FJC IDB",
+    "Federal Judicial Center Integrated Database"
+  ]
+}

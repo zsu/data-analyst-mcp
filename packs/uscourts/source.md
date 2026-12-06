@@ -8,8 +8,9 @@ of appeals; magistrate judges; jurors; all by circuit and district for 1-, 3- or
 - Bankruptcy filings by chapter and district; trends in business or consumer bankruptcies.
 - Federal civil cases and criminal defendants filed, terminated and pending; appeals by circuit; how long cases
   take (median times in some tables).
-- Not here: crimes and arrests (fbi), victimization and prisoners (bjs), DOJ press releases (doj-news), case
-  documents or dockets (not covered), state courts.
+- Not here: counts these tables do not break out (nature of suit by district, offense, disposition, appeals by
+  agency) and the case records themselves (fjc-idb); crimes and arrests (fbi), victimization and prisoners (bjs),
+  DOJ press releases (doj-news), case documents or dockets (not covered), state courts.
 
 ## Endpoints
 | Endpoint | Returns | Parameters |
@@ -46,9 +47,10 @@ The file name is on the table's entry in https://www.uscourts.gov/statistics-rep
 - Counts are cases (bankruptcy petitions, civil cases) or defendants (criminal tables), as the title says.
 
 ## Access
-No key. `fetch` reads www.uscourts.gov/sites/default/files/document/<file>.xlsx (verified 2026-11-07). The FJC
-Integrated Database (case-level records, www.fjc.gov/research/idb) is not covered. Manual: Download xlsx from the
-Data Tables page, then `ingest`.
+No key. `fetch` reads www.uscourts.gov/sites/default/files/document/<file>.xlsx (verified 2026-11-07). The case-level
+records behind these tables (one per civil case, criminal defendant, appeal or bankruptcy case) are in the FJC
+Integrated Database: source fjc-idb, whose counts reproduce Judicial Business Tables B, C, D and F. Manual: Download
+xlsx from the Data Tables page, then `ingest`.
 
 ## Citation and terms
 "Administrative Office of the U.S. Courts, Table F-2, U.S. Bankruptcy Courts, Business and Nonbusiness Cases

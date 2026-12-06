@@ -1,0 +1,12 @@
+{
+ "GET https://www.fjc.gov/research/idb/civil-cases-filed-terminated-and-pending-sy-1988-present": "civil.html",
+ "GET https://www.fjc.gov/research/idb/appellate-cases-filed-terminated-and-pending-fy-2008-present": "appeals.html",
+ "GET https://www.fjc.gov/research/idb/criminal-defendants-filed-terminated-and-pending-fy-1996-present": "criminal.html",
+ "GET https://www.fjc.gov/research/idb/bankruptcy-cases-filed-terminated-and-pending-fy-2008-present": "bankruptcy.html",
+ "GET https://www.fjc.gov/research/idb/interactive/24/IDB-civil-since-1988": "iv_civil.html",
+ "GET https://www.fjc.gov/research/idb/interactive/24/IDB-appeals-since-2008": "iv_appeals.html",
+ "GET https://www.fjc.gov/research/idb/interactive/24/IDB-criminal-since-1996": "iv_criminal.html",
+ "GET https://www.fjc.gov/research/idb/interactive/24/IDB-bankruptcy": "iv_bankruptcy.html",
+ "GET https://www.fjc.gov/sites/default/files/idb/textfiles/ap08on.zip": "ap08on.zip",
+ "GET https://www.fjc.gov/sites/default/files/idb/textfiles/cv88on_0.zip": "cv88on_0.zip"
+}

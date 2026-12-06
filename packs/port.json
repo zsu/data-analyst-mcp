@@ -149,6 +149,11 @@
    "adapter.py"
   ]
  },
+ "fjc-idb": {
+  "python": [
+   "adapter.py"
+  ]
+ },
  "foreign-assistance": {
   "python": [
    "adapter.py"
@@ -205,6 +210,11 @@
   ]
  },
  "nces": {
+  "python": [
+   "adapter.py"
+  ]
+ },
+ "ncses": {
   "python": [
    "adapter.py"
   ]

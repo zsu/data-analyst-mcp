@@ -1,0 +1,2012 @@
+{
+ "checked": "2026-12-06",
+ "about": "Variables of the IDB files in file order, with the title and first description paragraph (criminal, bankruptcy: the record format table) of the codebook named. Read from the codebook PDFs; the PDF is the authority.",
+ "datasets": {
+  "civil": {
+   "codebook": "https://www.fjc.gov/sites/default/files/idb/codebooks/Civil%20Codebook%201988%20Forward%2010252023.pdf",
+   "variables": [
+    {
+     "name": "CIRCUIT",
+     "title": "CIRCUIT",
+     "description": "Circuit in which the case was filed.",
+     "format": ""
+    },
+    {
+     "name": "DISTRICT",
+     "title": "DISTRICT",
+     "description": "District court in which the case was filed. Conforms with format established in Volume XI, Guide to Judiciary Policies and Procedures, Appendix A.",
+     "format": ""
+    },
+    {
+     "name": "OFFICE",
+     "title": "OFFICE",
+     "description": "The code that designates the office within the district where the case is filed.",
+     "format": ""
+    },
+    {
+     "name": "DOCKET",
+     "title": "DOCKET NUMBER",
+     "description": "The number assigned by the Clerks’ office; consists of 2 digit Docket Year (usually calendar year in which the case was filed) and 5 digit sequence number.",
+     "format": ""
+    },
+    {
+     "name": "ORIGIN",
+     "title": "ORIGIN",
+     "description": "A single digit code describing the manner in which the case was filed in the district.",
+     "format": ""
+    },
+    {
+     "name": "FILEDATE",
+     "title": "FILING DATE",
+     "description": "The DATE on which the case was filed in the district.",
+     "format": ""
+    },
+    {
+     "name": "FDATEUSE",
+     "title": "FILING DATE USED BY AO",
+     "description": "This field is used to identify cases within a given statistical or fiscal year of filing as counted by the AO in published reports. Cohorts based on actual filing dates rather than on the Used-by-AO dates are unlikely to provide counts that can be matched with published tables. For example, a case that was docketed in June 1985 but was processed late and thus fell into the range of SY86 cases instead of SY85 cases will have a value of 6/1/1985 for Filing Date Used by AO which properly places it in the statistical year in which it was filed.",
+     "format": ""
+    },
+    {
+     "name": "JURIS",
+     "title": "JURISDICTION",
+     "description": "The code which provides the basis for the U.S. district court jurisdiction in the case. This code is used in conjunction with appropriate nature of suit code.",
+     "format": ""
+    },
+    {
+     "name": "NOS",
+     "title": "NATURE OF SUIT",
+     "description": "A 3 digit statistical code representing the nature of the action filed.",
+     "format": ""
+    },
+    {
+     "name": "TITL",
+     "title": "TITLE",
+     "description": "This field is optional.",
+     "format": ""
+    },
+    {
+     "name": "SECTION",
+     "title": "SECTION",
+     "description": "This field is optional.",
+     "format": ""
+    },
+    {
+     "name": "SUBSECT",
+     "title": "SUBSECTION",
+     "description": "This field is optional.",
+     "format": ""
+    },
+    {
+     "name": "RESIDENC",
+     "title": "DIVERSITY RESIDENCE",
+     "description": "Involves diversity of citizenship for the plaintiff and defendant. First position is the citizenship of the plaintiff, second position is the citizenship of the defendant.",
+     "format": ""
+    },
+    {
+     "name": "JURY",
+     "title": "JURY DEMAND",
+     "description": "Indicates the party or parties demanding a jury trial.",
+     "format": ""
+    },
+    {
+     "name": "CLASSACT",
+     "title": "CLASS ACTION",
+     "description": "Involves an allegation by the plaintiff that the complaint meets the prerequisites of a \"Class Action\" as provided in Rule 23 - F.R.CV.P.",
+     "format": ""
+    },
+    {
+     "name": "DEMANDED",
+     "title": "MONETARY AMOUNT DEMANDED",
+     "description": "The monetary amount sought by plaintiff (in thousands).",
+     "format": ""
+    },
+    {
+     "name": "FILEJUDG",
+     "title": "FILING JUDGE",
+     "description": "The statistical code for the judge to whom the case was originally assigned.",
+     "format": ""
+    },
+    {
+     "name": "FILEMAG",
+     "title": "FILING MAGISTRATE JUDGE",
+     "description": "The code of the magistrate judge to whom all or part of the case was originally referred.",
+     "format": ""
+    },
+    {
+     "name": "COUNTY",
+     "title": "COUNTY OF RESIDENCE",
+     "description": "The code for the county of residence of the first listed plaintiff.",
+     "format": ""
+    },
+    {
+     "name": "ARBIT",
+     "title": "ARBITRATION AT FILING",
+     "description": "This field is used only by the courts participating in the Formal Arbitration Program. It is not used for any other purpose.",
+     "format": ""
+    },
+    {
+     "name": "MDLDOCK",
+     "title": "MULTIDISTRICT LITIGATION DOCKET NUMBER",
+     "description": "A 4-digit multi district litigation docket number.",
+     "format": ""
+    },
+    {
+     "name": "PLT",
+     "title": "PLAINTIFF",
+     "description": "First listed plaintiff.",
+     "format": ""
+    },
+    {
+     "name": "DEF",
+     "title": "DEFENDANT",
+     "description": "First listed defendant.",
+     "format": ""
+    },
+    {
+     "name": "TRANSDAT",
+     "title": "TRANSFER DATE",
+     "description": "The date when the papers were received in the receiving district for a transferred case.",
+     "format": ""
+    },
+    {
+     "name": "TRANSOFF",
+     "title": "TRANSFER OFFICE",
+     "description": "The office number of the district losing the case.",
+     "format": ""
+    },
+    {
+     "name": "TRANSDOC",
+     "title": "TRANSFER DOCKET NUMBER",
+     "description": "The docket number of the case in the losing district.",
+     "format": ""
+    },
+    {
+     "name": "TRANSORG",
+     "title": "TRANSFER ORIGIN",
+     "description": "The origin number of the case in the losing district.",
+     "format": ""
+    },
+    {
+     "name": "TERMDATE",
+     "title": "TERMINATION DATE",
+     "description": "The DATE the district court received the final judgment or the order disposing of the case.",
+     "format": ""
+    },
+    {
+     "name": "TDATEUSE",
+     "title": "TERMINATION DATE USED BY AO",
+     "description": "This field is used to identify cases within a given statistical or fiscal year of termination as counted by the AO in published reports. Cohorts based on actual termination dates rather than on the Used-by- AO dates are unlikely to provide counts that can be matched with published tables. For example, a case that was docketed in June 1985 but was processed late and thus fell into the range of SY86 cases instead of SY85 cases will have a value of 6/1/1985 for Termination Date Used by AO which properly places it in the statistical year in which it was terminated.",
+     "format": ""
+    },
+    {
+     "name": "TRCLACT",
+     "title": "TERMINATION CLASS ACTION",
+     "description": "A code that indicates a case involving allegations of class action.",
+     "format": ""
+    },
+    {
+     "name": "TERMJUDG",
+     "title": "TERMINATION JUDGE",
+     "description": "The statistical code for the judge assigned at the time of disposition.",
+     "format": ""
+    },
+    {
+     "name": "TERMMAG",
+     "title": "TERMINATION MAGISTRATE JUDGE",
+     "description": "The statistical code for the magistrate judge assigned at the time of disposition.",
+     "format": ""
+    },
+    {
+     "name": "PROCPROG",
+     "title": "PROCEDURAL PROGRESS",
+     "description": "The point to which the case had progressed when it was disposed of. These codes are separated in two groups: a) before issue joined 1    -no court action 2    -order entered 11   -hearing held 12   -order decided b) after issued joined 3    -no court action 4    -judgement on motion 5    -pretrial conference held 6    -during court trial 7    -during jury trial 8    -after court trial 9    -after jury trial 10   -other 13   -request for trial de novo after arbitration",
+     "format": ""
+    },
+    {
+     "name": "DISP",
+     "title": "DISPOSITION",
+     "description": "The manner in which the case was disposed of. Cases transferred or remanded: 0 – transfer to another district 1 – remanded to state court 10 – multi district litigation transfer 11 – remanded to U.S. Agency Dismissals: 2 – want of prosecution 3 – lack of jurisdiction 12 – voluntarily 13 – settled 14 – other Judgment on: 4 – default 5 – consent 6 – motion before trial 7 – jury verdict 8 – directed verdict 9 - court trial 15 – award of arbitrator 16 – stayed pending bankruptcy 17 – other 18 – statistical closing 19 – appeal affirmed (magistrate judge) 20 – appeal denied (magistrate judge)",
+     "format": ""
+    },
+    {
+     "name": "NOJ",
+     "title": "NATURE OF JUDGMENT",
+     "description": "Cases disposed of by an entry of a final judgment.",
+     "format": ""
+    },
+    {
+     "name": "AMTREC",
+     "title": "AMOUNT RECEIVED",
+     "description": "Dollar amount received (in thousands) when appropriate.",
+     "format": ""
+    },
+    {
+     "name": "JUDGMENT",
+     "title": "JUDGEMENT",
+     "description": "Cases disposed of by entry of a final judgment in favor of:",
+     "format": ""
+    },
+    {
+     "name": "DJOINED",
+     "title": "DATE ISSUE JOINED",
+     "description": "Data rarely entered in the past. This field is no longer being used.",
+     "format": ""
+    },
+    {
+     "name": "PRETRIAL",
+     "title": "PRETRIAL CONFERENCE DATE",
+     "description": "Data rarely entered in the past. This field is no longer being used.",
+     "format": ""
+    },
+    {
+     "name": "TRIBEGAN",
+     "title": "TRIAL BEGIN DATE",
+     "description": "Data rarely entered in the past. This field is no longer being used.",
+     "format": ""
+    },
+    {
+     "name": "TRIALEND",
+     "title": "TRIAL END DATE",
+     "description": "Data rarely entered in the past. This field is no longer being used.",
+     "format": ""
+    },
+    {
+     "name": "TRMARB",
+     "title": "ARBITRATION AT TERMINATION",
+     "description": "Termination arbitration code.",
+     "format": ""
+    },
+    {
+     "name": "PROSE",
+     "title": "PRO SE",
+     "description": "0   - no Pro Se plaintiffs or defendants 1 - one or more Pro Se plaintiffs, but no Pro Se defendants 2 - one or more Pro Se defendants, but no Pro Se plaintiffs 3 - one or more Pro Se plaintiffs, one or more Pro Se defendants -8 - missing",
+     "format": ""
+    },
+    {
+     "name": "IFP",
+     "title": "FEE STATUS",
+     "description": "FP - Informa Pauperis (IFP cases) -8 - not IFP cases",
+     "format": ""
+    },
+    {
+     "name": "STATUSCD",
+     "title": "STATUS CODE",
+     "description": "Status code to identify the type of record.",
+     "format": ""
+    },
+    {
+     "name": "TAPEYEAR",
+     "title": "YEAR OF TAPE",
+     "description": "Statistical year label on data files obtained from the Administrative Office of the United States Courts. 2099 on pending case records. Appendix A: CIVIL CODE SHEETS",
+     "format": ""
+    }
+   ]
+  },
+  "criminal": {
+   "codebook": "https://www.fjc.gov/sites/default/files/idb/codebooks/Criminal%20Code%20Book%201996%20Forward.pdf",
+   "variables": [
+    {
+     "name": "FISCALYR",
+     "title": "Fiscal Year",
+     "description": "The fiscal year of the data file obtained from the AOUSC",
+     "format": "YYYY"
+    },
+    {
+     "name": "CIRCUIT",
+     "title": "Circuit",
+     "description": "The code of the federal judicial circuit where the case was located",
+     "format": "A2"
+    },
+    {
+     "name": "DISTRICT",
+     "title": "District",
+     "description": "The code of the federal judicial district where the case was located",
+     "format": "A2"
+    },
+    {
+     "name": "OFFICE",
+     "title": "Office",
+     "description": "The code of the district office where the case was located",
+     "format": "A2"
+    },
+    {
+     "name": "DOCKET",
+     "title": "Docket Number",
+     "description": "Docket number assigned by the district to the case",
+     "format": "A7"
+    },
+    {
+     "name": "DEFNO",
+     "title": "Defendant Number",
+     "description": "A unique number assigned to each defendant in a case which cannot be modified by the court",
+     "format": "A3"
+    },
+    {
+     "name": "CTDEF",
+     "title": "Court Defendant Number",
+     "description": "A unique number assigned to each defendant in a case which can be modified by the court",
+     "format": "A3"
+    },
+    {
+     "name": "NAME",
+     "title": "Defendant Name",
+     "description": "The defendant’s name as reported on the indictment, information, or other charging documents",
+     "format": "A35"
+    },
+    {
+     "name": "REOPSEQ",
+     "title": "Reopen Sequence Number",
+     "description": "A sequential number indicating whether a case is an original proceeding or a reopen",
+     "format": "N5"
+    },
+    {
+     "name": "TYPEREG",
+     "title": "Case Type – Regular",
+     "description": "Case type associated with the current defendant record",
+     "format": "A2"
+    },
+    {
+     "name": "TYPETRN",
+     "title": "Case Type – Transfer",
+     "description": "Case type associated with the originating case if the current case was a transfer",
+     "format": "A2"
+    },
+    {
+     "name": "TYPEMAG",
+     "title": "Case Type – Magistrate",
+     "description": "Case type associated with a magistrate case if the current case was merged from a magistrate case",
+     "format": "A2"
+    },
+    {
+     "name": "DEFLGKY",
+     "title": "Defendant Logical Key",
+     "description": "A concatenation of district, office, docket number, case type, defendant number, and reopen sequence number",
+     "format": "A18"
+    },
+    {
+     "name": "CASLGKY",
+     "title": "Case Logical Key",
+     "description": "A concatenation of district, office, docket number, case type, and reopen sequence number",
+     "format": "A15"
+    },
+    {
+     "name": "MAGDOCK",
+     "title": "Magistrate Docket Number",
+     "description": "The docket number originally given to a case assigned to a magistrate judge and subsequently merged into a criminal case",
+     "format": "A7"
+    },
+    {
+     "name": "MAGDEF",
+     "title": "Magistrate Defendant Number",
+     "description": "A unique number assigned to each defendant in a magistrate case",
+     "format": "A3"
+    },
+    {
+     "name": "STATUSCD",
+     "title": "Status Code",
+     "description": "The status of the defendant as assigned by the AOUSC",
+     "format": "A2"
+    },
+    {
+     "name": "FUGSTAT",
+     "title": "Fugitive Status",
+     "description": "A code indicating the fugitive status of a defendant",
+     "format": "A1"
+    },
+    {
+     "name": "FGSTRTDATE",
+     "title": "Fugitive Start Date",
+     "description": "The date upon which a defendant became a fugitive",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "FGENDDATE",
+     "title": "Fugitive End Date",
+     "description": "The date upon which a fugitive defendant was taken into custody",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "FILEDATE",
+     "title": "Filing Date",
+     "description": "The date when a case was first docketed in the district court",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "PROCDATE",
+     "title": "Proceeding Date",
+     "description": "The date upon which proceedings in a case commenced on charges pending in the district court where the defendant appeared, or the date of the defendant’s felony-waiver of indictment",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "PROCCD",
+     "title": "Proceeding Code",
+     "description": "A code used to identify the nature of the proceeding",
+     "format": "N2"
+    },
+    {
+     "name": "APPDATE",
+     "title": "First Appearance Date",
+     "description": "The date when a defendant first appeared before a judicial officer in the district court where a charge was pending",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "APPCD",
+     "title": "First Appearance Code",
+     "description": "A code indicating the event by which a defendant appeared before a judicial officer in the district court where a charge was pending",
+     "format": "A2"
+    },
+    {
+     "name": "FJUDGE",
+     "title": "Filing Judge",
+     "description": "The statistical code associated with the judge assigned to the case at the time of filing or with the presiding judge",
+     "format": "A4"
+    },
+    {
+     "name": "FCOUNSEL",
+     "title": "Filing Counsel",
+     "description": "A code indicating the type of legal counsel assigned to a defendant",
+     "format": "N2"
+    },
+    {
+     "name": "FTITLE1",
+     "title": "Filing Title/Section 1",
+     "description": "The title and section of the U.S. Code applicable to the offense committed which carried the highest severity",
+     "format": "A20"
+    },
+    {
+     "name": "FOFFLVL1",
+     "title": "Filing Offense Level 1",
+     "description": "A code indicating the level of offense associated with FTITLE1",
+     "format": "N2"
+    },
+    {
+     "name": "FOFFCD1",
+     "title": "AO Filing Offense Code 1",
+     "description": "The four digit AO offense code associated with FTITLE1",
+     "format": "A4"
+    },
+    {
+     "name": "D2FOFFCD1",
+     "title": "D2 Filing Offense Code 1",
+     "description": "The four digit D2 offense code associated with FTITLE1",
+     "format": "A4"
+    },
+    {
+     "name": "FSEV1",
+     "title": "Filing Severity Code 1",
+     "description": "A code indicating the severity associated with FTITLE1",
+     "format": "A3"
+    },
+    {
+     "name": "FTITLE2",
+     "title": "Filing Title/Section 2",
+     "description": "The title and section of the U.S. Code applicable to the offense committed which carried the second highest severity",
+     "format": "A20"
+    },
+    {
+     "name": "FOFFLVL2",
+     "title": "Filing Offense Level 2",
+     "description": "A code indicating the level of offense associated with FTITLE2",
+     "format": "N2"
+    },
+    {
+     "name": "FOFFCD2",
+     "title": "AO Filing Offense Code 2",
+     "description": "The four digit AO offense code associated with FTITLE2",
+     "format": "A4"
+    },
+    {
+     "name": "D2FOFFCD2",
+     "title": "D2 Filing Offense Code 2",
+     "description": "The four digit D2 offense code associated with FTITLE2",
+     "format": "A4"
+    },
+    {
+     "name": "FSEV2",
+     "title": "Filing Severity Code 2",
+     "description": "A code indicating the severity associated with FTITLE2",
+     "format": "A3"
+    },
+    {
+     "name": "FTITLE3",
+     "title": "Filing Title/Section 3",
+     "description": "The title and section of the U.S. Code applicable to the offense committed which carried the third highest severity",
+     "format": "A20"
+    },
+    {
+     "name": "FOFFLVL3",
+     "title": "Filing Offense Level 3",
+     "description": "A code indicating the level of offense associated with FTITLE3",
+     "format": "N2"
+    },
+    {
+     "name": "FOFFCD3",
+     "title": "AO Filing Offense Code 3",
+     "description": "The four digit AO offense code associated with FTITLE3",
+     "format": "A4"
+    },
+    {
+     "name": "D2FOFFCD3",
+     "title": "D2 Filing Offense Code 3",
+     "description": "The four digit D2 offense code associated with FTITLE3",
+     "format": "A4"
+    },
+    {
+     "name": "FSEV3",
+     "title": "Filing Severity Code 3",
+     "description": "A code indicating the severity associated with FTITLE3",
+     "format": "A3"
+    },
+    {
+     "name": "FTITLE4",
+     "title": "Filing Title/Section 4",
+     "description": "The title and section of the U.S. Code applicable to the offense committed which carried the fourth highest severity",
+     "format": "A20"
+    },
+    {
+     "name": "FOFFLVL4",
+     "title": "Filing Offense Level 4",
+     "description": "A code indicating the level of offense associated with FTITLE4",
+     "format": "N2"
+    },
+    {
+     "name": "FOFFCD4",
+     "title": "AO Filing Offense Code 4",
+     "description": "The four digit AO offense code associated with FTITLE4",
+     "format": "A4"
+    },
+    {
+     "name": "D2FOFFCD4",
+     "title": "D2 Filing Offense Code 4",
+     "description": "The four digit D2 offense code associated with FTITLE4",
+     "format": "A4"
+    },
+    {
+     "name": "FSEV4",
+     "title": "Filing Severity Code 4",
+     "description": "A code indicating the severity associated with FTITLE4",
+     "format": "A3"
+    },
+    {
+     "name": "FTITLE5",
+     "title": "Filing Title/Section 5",
+     "description": "The title and section of the U.S. Code applicable to the offense committed which carried the fifth highest severity",
+     "format": "A20"
+    },
+    {
+     "name": "FOFFLVL5",
+     "title": "Filing Offense Level 5",
+     "description": "A code indicating the level of offense associated with FTITLE5",
+     "format": "N2"
+    },
+    {
+     "name": "FOFFCD5",
+     "title": "AO Filing Offense Code 5",
+     "description": "The four digit AO offense code associated with FTITLE5",
+     "format": "A4"
+    },
+    {
+     "name": "D2FOFFCD5",
+     "title": "D2 Filing Offense Code 5",
+     "description": "The four digit D2 offense code associated with FTITLE5",
+     "format": "A4"
+    },
+    {
+     "name": "FSEV5",
+     "title": "Filing Severity Code 5",
+     "description": "A code indicating the severity associated with FTITLE5",
+     "format": "A3"
+    },
+    {
+     "name": "COUNTY",
+     "title": "County",
+     "description": "The FIPS code used to indicate the county or parish where an offense was committed",
+     "format": "A5"
+    },
+    {
+     "name": "TRANDIST",
+     "title": "Transfer District",
+     "description": "The code of the judicial district in which an intra- district transfer took place",
+     "format": "A4"
+    },
+    {
+     "name": "TRANOFF",
+     "title": "Transfer Office",
+     "description": "The code of the district office from which an intra-district transfer took place",
+     "format": "A2"
+    },
+    {
+     "name": "TRANDOCK",
+     "title": "Transfer Docket Number",
+     "description": "The docket number originally assigned by the district in",
+     "format": "A7"
+    },
+    {
+     "name": "TRANDEF",
+     "title": "Transfer Defendant Number",
+     "description": "The unique number originally assigned to a defendant by the district in which an intra- district transfer took place",
+     "format": "A3"
+    },
+    {
+     "name": "UPDATE",
+     "title": "Update Date",
+     "description": "The date of the last action taken on the record",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "DISPDATE",
+     "title": "Disposition Date",
+     "description": "The date upon which judicial proceedings before the court concluded",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "SENTDATE",
+     "title": "Sentencing Date",
+     "description": "The date upon which the final sentence is recorded on the docket",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "TERMDATE",
+     "title": "Termination Date",
+     "description": "The date upon which the case was closed",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "INT1",
+     "title": "Interval One",
+     "description": "The number of days from the earlier of filing date or first appearance date to proceeding date",
+     "format": "N3"
+    },
+    {
+     "name": "INT2",
+     "title": "Interval Two",
+     "description": "The number of days from proceeding date to disposition date",
+     "format": "N3"
+    },
+    {
+     "name": "INT3",
+     "title": "Interval Three",
+     "description": "The number of days from disposition date to sentencing date",
+     "format": "N3"
+    },
+    {
+     "name": "TERMOFF",
+     "title": "Termination Office",
+     "description": "The code of the district office where the case was terminated",
+     "format": "A2"
+    },
+    {
+     "name": "TJUDGE",
+     "title": "Termination Judge",
+     "description": "The statistical code associated with the judge who terminated the case",
+     "format": "A4"
+    },
+    {
+     "name": "TCOUNSEL",
+     "title": "Termination Counsel",
+     "description": "A code indicating the type of legal counsel assigned to a defendant at the time the case was closed",
+     "format": "N2"
+    },
+    {
+     "name": "TTITLE1",
+     "title": "Termination Title/Section 1",
+     "description": "The title and section of the U.S. Code applicable to the offense that carried the most severe disposition and penalty under which the defendant was disposed",
+     "format": "A20"
+    },
+    {
+     "name": "TOFFLVL1",
+     "title": "Termination Offense Level 1",
+     "description": "A code indicating the level of offense associated with TTITLE1",
+     "format": "N2"
+    },
+    {
+     "name": "TOFFCD1",
+     "title": "AO Termination Offense Code 1",
+     "description": "The four digit AO offense code associated with TTITLE1",
+     "format": "A4"
+    },
+    {
+     "name": "D2TOFFCD1",
+     "title": "D2 Termination Offense Code 1",
+     "description": "The four digit D2 offense code associated with TTITLE1",
+     "format": "A4"
+    },
+    {
+     "name": "TSEV1",
+     "title": "Termination Severity 1",
+     "description": "A code indicating the severity associated with TTITLE1",
+     "format": "A3"
+    },
+    {
+     "name": "DISP1",
+     "title": "Termination Disposition Code 1",
+     "description": "The code indicating the nature or type of disposition associated with TTITLE1",
+     "format": "N2"
+    },
+    {
+     "name": "PRISTIM1",
+     "title": "Prison Time 1",
+     "description": "The number of months a defendant was sentenced to prison under TTITLE1",
+     "format": "N4"
+    },
+    {
+     "name": "PRISCD1",
+     "title": "Prison Code 1",
+     "description": "A code indicating whether the prison sentence associated with TTITLE1 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "PROBMON1",
+     "title": "Probation Months 1",
+     "description": "The number of months of probation imposed upon a defendant under TTITLE1",
+     "format": "N4"
+    },
+    {
+     "name": "PROBCD1",
+     "title": "Probation Code 1",
+     "description": "A code indicating whether the probation sentence associated with TTITLE1 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "SUPVREL1",
+     "title": "Supervised Release 1",
+     "description": "A period of supervised release imposed upon a defendant under TTITLE1",
+     "format": "N3"
+    },
+    {
+     "name": "FINEAMT1",
+     "title": "Fine Amount 1",
+     "description": "The fine imposed upon the defendant at sentencing under TTITLE1",
+     "format": "N8"
+    },
+    {
+     "name": "TTITLE2",
+     "title": "Termination Title/Section 2",
+     "description": "The title and section of the U.S. Code applicable to the offense under which the defendant was disposed that carried the second most severe disposition and penalty",
+     "format": "A20"
+    },
+    {
+     "name": "TOFFLVL2",
+     "title": "Termination Offense Level 2",
+     "description": "A code indicating the level of offense associated with TTITLE2",
+     "format": "N2"
+    },
+    {
+     "name": "TOFFCD2",
+     "title": "AO Termination Offense Code 2",
+     "description": "The four digit AO offense code associated with TTITLE2",
+     "format": "A4"
+    },
+    {
+     "name": "D2TOFFCD2",
+     "title": "D2 Termination Offense Code 2",
+     "description": "The four digit D2 offense code associated with TTITLE2",
+     "format": "A4"
+    },
+    {
+     "name": "TSEV2",
+     "title": "Termination Severity 2",
+     "description": "A code indicating the severity associated with TTITLE2",
+     "format": "A3"
+    },
+    {
+     "name": "DISP2",
+     "title": "Termination Disposition Code 2",
+     "description": "The code indicating the nature or type of disposition associated with TTITLE2",
+     "format": "N2"
+    },
+    {
+     "name": "PRISTIM2",
+     "title": "Prison Time 2",
+     "description": "The number of months a defendant was sentenced to prison under TTITLE2",
+     "format": "N4"
+    },
+    {
+     "name": "PRISCD2",
+     "title": "Prison Code 2",
+     "description": "A code indicating whether the prison sentence associated with TTITLE2 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "PROBMON2",
+     "title": "Probation Months 2",
+     "description": "The number of months of probation imposed upon a defendant under TTITLE2",
+     "format": "N4"
+    },
+    {
+     "name": "PROBCD2",
+     "title": "Probation Code 2",
+     "description": "A code indicating whether the probation sentence associated with TTITLE2 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "SUPVREL2",
+     "title": "Supervised Release 2",
+     "description": "A period of supervised release imposed upon a defendant under TTITLE2",
+     "format": "N3"
+    },
+    {
+     "name": "FINEAMT2",
+     "title": "Fine Amount 2",
+     "description": "The fine imposed upon the defendant at sentencing under TTITLE2",
+     "format": "N8"
+    },
+    {
+     "name": "TTITLE3",
+     "title": "Termination Title/Section 3",
+     "description": "The title and section of the U.S. Code applicable to the offense under which the defendant was disposed that",
+     "format": "A20"
+    },
+    {
+     "name": "TOFFLVL3",
+     "title": "Termination Offense Level 3",
+     "description": "A code indicating the level of offense associated with TTITLE3",
+     "format": "N2"
+    },
+    {
+     "name": "TOFFCD3",
+     "title": "AO Termination Offense Code 3",
+     "description": "The four digit AO offense code associated with TTITLE3",
+     "format": "A4"
+    },
+    {
+     "name": "D2TOFFCD3",
+     "title": "D3 Termination Offense Code 3",
+     "description": "The four digit D2 offense code associated with TTITLE3",
+     "format": "A4"
+    },
+    {
+     "name": "TSEV3",
+     "title": "Termination Severity 3",
+     "description": "A code indicating the severity associated with TTITLE3",
+     "format": "A3"
+    },
+    {
+     "name": "DISP3",
+     "title": "Termination Disposition Code 3",
+     "description": "The code indicating the nature or type of disposition associated with TTITLE3",
+     "format": "N2"
+    },
+    {
+     "name": "PRISTIM3",
+     "title": "Prison Time 3",
+     "description": "The number of months a defendant was sentenced to prison under TTITLE3",
+     "format": "N4"
+    },
+    {
+     "name": "PRISCD3",
+     "title": "Prison Code 3",
+     "description": "A code indicating whether the prison sentence associated with TTITLE3 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "PROBMON3",
+     "title": "Probation Months 3",
+     "description": "The number of months of probation imposed upon a defendant under TTITLE3",
+     "format": "N4"
+    },
+    {
+     "name": "PROBCD3",
+     "title": "Probation Code 3",
+     "description": "A code indicating whether the probation sentence associated with TTITLE3 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "SUPVREL3",
+     "title": "Supervised Release 3",
+     "description": "A period of supervised release imposed upon a defendant under TTITLE3",
+     "format": "N3"
+    },
+    {
+     "name": "FINEAMT3",
+     "title": "Fine Amount 3",
+     "description": "The fine imposed upon the defendant at sentencing under TTITLE3",
+     "format": "N8"
+    },
+    {
+     "name": "TTITLE4",
+     "title": "Termination Title/Section 4",
+     "description": "The title and section of the U.S. Code applicable to the offense under which the",
+     "format": "A20"
+    },
+    {
+     "name": "TOFFLVL4",
+     "title": "Termination Offense Level 4",
+     "description": "A code indicating the level of offense associated with TTITLE4",
+     "format": "N2"
+    },
+    {
+     "name": "TOFFCD4",
+     "title": "AO Termination Offense Code 4",
+     "description": "The four digit AO offense code associated with TTITLE4",
+     "format": "A4"
+    },
+    {
+     "name": "D2TOFFCD4",
+     "title": "D4 Termination Offense Code 4",
+     "description": "The four digit D2 offense code associated with TTITLE4",
+     "format": "A4"
+    },
+    {
+     "name": "TSEV4",
+     "title": "Termination Severity 4",
+     "description": "A code indicating the severity associated with TTITLE4",
+     "format": "A3"
+    },
+    {
+     "name": "DISP4",
+     "title": "Termination Disposition Code 4",
+     "description": "The code indicating the nature or type of disposition associated with TTITLE4",
+     "format": "N2"
+    },
+    {
+     "name": "PRISTIM4",
+     "title": "Prison Time 4",
+     "description": "The number of months a defendant was sentenced to prison under TTITLE4",
+     "format": "N4"
+    },
+    {
+     "name": "PRISCD4",
+     "title": "Prison Code 4",
+     "description": "A code indicating whether the prison sentence associated with TTITLE4 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "PROBMON4",
+     "title": "Probation Months 4",
+     "description": "The number of months of probation imposed upon a defendant under TTITLE4",
+     "format": "N4"
+    },
+    {
+     "name": "PROBCD4",
+     "title": "Probation Code 4",
+     "description": "A code indicating whether the probation sentence associated with TTITLE4 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "SUPVREL4",
+     "title": "Supervised Release 4",
+     "description": "A period of supervised release imposed upon a defendant under TTITLE4",
+     "format": "N3"
+    },
+    {
+     "name": "FINEAMT4",
+     "title": "Fine Amount 4",
+     "description": "The fine imposed upon the defendant at sentencing under TTITLE4",
+     "format": "N8"
+    },
+    {
+     "name": "TTITLE5",
+     "title": "Termination Title/Section 5",
+     "description": "The title and section of the U.S. Code applicable to the offense under which the defendant was disposed that carried the fifth most severe disposition and penalty",
+     "format": "A20"
+    },
+    {
+     "name": "TOFFLVL5",
+     "title": "Termination Offense Level 5",
+     "description": "A code indicating the level of offense associated with TTITLE5",
+     "format": "N2"
+    },
+    {
+     "name": "TOFFCD5",
+     "title": "AO Termination Offense Code 5",
+     "description": "The four digit AO offense code associated with TTITLE5",
+     "format": "A4"
+    },
+    {
+     "name": "D2TOFFCD5",
+     "title": "D5 Termination Offense Code 5",
+     "description": "The four digit D2 offense code associated with TTITLE5",
+     "format": "A4"
+    },
+    {
+     "name": "TSEV5",
+     "title": "Termination Severity 5",
+     "description": "A code indicating the severity associated with TTITLE5",
+     "format": "A3"
+    },
+    {
+     "name": "DISP5",
+     "title": "Termination Disposition Code 5",
+     "description": "The code indicating the nature or type of disposition associated with TTITLE5",
+     "format": "N2"
+    },
+    {
+     "name": "PRISTIM5",
+     "title": "Prison Time 5",
+     "description": "The number of months a defendant was sentenced to prison under TTITLE5",
+     "format": "N4"
+    },
+    {
+     "name": "PRISCD5",
+     "title": "Prison Code 5",
+     "description": "A code indicating whether the prison sentence associated with TTITLE5 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "PROBMON5",
+     "title": "Probation Months 5",
+     "description": "The number of months of probation imposed upon a defendant under TTITLE5",
+     "format": "N4"
+    },
+    {
+     "name": "PROBCD5",
+     "title": "Probation Code 5",
+     "description": "A code indicating whether the probation sentence associated with TTITLE5 was concurrent or consecutive in relation to the other counts in the indictment or information or multiple counts of the same charge",
+     "format": "A4"
+    },
+    {
+     "name": "SUPVREL5",
+     "title": "Supervised Release 5",
+     "description": "A period of supervised release imposed upon a defendant under TTITLE5",
+     "format": "N3"
+    },
+    {
+     "name": "FINEAMT5",
+     "title": "Fine Amount 5",
+     "description": "The fine imposed upon the defendant at sentencing under TTITLE5",
+     "format": "N8"
+    },
+    {
+     "name": "PRISTOT",
+     "title": "Prison Total",
+     "description": "The total prison time for all offenses of which the defendant was convicted and prison time was imposed",
+     "format": "N4"
+    },
+    {
+     "name": "PROBTOT",
+     "title": "Probation Total",
+     "description": "The total probation time for all offenses of which the defendant was convicted and probation was imposed",
+     "format": "N4"
+    },
+    {
+     "name": "FINETOT",
+     "title": "Fine Total",
+     "description": "The total fine imposed at sentencing for all offenses of which the defendant was convicted and a fine was imposed",
+     "format": "N8"
+    },
+    {
+     "name": "CTFILTRN",
+     "title": "Count Filings Including Transfers",
+     "description": "A count of defendants filed including inter-district transfers",
+     "format": "N1"
+    },
+    {
+     "name": "CTFIL",
+     "title": "Count Filings Excluding Transfers",
+     "description": "A count of defendants filed excluding inter-district transfers",
+     "format": "N1"
+    },
+    {
+     "name": "CTFILWOR",
+     "title": "Count Filings Without Reopens",
+     "description": "A count of original proceedings commenced",
+     "format": "N1"
+    },
+    {
+     "name": "CTFILR",
+     "title": "Count Filings Reopens",
+     "description": "A count of defendants filed whose proceedings commenced by reopen, remand, appeal, or retrial",
+     "format": "N1"
+    },
+    {
+     "name": "CTTRTRN",
+     "title": "Count Terminations Including Transfers",
+     "description": "A count of defendants terminated including inter- district transfers",
+     "format": "N1"
+    },
+    {
+     "name": "CTTR",
+     "title": "Count Terminations Excluding Transfers",
+     "description": "A count of defendants terminated excluding inter- district transfers",
+     "format": "N1"
+    },
+    {
+     "name": "CTTRWOR",
+     "title": "Count Terminations Without Reopens",
+     "description": "A count of original proceedings terminated",
+     "format": "N1"
+    },
+    {
+     "name": "CTTRR",
+     "title": "Count Terminations Reopens",
+     "description": "A count of defendants terminated whose proceedings commenced by reopen, remand, appeal, or retrial",
+     "format": "N1"
+    },
+    {
+     "name": "CTPN",
+     "title": "Count Pending Including Long Term Fugitives",
+     "description": "A count of defendants pending as of the last day of the period including long term fugitives",
+     "format": "N1"
+    },
+    {
+     "name": "CTPNWOF",
+     "title": "Count Pending Without Long Term Fugitives",
+     "description": "A count of defendants pending as of the last day of the period excluding long term fugitives",
+     "format": "N1"
+    },
+    {
+     "name": "SOURCE",
+     "title": "Source",
+     "description": "The source from which the data were loaded into the AOUSC’s NewSTATS database",
+     "format": "A10"
+    },
+    {
+     "name": "VER",
+     "title": "Version",
+     "description": "A sequential number indicating the iteration of the defendant record",
+     "format": "N2"
+    },
+    {
+     "name": "LOADDATE",
+     "title": "Date Loaded",
+     "description": "The date the record was loaded into the AOUSC’s NewSTATS database",
+     "format": "YYYYMMDD"
+    },
+    {
+     "name": "TAPEYEAR",
+     "title": "Tape Year",
+     "description": "Statistical year ID label on data file obtained from the AOUSC which represents termination year",
+     "format": "YYYY"
+    }
+   ]
+  },
+  "appeals": {
+   "codebook": "https://www.fjc.gov/sites/default/files/idb/codebooks/Appeals%20Codebook%202008%20Forward%20rev%2002102021.pdf",
+   "variables": [
+    {
+     "name": "CIRCUIT",
+     "title": "",
+     "description": "Circuit court in which the appeal was filed.",
+     "format": ""
+    },
+    {
+     "name": "DOCKET",
+     "title": "",
+     "description": "Case number assigned by the Clerk of Court upon docketing of the appeal.",
+     "format": ""
+    },
+    {
+     "name": "REOPEN",
+     "title": "",
+     "description": "Denotes reopened/remanded appeals.",
+     "format": ""
+    },
+    {
+     "name": "DKTDATE",
+     "title": "",
+     "description": "Date the case was docketed in the Court of Appeals.",
+     "format": ""
+    },
+    {
+     "name": "USAPT",
+     "title": "",
+     "description": "Indicates whether the United States initiated the appeal.",
+     "format": ""
+    },
+    {
+     "name": "APPELLAN",
+     "title": "",
+     "description": "Name of the party initiating the appeal.",
+     "format": ""
+    },
+    {
+     "name": "USAPE",
+     "title": "",
+     "description": "Indicates whether the appeal was filed against the United States.",
+     "format": ""
+    },
+    {
+     "name": "APPELLEE",
+     "title": "",
+     "description": "Name of the party against whom the appeal is taken.",
+     "format": ""
+    },
+    {
+     "name": "APPTYPE",
+     "title": "",
+     "description": "Type of appeal at time of filing.",
+     "format": ""
+    },
+    {
+     "name": "ORGPROC",
+     "title": "",
+     "description": "Nature of the original proceeding. (Only coded for APPTYPE = 6)",
+     "format": ""
+    },
+    {
+     "name": "AGENCY",
+     "title": "",
+     "description": "The U.S. Government agency/organization involved in administrative agency appeals. (Only coded if APPTYPE = 1 or 2.)",
+     "format": ""
+    },
+    {
+     "name": "JURIS",
+     "title": "",
+     "description": "The basis of jurisdiction for filing the case in federal court. (Only coded for civil causes of action; APPEAL_TYPE = 3, 4, 7.)",
+     "format": ""
+    },
+    {
+     "name": "NOS",
+     "title": "",
+     "description": "The nature of the action filed.   (Only coded for civil causes of action; APPTYPE = 3, 4, 7) See Nature of Suit Codes in Appendix A",
+     "format": ""
+    },
+    {
+     "name": "OFFENSE",
+     "title": "",
+     "description": "The statutory offense charged against a defendant in criminal appeals. (Only coded for APPTYPE = 5, 8)",
+     "format": ""
+    },
+    {
+     "name": "DCIRC",
+     "title": "",
+     "description": "Circuit of the District/Bankruptcy Court in which the case was originally filed.",
+     "format": ""
+    },
+    {
+     "name": "DDIST",
+     "title": "",
+     "description": "District/Bankruptcy court in which the case was originally filed.",
+     "format": ""
+    },
+    {
+     "name": "DOFFICE",
+     "title": "",
+     "description": "Office of the District/Bankruptcy court in which the case was originally filed.",
+     "format": ""
+    },
+    {
+     "name": "DDOCKET",
+     "title": "",
+     "description": "Docket number assigned to the case in the District/ Bankruptcy court.",
+     "format": ""
+    },
+    {
+     "name": "DDEFNUM",
+     "title": "",
+     "description": "For criminal cases, the defendant number assigned in the district court.",
+     "format": ""
+    },
+    {
+     "name": "FEDCAP",
+     "title": "",
+     "description": "Identifies a federal capital case. For example, an appeal of a criminal case in which at least one of the defendants received the death penalty.",
+     "format": ""
+    },
+    {
+     "name": "DDKTDATE",
+     "title": "",
+     "description": "Date the case was docketed in the district/bankruptcy court.",
+     "format": ""
+    },
+    {
+     "name": "APPDATE",
+     "title": "",
+     "description": "Date the notice of appeal was filed in the lower court. For interlocutory appeals filed pursuant to Title 28 U.S.C. Section 1292(b), the item represents the date the application was granted.",
+     "format": ""
+    },
+    {
+     "name": "TRANSDATE",
+     "title": "",
+     "description": "The date (timestamp) of the last action taken on a record. (system generated)",
+     "format": ""
+    },
+    {
+     "name": "TRANSCODE",
+     "title": "",
+     "description": "A one-character code (system generated) that indicates the type of transaction that was submitted by the court.",
+     "format": ""
+    },
+    {
+     "name": "DJUDGE",
+     "title": "",
+     "description": "A four-character code that identifies the district court judge, magistrate judge or, bankruptcy judge whose decision is being appealed.",
+     "format": ""
+    },
+    {
+     "name": "FILEFEE",
+     "title": "",
+     "description": "A two-character code indicating that a party to the appeal has been granted permission to proceed in forma pauperis.",
+     "format": ""
+    },
+    {
+     "name": "DISP",
+     "title": "",
+     "description": "Type of disposition action taken by the court to terminate the appeal.",
+     "format": ""
+    },
+    {
+     "name": "OUTCOME",
+     "title": "",
+     "description": "Type of disposition when the decision is based on the merits of the case and the appeal is not an original proceeding. (Valid only for cases with DISP = 1, 2, or 3.)",
+     "format": ""
+    },
+    {
+     "name": "PROCTERM",
+     "title": "",
+     "description": "Type of disposition when the decision is not based on the merits of the case and the appeal is not an original proceeding. (Valid only for cases with DISP = 4.)",
+     "format": ""
+    },
+    {
+     "name": "METHOD",
+     "title": "",
+     "description": "Type of disposition that is not based on the merits of the case and the appeal is not an original proceeding. Indicates the type of action taken by the office of the clerk (no judicial involvement). (Valid only for cases with DISP = 5.)",
+     "format": ""
+    },
+    {
+     "name": "PUBSTAT",
+     "title": "",
+     "description": "Opinion or order prepared by the court to dispose of the appeal.",
+     "format": ""
+    },
+    {
+     "name": "OPDISP",
+     "title": "",
+     "description": "Determination of original proceeding (APPTYPE = 6).",
+     "format": ""
+    },
+    {
+     "name": "JOINAPP",
+     "title": "",
+     "description": "Type of joined appeal.",
+     "format": ""
+    },
+    {
+     "name": "CONSDKT",
+     "title": "",
+     "description": "Appellate docket number of the initial case of a cross appeal or the lead case of a group of consolidated appeals (JOINAPP = 1 or 2).",
+     "format": ""
+    },
+    {
+     "name": "CRECDATE",
+     "title": "",
+     "description": "The date the original briefing notice or schedule is issued by the court of appeals. The date applies only to appeals terminated on the merits with Rule 28, FRAP briefs (effective 7/85)",
+     "format": ""
+    },
+    {
+     "name": "BRFILED",
+     "title": "",
+     "description": "Date the last formal written presentation of the case is received in the court of appeals prior to oral hearing or submission. Since SY85, this formal written presentation includes briefs filed pursuant to Rule 28, F.R.A.P. or other briefs or memoranda which expound on the legal and factual elements of the case.",
+     "format": ""
+    },
+    {
+     "name": "SUBDATE",
+     "title": "",
+     "description": "For appeals terminated on the merits without a hearing, the date the appeal was submitted on its merits to the first judge on the panel.",
+     "format": ""
+    },
+    {
+     "name": "HEARDATE",
+     "title": "",
+     "description": "Date the appeal was orally argued on its merits before a panel of the court.",
+     "format": ""
+    },
+    {
+     "name": "JUDGDATE",
+     "title": "",
+     "description": "Date the final judgment/decree/order to an appeal was entered to announce the decision of the court.",
+     "format": ""
+    },
+    {
+     "name": "OPINION",
+     "title": "",
+     "description": "Type of concurring or dissenting opinion prepared by the panel deciding the appeal.",
+     "format": ""
+    },
+    {
+     "name": "JDGCODE1",
+     "title": "",
+     "description": "Statistical judge code for the first judge who participated on the panel terminating the appeal. If the OPINION code is 6, JDGCODE1 represents the judge who wrote a dissenting opinion, or a separate opinion dissenting in part. If the OPINION code is 8, JDGCODE1 represents the judge who wrote the dissenting opinion and JDGCODE2 represents the judge who wrote a dissenting opinion.",
+     "format": ""
+    },
+    {
+     "name": "JDG1INV",
+     "title": "",
+     "description": "A 1-character code which represents the judge’s involvement on the panel, whether the judge authored an opinion, wrote a separate concurring or dissenting opinion, or participated as a panel member.",
+     "format": ""
+    },
+    {
+     "name": "JDGCODE2",
+     "title": "",
+     "description": "Statistical judge code on the second judge participating on the panel or terminating the appeal. If the concurring/ dissenting code is 7, JDGCODE2 represents the judge who wrote a concurring opinion. There was no dissenting opinion. En Banc if the appeal was heard or submitted, the En Banc code 0000 is shown in the JDGCODE2 field; the judge writing the majority opinion is JDGCODE3, and JDGCODE1 is BLANK. -8 = Missing",
+     "format": ""
+    },
+    {
+     "name": "JDG2INV",
+     "title": "",
+     "description": "A 1-character code which represents the judge’s involvement on the panel, whether the judge authored an opinion, wrote a separate concurring or dissenting opinion, or participated as a panel member.",
+     "format": ""
+    },
+    {
+     "name": "JDGCODE3",
+     "title": "",
+     "description": "Statistical judge code of the third judge who participated on the panel terminating the appeal. The judge in this field wrote the majority opinion.",
+     "format": ""
+    },
+    {
+     "name": "JDG3INV",
+     "title": "",
+     "description": "A 1-character code which represents the judge’s involvement on the panel, whether the judge authored an opinion, wrote a separate concurring or dissenting opinion, or participated as a panel member.",
+     "format": ""
+    },
+    {
+     "name": "TAPEYEAR",
+     "title": "",
+     "description": "Statistical year label on data files obtained from the Administrative Office of the United States Courts. 2099 on pending case records.",
+     "format": ""
+    },
+    {
+     "name": "PROSEFLE",
+     "title": "",
+     "description": "Identifies pro se parties at time of filing.   Started collecting complete data with August 1991 filings.",
+     "format": ""
+    },
+    {
+     "name": "PROSETRM",
+     "title": "",
+     "description": "Identifies pro se parties at termination.   Started collecting complete data with August 1991 filings. 0 - Neither party is pro se 1 - Appellant is pro se 2 - Appellee is pro se 3 - Both parties are pro se",
+     "format": ""
+    },
+    {
+     "name": "STATUSCD",
+     "title": "",
+     "description": "Status code to identify the type of record.",
+     "format": ""
+    },
+    {
+     "name": "ENBANC",
+     "title": "",
+     "description": "A one-character code which indicates whether the appeal was heard en banc (by full court), not a 3-judge panel.",
+     "format": ""
+    },
+    {
+     "name": "TRMTYPE",
+     "title": "",
+     "description": "Type of appeal as reported by the clerk of court at time of termination.",
+     "format": ""
+    },
+    {
+     "name": "TORPROCSUB",
+     "title": "",
+     "description": "A one-character code reported at termination which identifies the nature of the action being brought before the court, which did not arise from a proceeding in a lower court or administrative agency. A code reported in this field at the time of termination may differ from the code reoported at the time of filing. For example, the appellant/petitioner may pay the filing in full, after originally asking to pay in installments.",
+     "format": ""
+    },
+    {
+     "name": "TRMFEE",
+     "title": "",
+     "description": "A two-character code indicating that a party to the appeal has been granted permission to proceed in forma pauperis.",
+     "format": ""
+    }
+   ]
+  },
+  "bankruptcy": {
+   "codebook": "https://www.fjc.gov/sites/default/files/idb/codebooks/Bankruptcy%20IDB%20Online%20Codebook%20rev%2002282023.pdf",
+   "variables": [
+    {
+     "name": "SNAPSHOT",
+     "title": "Snapshot Period",
+     "description": "Snapshot ending date. September 30 of the snapshot year",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "SNAPFILE",
+     "title": "Filing Indicator",
+     "description": "Indicates whether the case was filed during the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "SNAPPEND",
+     "title": "Pending Indicator",
+     "description": "Indicates whether the case was pending as of the last day of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "SNAPCLOS",
+     "title": "Closing Indicator",
+     "description": "Indicates whether the case was closed during the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "CASEKEY",
+     "title": "Case Key",
+     "description": "Unique 16-character identifier for each case consisting of the prefix ‘BK’ followed by the Circuit code, District code, Office code, Docket Number, Generation, and Sequence.",
+     "format": "A20"
+    },
+    {
+     "name": "CIRCUIT",
+     "title": "Circuit",
+     "description": "Code of the federal judicial circuit in which the case is located",
+     "format": "A2"
+    },
+    {
+     "name": "DISTRICT",
+     "title": "District",
+     "description": "Code of the federal judicial district in which the case is located",
+     "format": "A2"
+    },
+    {
+     "name": "OFFICE",
+     "title": "Office",
+     "description": "Code of the district office in which the case is located",
+     "format": "A1"
+    },
+    {
+     "name": "DOCKET",
+     "title": "Docket Number",
+     "description": "Docket number assigned by the district to the case",
+     "format": "A7"
+    },
+    {
+     "name": "GEN",
+     "title": "Generation",
+     "description": "Indicates whether the case is an original or reopened case",
+     "format": "A1"
+    },
+    {
+     "name": "SEQ",
+     "title": "Sequence",
+     "description": "Code indicating whether the case is an original filing or a first or subsequent reopening",
+     "format": "A1"
+    },
+    {
+     "name": "ORIGIN",
+     "title": "Origin",
+     "description": "Code indicating whether the case originated from an inter-district or intra- district transfer or was split from another case",
+     "format": "A1"
+    },
+    {
+     "name": "ORGFLDT",
+     "title": "Original Filing Date",
+     "description": "Date on which the original case was filed for a case that has been split, transferred, or reopened",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "FILEDATE",
+     "title": "Filing Date",
+     "description": "Date petition filed for an original case, or date of split, transfer, or reopen",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "FILECY",
+     "title": "Filing Calendar Year",
+     "description": "Calendar year of the Filing Date",
+     "format": "YYYY"
+    },
+    {
+     "name": "FILEFY",
+     "title": "Filing Fiscal Year",
+     "description": "Fiscal year of the Filing Date",
+     "format": "YYYY"
+    },
+    {
+     "name": "ORGFLCHP",
+     "title": "Original Filing Chapter",
+     "description": "Chapter of the Bankruptcy Code as reported on the first record submitted to the AOUSC (i.e., the best representation of the chapter under which the case was originally filed)",
+     "format": "A3"
+    },
+    {
+     "name": "ORGFLSUBCHP",
+     "title": "Original Filing Subchapter V",
+     "description": "Code indicating a Chapter 11 Subchapter V small business debtor reorganization case as reported on the first record submitted to the AOUSC (i.e., the best representation of the subchapter under which the case was originally filed)",
+     "format": "A3"
+    },
+    {
+     "name": "CRNTCHP",
+     "title": "Current Chapter",
+     "description": "Chapter of the Bankruptcy Code as reported on the most current record received by the AOUSC as of the end of the snapshot period (i.e., the best representation of the chapter under which the",
+     "format": "A3"
+    },
+    {
+     "name": "CRNTFLSUBCHP",
+     "title": "Current Subchapter V",
+     "description": "Code indicating a Chapter 11 Subchapter V small business debtor reorganization case as reported on the most current record received by the AOUSC as of the end of the snapshot period (i.e., the best representation of the subchapter under which the case is currently being administered)",
+     "format": "A3"
+    },
+    {
+     "name": "ORGNTRDBT",
+     "title": "Original Nature of Debt",
+     "description": "Distinguishes whether debtor’s debts are primarily consumer or business debts as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "NTRDBT",
+     "title": "Nature of Debt",
+     "description": "Distinguishes whether debtor’s debts are primarily consumer or business debts as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "JOINT",
+     "title": "Joint Flag",
+     "description": "Flag indicating if this is an individual or joint petition",
+     "format": "A1"
+    },
+    {
+     "name": "D1ZIP",
+     "title": "Debtor1 Zip",
+     "description": "Zip code for street address of first listed debtor",
+     "format": "A15"
+    },
+    {
+     "name": "D1CNTY",
+     "title": "Debtor1 County",
+     "description": "The five digit FIPS code for the county of residence of the first listed debtor",
+     "format": "A5"
+    },
+    {
+     "name": "ORGD1FPRSE",
+     "title": "Original Debtor1 Filing Prose",
+     "description": "Code indicating whether the first listed debtor is currently represented by an attorney as reported",
+     "format": "A1"
+    },
+    {
+     "name": "D1FPRSE",
+     "title": "Debtor1 Filing Prose",
+     "description": "Code indicating whether the first listed debtor is currently represented by an attorney as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "D1CHGDT",
+     "title": "Debtor1 Date Prose Change",
+     "description": "Date of most recent change to filing prose status for first listed debtor",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "D2ZIP",
+     "title": "Debtor2 Zip",
+     "description": "Zip code for street address of second listed debtor",
+     "format": "A15"
+    },
+    {
+     "name": "D2CNTY",
+     "title": "Debtor2 County",
+     "description": "The five digit FIPS code for the county of residence of the second listed debtor",
+     "format": "A5"
+    },
+    {
+     "name": "ORGD2FPRSE",
+     "title": "Original Debtor2 Filing Prose",
+     "description": "Code indicating whether the second listed debtor is currently represented by an attorney as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "D2FPRSE",
+     "title": "Debtor2 Filing Prose",
+     "description": "Code indicating whether the second listed debtor is currently represented by an attorney as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "D2CHGDT",
+     "title": "Debtor2 Date Prose Change",
+     "description": "Date of most recent change to filing prose status for second listed debtor",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "ORGFEESTS",
+     "title": "Original Fee Status",
+     "description": "Status of payment of the filing fee as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "FEESTS",
+     "title": "Fee Status",
+     "description": "Status of payment of the filing fee as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "CASETYP",
+     "title": "Type Case",
+     "description": "Distinguishes voluntary from involuntary petitions",
+     "format": "A1"
+    },
+    {
+     "name": "ORGDBTRTYP",
+     "title": "Original Type Debtor",
+     "description": "Legal form of the debtor as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "DBTRTYP",
+     "title": "Type Debtor",
+     "description": "Legal form of the debtor",
+     "format": "A1"
+    },
+    {
+     "name": "NOB",
+     "title": "Nature of Business",
+     "description": "Provided additional information on the nature of business for business bankruptcies (e.g., Stockbroker, Health Care Business, Non-Profit Organization)",
+     "format": "A1"
+    },
+    {
+     "name": "PRFILE",
+     "title": "Prior Filing",
+     "description": "Code indicating whether the debtor(s) filed a bankruptcy case at any time in the previous 8 years",
+     "format": "A1"
+    },
+    {
+     "name": "ORGEASST",
+     "title": "Original Estimated Assets",
+     "description": "Code providing an estimate in ranges of total assets at filing as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "EASST",
+     "title": "Estimated Assets",
+     "description": "Code providing an estimate in ranges of total assets at filing as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "ORGELBLTS",
+     "title": "Original Estimated Liabilities",
+     "description": "Code providing an estimate in ranges of total liabilities at filing as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "ELBLTS",
+     "title": "Estimated Liabilities",
+     "description": "Code providing an estimate in ranges of total liabilities at filing as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "ORGECRDTRS",
+     "title": "Original Estimated Creditors",
+     "description": "Code providing an estimate in ranges of the number of creditors at filing as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "ECRDTRS",
+     "title": "Estimated Creditors",
+     "description": "Code providing an estimate in ranges of the number of creditors at filing as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "ORGASSTCASE",
+     "title": "Original Asset Case",
+     "description": "Code indicating whether there will be funds available for distribution to unsecured creditors as reported on the first record submitted to the AOUSC",
+     "format": "A1"
+    },
+    {
+     "name": "ASSTCASE",
+     "title": "Asset Case",
+     "description": "Code indicating whether there will be funds available for distribution to unsecured creditors as reported on the most current record received by the AOUSC as of the end of the snapshot period",
+     "format": "A1"
+    },
+    {
+     "name": "SMLLBUS",
+     "title": "Small Business Debtor",
+     "description": "Identifies if the debtor is a small business debtor in Chapter 11 cases",
+     "format": "A1"
+    },
+    {
+     "name": "PREPACK",
+     "title": "Prepackaged Case",
+     "description": "Provides information regarding if a plan was filed with a petition in Chapter 11 cases",
+     "format": "A1"
+    },
+    {
+     "name": "TOTASSTS",
+     "title": "Total Assets",
+     "description": "Value reflects the amount of the debtor’s total assets and is the sum of the debtor’s real property from Schedule A and the debtor’s personal property from Schedule B, as reported on Form B6 Summary of Schedules at filing",
+     "format": "A8"
+    },
+    {
+     "name": "REALPROP",
+     "title": "Real Property Personal Property PE",
+     "description": "Value reflects the sum of the debtor’s real property from Schedule A, as reported on Form B6 Summary of Schedules at filing Value reflects the sum of the debtor’s personal property from Schedule B, as reported on Form B6 Summary of Schedules at filing",
+     "format": "A8"
+    },
+    {
+     "name": "PERSPROP",
+     "title": "Personal Property",
+     "description": "Value reflects the sum of the debtor’s personal property from Schedule B, as reported on Form B6 Summary of Schedules at filing",
+     "format": "A8"
+    },
+    {
+     "name": "TOTLBLTS",
+     "title": "Total Liabilities",
+     "description": "Value reflects the amount of the debtor’s total liabilities at filing; sum of the secured claims from Schedule D, the unsecured priority claims from Schedule E, and the unsecured nonpriority claims from Schedule F, as reported on Form B6 Summary of Schedules",
+     "format": "A8"
+    },
+    {
+     "name": "SECURED",
+     "title": "Secured Claims",
+     "description": "Value reflects the sum of the secured claims from Schedule D, as reported on Form B6 Summary of Schedules at filing",
+     "format": "A8"
+    },
+    {
+     "name": "UNSECPR",
+     "title": "Unsecured Priority Claims",
+     "description": "Value reflects the sum of unsecured priority claims from Schedule E, as reported on Form B6",
+     "format": "A8"
+    },
+    {
+     "name": "UNSECNPR",
+     "title": "Unsecured Nonpriority Claims",
+     "description": "Value reflects the sum of the unsecured nonpriority claims from Schedule F. as reported on Form B6 Summary of Schedules at filing",
+     "format": "A8"
+    },
+    {
+     "name": "DSCHRGD",
+     "title": "Total Debt Discharged",
+     "description": "This is the amount of the total debt that presumptively will be discharged, and is calculated by subtracting “Non Dischargeable Debt” from the sum of “Secured Claims”, “Unsecured Priority Claims”, and “Unsecured NonPriority Claims”",
+     "format": "A8"
+    },
+    {
+     "name": "NDSCHRGD",
+     "title": "Non Dischargeable Debt",
+     "description": "This field reports debt from Schedules E and F that is predominantly non-dischargeable, and is the total of certain amounts reported on the Statistical Summary of Certain Liabilities and Related Data at filing; see full description",
+     "format": "A8"
+    },
+    {
+     "name": "TOTDBT",
+     "title": "Total Debt",
+     "description": "This is the sum of “Total Debt Discharged” and “Non Dischargeable Debt”",
+     "format": "A8"
+    },
+    {
+     "name": "CNTMNTHI",
+     "title": "Current Monthly Income",
+     "description": "Current monthly income is from Line 12 of form 22A for chapter 7 debtors, Line 11 of form 22B for Chapter 11 debtors, and Line 20 of form 22C for chapter 13 debtors, as reported on the Statistical Summary of Certain Liabilities and Related Data at filing",
+     "format": "A8"
+    },
+    {
+     "name": "AVGMNTHI",
+     "title": "Average Monthly Income",
+     "description": "Average Monthly Income from Line 16 of Schedule",
+     "format": "A8"
+    },
+    {
+     "name": "AVGMNTHE",
+     "title": "Average Monthly Expenses",
+     "description": "Average Monthly Income from Line 18 of Schedule J, as reported on the Statistical Summary of Certain Liabilities and Related Data at filing",
+     "format": "A8"
+    },
+    {
+     "name": "SRCCASE",
+     "title": "Source Case Number",
+     "description": "For transferred cases, the source case number on the case record in the transferee office/district contains unique identifying information about the case from which the transfer occurred; when a case has been split from its original case, the source case number on the case record for the resulting case contains unique identifying information about the case from which the split occurred",
+     "format": "A20"
+    },
+    {
+     "name": "DSTNCASE",
+     "title": "Destination Case Number",
+     "description": "When a case is transferred, the destination case number on the case record in the transferor office/district contains unique identifying information about the case in the transferee district; when a case has been split from its original case, the destination case number on the original case record contains unique identifying information about the case that was split off",
+     "format": "A20"
+    },
+    {
+     "name": "CNSLLEAD",
+     "title": "Consolidated Lead Case Number",
+     "description": "For consolidated cases: reflects unique identifying information for the lead case",
+     "format": "A20"
+    },
+    {
+     "name": "JNTLEAD",
+     "title": "Jointly Administered Case Number",
+     "description": "For jointly administered cases: reflects unique identifying information for the lead case",
+     "format": "A20"
+    },
+    {
+     "name": "FLCMECFV",
+     "title": "Filing CMECF Version",
+     "description": "Version of CM/ECF the court was using at the time the case record containing the filing data was transmitted to AOUSC, which may or may not reflect the version of CM/ECF in place when the case was filed",
+     "format": "A20"
+    },
+    {
+     "name": "CLOSEDT",
+     "title": "Closing Date",
+     "description": "Date case was considered “closed” for statistical purposes",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "CLOSECY",
+     "title": "Closing Calendar Year",
+     "description": "Calendar year case was considered “closed” for statistical purposes",
+     "format": "YYYY"
+    },
+    {
+     "name": "CLOSEFY",
+     "title": "Closing Fiscal Year",
+     "description": "Fiscal year case was considered “closed” for statistical purposes",
+     "format": "YYYY"
+    },
+    {
+     "name": "CLCHPT",
+     "title": "Closing Chapter",
+     "description": "Chapter of the Bankruptcy Code under which the case closed in the bankruptcy court",
+     "format": "A3"
+    },
+    {
+     "name": "CLSUBCHPT",
+     "title": "Closing Subchapter V",
+     "description": "Code indicating a case was closed as a Chapter 11 Subchapter V small business debtor reorganization case",
+     "format": "A3"
+    },
+    {
+     "name": "D1CPRSE",
+     "title": "Debtor1 Closing Prose",
+     "description": "Code indicating whether the first listed debtor was represented by an attorney at the time case closed",
+     "format": "A1"
+    },
+    {
+     "name": "D1FDSP",
+     "title": "Debtor1 Final Disposition",
+     "description": "Code indicating the manner in which the case was disposed for the first listed debtor",
+     "format": "A1"
+    },
+    {
+     "name": "D1FDSPDT",
+     "title": "Debtor1 Final Disposition Date",
+     "description": "Date of the final disposition for the first listed debtor",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "D1FDSPCY",
+     "title": "Debtor1 Final Disposition Calendar Year",
+     "description": "Calendar year of the final disposition for the first listed debtor",
+     "format": "YYYY"
+    },
+    {
+     "name": "D1FDSPFY",
+     "title": "Debtor1 Final Disposition Fiscal Year",
+     "description": "Fiscal year of the final disposition for the first listed debtor",
+     "format": "YYYY"
+    },
+    {
+     "name": "D2CPRSE",
+     "title": "Debtor2 Closing Prose",
+     "description": "Code indicating whether the second listed debtor was represented by an attorney at the time case closed",
+     "format": "A1"
+    },
+    {
+     "name": "D2FDSP",
+     "title": "Debtor2 Final Disposition",
+     "description": "Code indicating the manner in which the case was disposed for the second listed debtor",
+     "format": "A1"
+    },
+    {
+     "name": "D2FDSPDT",
+     "title": "Debtor2 Final Disposition Date",
+     "description": "Date of the final disposition for the second listed debtor",
+     "format": "MM/DD/YYYY"
+    },
+    {
+     "name": "D2FDSPCY",
+     "title": "Debtor2 Final Disposition Calendar Year",
+     "description": "Calendar year of the final disposition for the second listed debtor",
+     "format": "YYYY"
+    },
+    {
+     "name": "D2FDSPFY",
+     "title": "Debtor2 Final Disposition Fiscal Year",
+     "description": "Fiscal year of the final disposition for the second listed debtor",
+     "format": "YYYY"
+    },
+    {
+     "name": "C11DVDND",
+     "title": "Chapter 11 Percent Dividend",
+     "description": "Percent dividend to be paid under the plan for Chapter 11 cases",
+     "format": "A3"
+    },
+    {
+     "name": "C11FTRPAY",
+     "title": "Chapter 11 Future Payments",
+     "description": "Indicates future payments are expected but the percentage is not determinable for Chapter 11 cases only",
+     "format": "A1"
+    },
+    {
+     "name": "CLCMECFV",
+     "title": "Closing CMECF Version",
+     "description": "Version of CM/ECF the court was using at the time the record containing the case closing data was transmitted to the AOUSC, which may or may not reflect the version of CM/ECF in place when the case was closed.",
+     "format": "A20"
+    },
+    {
+     "name": "TAXEXEMPT",
+     "title": "Tax Exempt",
+     "description": "Indicates whether a business is a tax exempt organization",
+     "format": "A1"
+    }
+   ]
+  }
+ }
+}
