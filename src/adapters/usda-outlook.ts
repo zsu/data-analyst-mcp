@@ -568,10 +568,19 @@ async function fetch(spec: Spec, pack: Pack): Promise<[Tables, string[]]> {
 }
 
 // ---------------------------------------------------------------------- manual route
+function wasdeItems(n: string, months: string[]): any[] {
+  return months.filter((ym) => !has(NO_REPORT, ym)).map((ym) => {
+    const url = WASDE_CSV(ym);
+    return { name: `${n}#${ym}`, request: n, url, filename: `${n}_${ym}.csv`, alt_filenames: [basename(url)],
+      needs_key: false, method: "GET", body: null,
+      note: `the ${ym} WASDE data CSV (if it answers 404, take the previous month; for ` +
+        `older or reissued months download the consolidated CSV on ${WASDE_HIST})` };
+  });
+}
+
 /**
- * Download links. Python read the index pages here when it could (latest WASDE month, release and edition links)
- * and fell back to the pages themselves when it could not; this hook is synchronous, so it always gives the
- * fallback: WASDE months from the request (this month for "latest"), and the ERS pages for the other files.
+ * Download links without reading any page: WASDE months from the request (this month for "latest"), and the ERS
+ * pages for the other files. manualItemsAsync reads the pages first and keeps these only where a page fails.
  */
 function manualItems(spec: Spec, pack: Pack): any[] {
   const items: any[] = [];
@@ -586,14 +595,7 @@ function manualItems(spec: Spec, pack: Pack): any[] {
         const end = blank(params.end_report) || params.end_report === "latest" ? nowYm() : pstr(params.end_report);
         months = ymRange(pstr(params.start_report), end);
       }
-      for (const ym of months) {
-        if (has(NO_REPORT, ym)) continue;
-        const url = WASDE_CSV(ym);
-        items.push({ name: `${n}#${ym}`, request: n, url, filename: `${n}_${ym}.csv`, alt_filenames: [basename(url)],
-          needs_key: false, method: "GET", body: null,
-          note: `the ${ym} WASDE data CSV (if it answers 404, take the previous month; for ` +
-            `older or reissued months download the consolidated CSV on ${WASDE_HIST})` });
-      }
+      items.push(...wasdeItems(n, months));
       continue;
     }
     const url = e === "baseline" ? BASE_PAGE : FIW_PAGE;
@@ -607,6 +609,64 @@ function manualItems(spec: Spec, pack: Pack): any[] {
     const base = basename(url.split("?")[0]);
     items.push({ name: `${n}#1`, request: n, url, filename: `${n}.${ext}`, also_ext: [".csv", ".zip", ".xlsx"],
       alt_filenames: base.includes(".") ? [base] : [], needs_key: false, method: "GET", body: null, note });
+  }
+  return items;
+}
+
+function fileItem(n: string, url: string, ext: string, note: string): any {
+  const base = basename(url.split("?")[0]);
+  return { name: `${n}#1`, request: n, url, filename: `${n}.${ext}`, also_ext: [".csv", ".zip", ".xlsx"],
+    alt_filenames: base.includes(".") ? [base] : [], needs_key: false, method: "GET", body: null, note };
+}
+
+/** The links a request's index page gives now (the pages fetch reads); null when it needs no page. */
+async function liveItems(site: Site, r: SpecRequest, p: Record<string, any>): Promise<any[] | null> {
+  const n = r.name, e = r.endpoint;
+  if (e === "wasde") {
+    const latest = blank(p.start_report) ? blank(p.report) || p.report === "latest" : blank(p.end_report) || p.end_report === "latest";
+    if (!latest) return null;
+    const items = wasdeItems(n, (await wasdeMonths(site, p))[0]);
+    const last = items[items.length - 1];
+    if (last) last.note = `the newest WASDE on the ESMIS publication page; ${last.note}`;
+    return items;
+  }
+  if (e === "farm_income") {
+    const rel = pickRelease(fiwReleases(await site.page(FIW_PAGE)), p.release);
+    const ext = /\.csv(\?|$)/i.test(rel.url) ? "csv" : "zip";
+    return [fileItem(n, rel.url, ext, `ERS farm income release of ${rel.date.iso} ("${rel.label}" on the data-files page); upload it unchanged`)];
+  }
+  if (e === "farm_income_summary" || e === "farm_income_archive") {
+    const title = e === "farm_income_summary" ? "U.S. farm sector financial indicators" : "ERS Farm Income and Wealth Statistics Data Archive";
+    const a = fiwLink(await site.page(FIW_PAGE), title);
+    if (!a) throw new DataError(`no '${title}' link on the data-files page`, "api");
+    return [fileItem(n, a.url, e === "farm_income_summary" ? "xlsx" : "zip", `"${a.text}" on the ERS data-files page`)];
+  }
+  if (e === "baseline") {
+    const ed = pickEdition(baselineEditions(await site.page(BASE_PAGE)), p.edition);
+    return [fileItem(n, ed.url, "zip", `USDA Agricultural Projections to ${ed.to_year} (${ed.kind} release` +
+      `${ed.updated ? ", last updated " + ed.updated : ""}) on the Agricultural Baseline Database page; upload it unchanged`)];
+  }
+  return null;
+}
+
+/**
+ * Download links read from the index pages, as fetch reads them: the newest WASDE month on ESMIS for "latest", the
+ * farm income release, summary and archive links of the data-files page, and the baseline edition's ZIP. Where a
+ * page cannot be read or lacks the link, the request keeps manualItems' link, with a note that says so.
+ */
+async function manualItemsAsync(spec: Spec, pack: Pack): Promise<any[]> {
+  const site = new Site(pack);
+  const items: any[] = [];
+  for (const r of spec.requests || []) {
+    const pinned = manualItems({ ...spec, requests: [r] }, pack);
+    if (!pinned.length) continue;
+    try {
+      items.push(...((await liveItems(site, r, gr.resolve(pack, r)[1])) ?? pinned));
+    } catch (e) {
+      if (!(e instanceof DataError)) throw e;
+      items.push(...pinned.map((i) => ({ ...i, note: `${i.note}. The page could not be read when this bundle was ` +
+        `made (${e.message}), so this is the fallback link: check that it is the newest` })));
+    }
   }
   return items;
 }
@@ -655,5 +715,5 @@ function parseUpload(pack: Pack, req: SpecRequest, files: string[]): Row[] {
   return asTable(rows);
 }
 
-const adapter: Adapter = { checkSpec, fetch, manualItems, parseUpload };
+const adapter: Adapter = { checkSpec, fetch, manualItems, manualItemsAsync, parseUpload };
 export default adapter;
