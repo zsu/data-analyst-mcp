@@ -428,7 +428,7 @@ export function dedupePages(rows: Row[], ep: any, meta: Meta, name: string): [Ro
   });
   if (out.length === rows.length) return [rows, null];
   const gap = rows.length - out.length;
-  return [out, `${name}: ${gap.toLocaleString("en-US")} row(s) came back twice across page boundaries (same ${col}), so the ` +
+  return [out, `${name}${INCOMPLETE} ${gap.toLocaleString("en-US")} row(s) came back twice across page boundaries (same ${col}), so the ` +
     "source's order shifted while paging and about as many rows may be missing; the repeats were dropped " +
     `(${out.length.toLocaleString("en-US")} rows kept` + (meta.total ? ` of ${meta.total.toLocaleString("en-US")}` : "") +
     "). Sort by a unique field (or narrow the request to one page) and fetch again (force)."];
