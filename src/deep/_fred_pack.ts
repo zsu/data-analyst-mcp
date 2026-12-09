@@ -556,10 +556,19 @@ export function addReleaseRows(parts: Parts, ro: { release_id: number; series?: 
       parts.release_obs.push({ release_id: rid, series_id: sid, date: get(o, "date", ""), value: floatCell(parseValue(o.value)) });
     }
   }
+  const got = new Set(series.map((x) => pstr(get(x, "series_id", "")).toUpperCase()));
+  const absent = [...keep].filter((k) => !got.has(k)).sort(cmp);
   if (keep.size && !n) parts.problems.push(`release ${ro.release_id}: none of ${pyRepr([...keep].sort(cmp))} in the pages downloaded`);
+  else if (absent.length) {
+    parts.problems.push(`release ${ro.release_id}: ${pyRepr(absent)} not in the pages downloaded` +
+      (truthy(rel.has_more) ? " (the walk stopped before reaching them)" : " (not in this release)"));
+  }
   if (truthy(rel.has_more)) {
+    // a page can end inside a series: the last series read may have only part of its observations
+    const last = series.length ? pstr(get(series[series.length - 1], "series_id", "")).toUpperCase() : "";
+    const cutNamed = last && (!keep.size || keep.has(last)) ? ` ${last}, the last series read, may be cut.` : "";
     parts.problems.push(`release ${ro.release_id}: stopped after max_pages=${ro.max_pages} (more pages exist; next_cursor ` +
-      `${pstr(rel.next_cursor ?? null)}). Raise max_pages or filter with series.`);
+      `${pstr(rel.next_cursor ?? null)}).${cutNamed} Raise max_pages or filter with series.`);
   }
 }
 
