@@ -388,7 +388,8 @@ export async function fetchRequest(client: Client, ep0: any, params: Record<stri
       if (Number.isFinite(t)) meta.total = Math.trunc(t);
     }
     if (rows.length >= limit) {
-      meta.truncated = (meta.total || 0) > limit || (kind !== "none" && got.length >= asked) || (kind === "none" && got.length > limit);
+      // rows.length > limit: rows received are about to be dropped, so the table is cut whatever the paging kind
+      meta.truncated = rows.length > limit || (meta.total || 0) > limit || (kind !== "none" && got.length >= asked);
       rows = rows.slice(0, limit);
       break;
     }
