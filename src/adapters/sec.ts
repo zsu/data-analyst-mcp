@@ -252,20 +252,28 @@ function eftsRows(data: any): Row[] {
   return rows;
 }
 
-async function eftsAll(c: Client, q: Record<string, unknown>, limit: number): Promise<[Row[], any]> {
+/** Every hit of an EDGAR full-text search up to `limit`, with a note (marked incomplete) when the rows kept are fewer
+ * than the index holds: a max_rows cut, or a search that fills the index's 10,000 limit (its total is then a lower
+ * bound, relation "gte"). */
+async function eftsAll(c: Client, q: Record<string, unknown>, limit: number, name: string, what: string): Promise<[Row[], any, string | null]> {
   let rows: Row[] = [];
   let start = 0;
-  let total: any = null;
+  let total: any = null, gte = false;
   while (rows.length < limit && start < 10000) {
     const data = await c.getJson(EFTS, start ? { ...q, from: start } : q);
     const t = (get(data, "hits") || {}).total || {};
     total = t && typeof t === "object" && !Array.isArray(t) ? get(t, "value") : t;
+    gte = !!(t && typeof t === "object" && get(t, "relation") === "gte");
     const got = eftsRows(data);
     rows = rows.concat(got);
     if (got.length < 100) break;
     start += got.length;
   }
-  return [rows.slice(0, limit), total];
+  const kept = Math.min(rows.length, limit), n = Number(total);
+  const cut = rows.length > limit || (Number.isFinite(n) && n > kept) || (gte && kept >= n);
+  const note = cut ? `${name}${gr.INCOMPLETE} ${fmt(kept)} of ${Number.isFinite(n) ? fmt(n) : "more"}${gte || n >= 10000 ? "+" : ""} ` +
+    `matching ${what}; narrow the dates or forms (the index returns at most 10,000).` : null;
+  return [rows.slice(0, limit), total, note];
 }
 
 function checkSpec(spec: Spec): string[] {
@@ -339,17 +347,15 @@ async function fetch(spec: Spec, pack: Pack, _route: string): Promise<[Tables, s
         rows = (get(d, "data") || []).map((x: any) => ({ ...base, ...x }));
       } else if (kind === "full_text_search") {
         const q = Object.fromEntries(["q", "forms", "startdt", "enddt", "ciks"].filter((k) => P[k]).map((k) => [k, P[k]]));
-        let total: any;
-        [rows, total] = await eftsAll(c, q, limit);
-        if (total && total > rows.length) {
-          notes.push(`${name}: ${fmt(rows.length)} of ${fmt(Number(total))}${total >= 10000 ? "+" : ""} matching documents; ` +
-            "narrow the dates or forms (the index returns at most 10,000).");
-        }
+        let note: string | null;
+        [rows, , note] = await eftsAll(c, q, limit, name, "documents");
+        if (note) notes.push(note);
       } else if (kind === "insider_filings") {
         const cik = await resolveCik(c, P);
         const q: Record<string, unknown> = { forms: P.forms || "4", ciks: cik };
         for (const k of ["startdt", "enddt"]) if (P[k]) q[k] = P[k];
-        const [docs] = await eftsAll(c, q, limit);
+        const [docs, , note] = await eftsAll(c, q, limit, name, "filings");
+        if (note) notes.push(note);
         rows = [];
         const num = String(parseInt(cik, 10));
         for (const x of docs) {
