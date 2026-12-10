@@ -19,12 +19,32 @@ export function stateDir(): string {
   return d;
 }
 
+/** The message a caller gets when a state file cannot be read: no path, no contents. */
+export const STATE_UNREADABLE = "the server's stored state cannot be read; its operator has to repair it (nothing was changed)";
+const reported = new Map<string, number>();
+
+/**
+ * A state file (accounts.json, clients.json, grants.json). Empty only when the file does not exist yet. A file that
+ * is there but cannot be read or parsed is an error: answering with an empty store would let the next write save
+ * that empty store over every account, key and token. The file is left as it is; the operator reads which file and
+ * why on stderr (at most once a minute per file; the path and the error code only, never the contents).
+ */
 function load<T>(name: string, fallback: T): T {
+  const p = path.join(stateDir(), name);
+  let why: string;
   try {
-    return JSON.parse(fs.readFileSync(path.join(stateDir(), name), "utf8"));
-  } catch {
-    return fallback;
+    return JSON.parse(fs.readFileSync(p, "utf8"));
+  } catch (e: any) {
+    if (e?.code === "ENOENT") return fallback;
+    why = typeof e?.code === "string" ? e.code : "not valid JSON";
   }
+  const now = Date.now();
+  if (now - (reported.get(p) ?? 0) > 60_000) {
+    reported.set(p, now);
+    console.error(`data-analyst-mcp: state file ${p} cannot be read (${why}). Nothing was overwritten: repair it or restore ` +
+      "it from a backup. Until then sign-in, tokens and stored keys that need it fail.");
+  }
+  throw new Error(STATE_UNREADABLE);
 }
 
 function save(name: string, data: unknown): void {
@@ -121,8 +141,8 @@ export function keyProvider(account: string): (env: string) => string | undefine
 
 /** The account's stored key values (for keys.forget when its last session ends; never returned to anyone). */
 export function keyValues(account: string): string[] {
-  const a = load<Accounts>("accounts.json", {})[account];
   try {
+    const a = load<Accounts>("accounts.json", {})[account];
     return a?.keys ? Object.values(decrypt(account, a.keys)) : [];
   } catch {
     return [];
