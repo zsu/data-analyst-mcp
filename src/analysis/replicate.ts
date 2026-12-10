@@ -191,17 +191,32 @@ function fromMicrodata(t: Table, o: Record<string, any>, by: string[], reps: str
   if (dup.length) throw new ComputeError(`${pyRepr([...new Set(dup)])} would name two columns: rename the estimate`);
   const keys = new Set(by);
   const rows: Row[] = [];
-  let missing = 0;
+  let missing = 0, holed = 0;
+  // a row with a full-sample weight but a blank replicate weight would drop out of that replicate's estimate only and
+  // inflate the SE without a sign: such a group gets no SE, as for any other gap
+  const isBlank = (v: unknown) => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+  const blankReps = new Set<string>();
+  const holes = (g: Row[]) => {
+    let hit = false;
+    for (const row of g) {
+      if (isBlank(row[weight])) continue;
+      for (const c of reps) if (isBlank(row[c])) { blankReps.add(c); hit = true; }
+    }
+    return hit;
+  };
   const run = (node: Node, g: Row[], what: string) => num(evaluate(node, { i: 0, group: g, keys, cache: new Map() }), what);
   for (const g of groupRows(t, by, true)) {
     if (!g.length && by.length) continue;
     const r = newRow();
     for (const k of by) r[k] = g[0][k];
+    const holed0 = holes(g);
     for (const e of ests) {
       const theta = run(e.node, g, `estimate ${e.name}`);
       const thetas = e.reps.map((n, i) => run(n, g, `estimate ${e.name} with ${reps[i]}`));
-      const s = se(theta, thetas, m.c);
-      if (theta !== null && s === null) missing++;
+      const s0 = se(theta, thetas, m.c);
+      const s = holed0 ? null : s0;
+      if (holed0 && s0 !== null) holed++;
+      else if (theta !== null && s === null) missing++;
       r[e.name] = theta;
       r[`${e.name}_se`] = s;
       r[`${e.name}_moe`] = s === null ? null : z * s;
@@ -212,6 +227,11 @@ function fromMicrodata(t: Table, o: Record<string, any>, by: string[], reps: str
   }
   const notes = [`replicate_se: ${how}; weight ${weight}`];
   if (missing) notes.push(`replicate_se: ${plural(missing, "estimate")} with a missing replicate estimate (a gap): no SE given`);
+  if (holed) {
+    const cols = [...blankReps].sort().slice(0, 5).join(", ") + (blankReps.size > 5 ? ", ..." : "");
+    notes.push(`replicate_se: ${plural(holed, "estimate")} over rows whose replicate weights are blank where ${weight} is ` +
+      `not (${cols}): no SE given, since those rows would drop out of the replicates only and inflate the SE`);
+  }
   return { table: { cols: outCols, rows }, notes };
 }
 
