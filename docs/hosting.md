@@ -77,8 +77,8 @@ return `key_missing` out of listings, set `DATA_ANALYST_HIDE_UNCONFIGURED=1`.
   to the workspace (the result says which), the download cache never stores it, and a download link refuses a file
   that still holds one. A response fetched with a user's own key is never cached.
 - **Keys go only to their agency.** A key is sent only to the agency's own site: never along a next-page link to
-  another site, and never from https to http. On a redirect to another host, a key in the URL or a header is
-  dropped; a key in the request body (BLS) follows a 307/308 redirect wherever it points.
+  another site. On a redirect to another host or from https to http, a key in the URL or a header is dropped; a
+  key in the request body (BLS) follows a 307/308 redirect wherever it points, plain http included.
 - **claude.ai** stores only the OAuth token for this server, and sends it with each tool call.
 - **This server** stores the user's agency keys encrypted under a key derived from `DATA_ANALYST_SECRET` (HKDF, one
   key for links and another for encryption), in `DATA_ANALYST_STATE_DIR` (files 0600). Tokens are stored as hashes.
