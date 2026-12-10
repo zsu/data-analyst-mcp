@@ -245,9 +245,9 @@ What the server guarantees, and tests check:
   or when the file holds a key.
 - **No key in a written file.** A key an agency echoes is replaced with `[REDACTED]` in every file written to the
   workspace (the result says which), and never reaches the download cache or a replication package.
-- **A key goes only to its agency:** never along a next-page link to another site, never from https to http. On a
-  redirect to another host, a key in the URL or a header is dropped; a key in the request body (BLS) follows a
-  307/308 redirect wherever it points.
+- **A key goes only to its agency:** never along a next-page link to another site. On a redirect to another host or
+  from https to http, a key in the URL or a header is dropped; a key in the request body (BLS) follows a 307/308
+  redirect wherever it points, plain http included.
 
 **What the server cannot stop:** an assistant that has its own file or shell tools (Claude Code does) can open the
 key files itself. `setup` prints the Claude Code rule that blocks this; add it to the `permissions.deny` list of your
