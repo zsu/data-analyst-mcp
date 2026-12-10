@@ -37,7 +37,9 @@ From the census playbook's "Data format and traps" section: read it before a req
   - Universe: published insurance and labor tables use the civilian noninstitutionalized population
     (drop RELSHIPP 37, the institutionalized group quarters population, and ESR 4-5, armed forces). Codes below zero or 0 often mean N/A (PINCP -19999 under 15, ESR 0 under 16): read the codebook.
   - Dollars: ACS amounts need ADJINC (ADJHSG for housing costs), which the pack adds when a dollar variable asks
-    for it: value * ADJINC / 1,000,000 is in the survey year's dollars, as the published tables are. PUMS is a
+    for it. The data API returns the factor itself (e.g. 1.015250): value * ADJINC is in the survey year's dollars,
+    as the published tables are. Only the bulk PUMS files and the variable metadata write it with six implied
+    decimals (1015250); divide those by 1,000,000 first. PUMS is a
     subsample of the full ACS: a PUMS figure differs slightly from the published table (inside its MOE);
     publish your figure as your own calculation and benchmark it against the table.
   - CPS: ASEC income, poverty (PERLIS) and full-year insurance (COV) refer to the previous calendar year; NOW_COV

@@ -280,6 +280,10 @@ describe("census", () => {
     expect(Object.fromEntries(rows.map((x) => [`${x.SERIALNO}|${x.SPORDER}`, x.PWGTP80]))).toEqual(want);
     const notes = r.notes.join(" | ");
     expect(notes).toContain("added ADJINC"); // PINCP's label says to use ADJINC
+    // the data API returns the factor itself (1.015250 here), so the note must not tell anyone to divide it by 1e6
+    expect(rows[0].ADJINC).toBe("1.015250");
+    expect(notes).toContain("value * ADJINC gives the survey year's dollars");
+    expect(notes).not.toMatch(/ADJINC \/\s*1,000,000/);
     expect(notes).toContain("2 calls of at most 50 variables, joined on SERIALNO, SPORDER");
     const book = csv(s, "census", "wy_pums_codebook");
     const lab = Object.fromEntries(book.map((x) => [`${x.variable}|${x.value}`, x.value_label]));

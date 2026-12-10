@@ -127,8 +127,9 @@ export function microPlan(ds: string, params: Record<string, any>, meta: Record<
     for (const f of ["ADJINC", "ADJHSG"]) if (label.includes(f) && !user.includes(f) && !adj.includes(f)) adj.push(f);
   }
   if (adj.length) {
-    notes.push(`added ${adj.join(", ")}: the dollar variables say to multiply by it (value * ${adj[0]} / ` +
-      "1,000,000 gives the survey year's dollars)");
+    notes.push(`added ${adj.join(", ")}: the dollar variables say to multiply by it. The data API returns the factor ` +
+      `itself (e.g. 1.015250), so value * ${adj[0]} gives the survey year's dollars; only the bulk PUMS files and the ` +
+      "variable metadata write it with six implied decimals (1015250), which is divided by 1,000,000 first");
   }
   const reps = replicateSets(kind, p.replicates);
   const asecReps = kind === "cps_asec" && !off(p.replicates);
