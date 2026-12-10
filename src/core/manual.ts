@@ -82,7 +82,8 @@ export function writeScripts(d: string, items: any[], stem = "download_data"): {
   const out: any = {};
   for (const [kind, ext] of [["bash", ".sh"], ["powershell", ".ps1"]] as const) {
     let text = fs.readFileSync(path.join(GUIDE_DIR, "assets", "download_data" + ext), "ascii");
-    text = text.replaceAll("@STEM@", stem).replaceAll("@VALUES@", values.join("\n")).replaceAll("@ITEMS@", rows.join("\n"));
+    // by function: a replacement string would expand $', $`, $& and $$ found in a row
+    text = text.replaceAll("@STEM@", () => stem).replaceAll("@VALUES@", () => values.join("\n")).replaceAll("@ITEMS@", () => rows.join("\n"));
     text = text.replace(/\r\n/g, "\n");
     if (kind === "powershell") text = text.replace(/\n/g, "\r\n");
     const p = path.join(d, stem + ext);
