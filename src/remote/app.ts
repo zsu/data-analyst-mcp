@@ -224,6 +224,17 @@ export function createApp(o: RemoteOptions): { app: express.Express; close: () =
       transport.onclose = () => drop(id);
       entry = { session, transport };
       await createServer(session).connect(transport);
+      // the transport may refuse the request (a wrong Accept or protocol header): then no session was registered, and
+      // nothing would ever remove the folder made for it
+      try {
+        await transport.handleRequest(req, res, req.body);
+      } finally {
+        if (!sessions.has(id)) {
+          fs.rmSync(session.workspace, { recursive: true, force: true });
+          void transport.close().catch(() => undefined);
+        }
+      }
+      return;
     }
     entry.session.lastSeen = Date.now();
     await entry.transport.handleRequest(req, res, req.body);
