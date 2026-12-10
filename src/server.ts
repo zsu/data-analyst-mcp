@@ -8,7 +8,7 @@ import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mc
 import { z } from "zod";
 import { withProgress } from "./core/context.js";
 import { GUIDE_DIR, mode, PACKS_DIR } from "./core/env.js";
-import { redact, redactDeep, rememberServerSecrets, withKeyProvider, withPackScope } from "./core/keys.js";
+import { redact, redactDeep, rememberServerSecrets, withKeyProvider, withPackScope, withSecretOwner } from "./core/keys.js";
 import { knownKeys } from "./report/scan_secrets.js";
 import { packIds } from "./core/packs.js";
 import { toFailure } from "./envelope.js";
@@ -180,7 +180,10 @@ function wrap<A>(s: Session, fn: Handler<A>, tool = "") {
     };
     // a pack's own redaction patterns (keys its API echoes) apply only inside calls for that pack
     const packs = callPacks(a);
-    const run = async () => (packs.length ? withPackScope(packs, call) : call());
+    const scoped = async () => (packs.length ? withPackScope(packs, call) : call());
+    // a hosted account's stored values are redacted in its own calls only (keys.ts withSecretOwner): the whole call,
+    // its result text included, runs as that account
+    const run = async () => (s.account ? withSecretOwner(s.account, scoped) : scoped());
     const token = extra?._meta?.progressToken;
     const r = token !== undefined && typeof extra?.sendNotification === "function" ? await reported(extra, token, run) : await run();
     s.lastSeen = Date.now();

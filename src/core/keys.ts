@@ -25,6 +25,44 @@ import { mode } from "./env.js";
 import { quotePlus } from "./py.js";
 
 const KNOWN = new Set<string>();
+/**
+ * Values a signed-in user of the hosted server stored as their keys, by account. They are whatever text the user
+ * typed, so they are redacted only in that account's own calls (withSecretOwner): in the process-wide set, one
+ * account's stored text would be cut out of every other user's results and data files. Outside any account's call
+ * (a prompt, a resource, start-up, local mode) every value of every account applies, as if the set were one.
+ */
+const OWNED = new Map<string, Set<string>>();
+const secretOwner = new AsyncLocalStorage<string>();
+
+/** Run fn as a call of one hosted account: its stored values are redacted inside it, other accounts' are not. */
+export function withSecretOwner<T>(account: string, fn: () => T): T {
+  return secretOwner.run(account, fn);
+}
+
+/** Forget an account's stored values (the hosted server calls it when the account's last session ends). */
+export function dropSecretOwner(account: string): void {
+  OWNED.delete(account);
+}
+
+function ownedSet(account: string | undefined): Set<string> | null {
+  if (!account) return null;
+  let set = OWNED.get(account);
+  if (!set) OWNED.set(account, (set = new Set()));
+  return set;
+}
+
+/** Every secret that applies here: the process-wide ones, plus this account's own (or, outside a call, everyone's). */
+function applicable(): string[] {
+  const account = secretOwner.getStore();
+  if (account) {
+    const own = OWNED.get(account);
+    return own?.size ? [...new Set([...KNOWN, ...own])] : [...KNOWN];
+  }
+  if (!OWNED.size) return [...KNOWN];
+  const all = new Set(KNOWN);
+  for (const set of OWNED.values()) for (const v of set) all.add(v);
+  return [...all];
+}
 export const KEY_FIELDS = ["api_key", "apikey", "api-key", "key", "registrationkey", "userid", "token", "access_token",
   "x-api-key", "authorization", "subscription-key", "user_token"];
 /** Patterns a pack adds for keys its API echoes in odd shapes, by pack id ("" = every pack). */
@@ -41,7 +79,7 @@ export const SERVER_SECRETS = ["DATA_ANALYST_SECRET", "DATA_ANALYST_AUTH_TOKEN",
 
 /** Add the server's own secrets from the environment to the redaction set (call once at startup). */
 export function rememberServerSecrets(): void {
-  for (const env of SERVER_SECRETS) remember((process.env[env] || "").trim());
+  for (const env of SERVER_SECRETS) rememberGlobal((process.env[env] || "").trim());
 }
 
 export type Auth = {
@@ -129,7 +167,9 @@ export function findKey(env?: string | null, home?: string | null): [string | nu
       if (k) found = [k, file];
     }
   }
-  if (found[0]) remember(found[0]);
+  // a hosted user's own stored value stays with that account (the provider put it there); any other key is the
+  // operator's or this machine's, and is redacted everywhere
+  if (found[0] && !own) rememberGlobal(found[0]);
   return found;
 }
 
@@ -161,9 +201,30 @@ function forms(secret: string): string[] {
   return [...out].filter((v) => v.length >= 6);
 }
 
-/** Add a secret to the redaction set (keys passed in, tokens returned by an API), in every form it can be echoed in. */
+/**
+ * Add a secret to the redaction set (keys passed in, tokens returned by an API), in every form it can be echoed in.
+ * Inside a hosted account's call a value the process does not already know joins that account's set; anywhere else,
+ * the process-wide set.
+ */
 export function remember(secret: string | null | undefined): void {
+  if (!secret || secret.length < 6) return;
+  const own = ownedSet(secretOwner.getStore());
+  for (const f of forms(secret)) {
+    if (own && !KNOWN.has(f)) own.add(f);
+    else KNOWN.add(f);
+  }
+}
+
+/** Add a secret of the operator or of this machine (an environment key, a key file, a server secret): redacted everywhere. */
+export function rememberGlobal(secret: string | null | undefined): void {
   if (secret && secret.length >= 6) for (const f of forms(secret)) KNOWN.add(f);
+}
+
+/** Add a value a hosted account stored as its key: redacted in that account's calls (and wherever no account is known). */
+export function rememberFor(account: string, secret: string | null | undefined): void {
+  if (!secret || secret.length < 6) return;
+  const own = ownedSet(account)!;
+  for (const f of forms(secret)) if (!KNOWN.has(f)) own.add(f);
 }
 
 /**
@@ -177,7 +238,7 @@ export function forget(secret: string | null | undefined): void {
   for (const f of forms(secret)) KNOWN.delete(f);
 }
 
-const known = () => [...KNOWN].sort((a, b) => b.length - a.length);
+const known = () => applicable().sort((a, b) => b.length - a.length);
 
 /** A file's text with every known secret (in every form) replaced: [text, changed]. Data patterns are left alone. */
 export function scrubText(text: string): [string, boolean] {
@@ -209,7 +270,7 @@ export function scrubBytes(buf: Buffer): [Buffer, boolean] {
 
 /** Does the text hold a known secret, in any form? */
 export function holdsSecret(text: string | Buffer): boolean {
-  return [...KNOWN].some((k) => text.includes(k));
+  return applicable().some((k) => text.includes(k));
 }
 
 /** A pack whose API echoes keys in odd shapes adds a pattern (BLS: 32-hex tokens in error text). */
@@ -255,5 +316,5 @@ export function redactDeep<T>(value: T): T {
 
 /** Every secret this process knows, for scanning outputs (never printed). */
 export function secretValues(): string[] {
-  return [...KNOWN].sort();
+  return applicable().sort();
 }

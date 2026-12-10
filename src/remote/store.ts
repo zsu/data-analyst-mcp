@@ -10,7 +10,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { workspaceRoot } from "../core/env.js";
-import { remember } from "../core/keys.js";
+import { rememberFor } from "../core/keys.js";
 import { derivedKey, legacySecret } from "./sign.js";
 
 export function stateDir(): string {
@@ -128,13 +128,13 @@ export function keyNames(account: string): string[] {
   return a?.keys ? Object.keys(decrypt(account, a.keys)).sort() : [];
 }
 
-/** A key lookup for one account (keys.ts withKeyProvider); every value it returns joins the redaction set. */
+/** A key lookup for one account (keys.ts withKeyProvider); every value it returns joins that account's redaction set. */
 export function keyProvider(account: string): (env: string) => string | undefined {
   // read on every lookup: a key the user stores mid-session works on the next call
   return (env) => {
     const a = load<Accounts>("accounts.json", {})[account];
     const v = a?.keys ? decrypt(account, a.keys)[env] : undefined;
-    if (v) remember(v);
+    if (v) rememberFor(account, v);
     return v;
   };
 }
