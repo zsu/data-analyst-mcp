@@ -516,12 +516,15 @@ export function summaryRows(db: Database, st: Set<number> | null, mo: string | n
         "the weights no longer follow the documented definition; not computing totals", "api");
     }
   }
+  // a blank FSUSIZE or FSBEN is unknown, not 0: NaN keeps it out of a sum that would be too low, and the measure is left
+  // empty for every group holding one
+  const blank = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
   const groups = new Map<number | null, [number, number, number][]>();
   for (const r of filter(db.rows, st, mo)) {
     const f = fips(r.STATE);
     const w = mo ? pyFloat(r.HWGT) : pyFloat(r.HWGT) / monthsOf.get(f)!.size;
     if (!groups.has(f)) groups.set(f, []);
-    groups.get(f)!.push([w, pyFloat(r.FSUSIZE || 0), pyFloat(r.FSBEN || 0)]);
+    groups.get(f)!.push([w, blank(r.FSUSIZE) ? NaN : pyFloat(r.FSUSIZE), blank(r.FSBEN) ? NaN : pyFloat(r.FSBEN)]);
   }
   if (!groups.size) throw new DataError(`snapqc: no rows in ${db.db} for that state/month`, "bad_request");
   if (st === null) groups.set(0, [...groups.values()].flat());
@@ -536,11 +539,13 @@ export function summaryRows(db: Database, st: Set<number> | null, mo: string | n
   const usVals = new Map<string, number>();
   for (const f of order) {
     const g = groups.get(f)!;
-    const units = pySum(g.map(([w]) => w)), persons = pySum(g.map(([w, s]) => w * s)), ben = pySum(g.map(([w, , b]) => w * b));
+    const units = pySum(g.map(([w]) => w));
+    const persons = g.some(([, s]) => Number.isNaN(s)) ? null : pySum(g.map(([w, s]) => w * s));
+    const ben = g.some(([, , b]) => Number.isNaN(b)) ? null : pySum(g.map(([w, , b]) => w * b));
     const [a, nm] = f === 0 ? ["US", "United States"] : BY_FIPS.get(f as number) ?? ["", `FIPS ${pyS(f)}`];
     for (const [m, v, u] of [["units", units, "SNAP units, average month"], ["persons", persons, "persons, average month"],
-      ["benefits", ben, "dollars a month"], ["benefit_per_unit", ben / units, "dollars a month"],
-      ["benefit_per_person", persons ? ben / persons : null, "dollars a month"]] as [string, number | null, string][]) {
+      ["benefits", ben, "dollars a month"], ["benefit_per_unit", ben === null ? null : ben / units, "dollars a month"],
+      ["benefit_per_person", persons && ben !== null ? ben / persons : null, "dollars a month"]] as [string, number | null, string][]) {
       const val = v === null ? null : pyRound(v, 4);
       if (a === "US" && val !== null) usVals.set(m, val);
       rows.push(new Map<string, unknown>([["fiscal_year", db.fy], ["database", db.db], ["months", span],
@@ -550,10 +555,21 @@ export function summaryRows(db: Database, st: Set<number> | null, mo: string | n
   }
   const vt = (EPS.verified_totals || {})[db.db];
   if (vt && st === null && mo === null) {
-    const off = ["units", "persons", "benefits"].filter((k) => Math.abs(usVals.get(k)! - vt[k]) > 1)
-      .map((k) => `${k} ${commaFixed(usVals.get(k)!, 0)} vs ${comma(vt[k])}`);
+    const off = ["units", "persons", "benefits"].filter((k) => !usVals.has(k) || Math.abs(usVals.get(k)! - vt[k]) > 1)
+      .map((k) => `${k} ${usVals.has(k) ? commaFixed(usVals.get(k)!, 0) : "empty"} vs ${comma(vt[k])}`);
     notes.push(off.length ? `U.S. totals differ from ${vt.source.split(",")[0]} (${off.join("; ")}): the file may have been ` +
       "reissued; read the current technical documentation" : `U.S. units, persons and benefits equal ${vt.source.split(";")[0]}`);
+  }
+  const gaps = (i: 1 | 2) => [...groups.entries()].filter(([f]) => f !== 0)
+    .map(([f, g]) => [f, g.filter((x) => Number.isNaN(x[i])).length] as const).filter(([, n]) => n);
+  for (const [i, col, what] of [[1, "FSUSIZE", "persons and benefit_per_person"],
+    [2, "FSBEN", "benefits, benefit_per_unit and benefit_per_person"]] as const) {
+    const gs = gaps(i);
+    if (gs.length) {
+      notes.push(`${col} is blank on ${comma(gs.reduce((a, [, n]) => a + n, 0))} sample unit(s) (` +
+        gs.map(([f, n]) => `${(BY_FIPS.get(f as number) ?? [`FIPS ${pyS(f)}`])[0]} ${comma(n)}`).join(", ") +
+        `): ${what} are left empty there and in the U.S. row, since a blank is not 0`);
+    }
   }
   if (per) {
     notes.push(`${db.db} is a period file: its FYWGT is the full FY 2020 file's weight (HWGT / 9), so these ` +
