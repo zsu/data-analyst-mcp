@@ -180,12 +180,12 @@ function wrap<A>(s: Session, fn: Handler<A>, tool = "") {
     };
     // a pack's own redaction patterns (keys its API echoes) apply only inside calls for that pack
     const packs = callPacks(a);
-    const scoped = async () => (packs.length ? withPackScope(packs, call) : call());
-    // a hosted account's stored values are redacted in its own calls only (keys.ts withSecretOwner): the whole call,
-    // its result text included, runs as that account
-    const run = async () => (s.account ? withSecretOwner(s.account, scoped) : scoped());
+    const run = async () => (packs.length ? withPackScope(packs, call) : call());
     const token = extra?._meta?.progressToken;
-    const r = token !== undefined && typeof extra?.sendNotification === "function" ? await reported(extra, token, run) : await run();
+    // a hosted account's stored values are redacted in its own calls only (keys.ts withSecretOwner): the whole call
+    // runs as that account, its result text and its progress lines (the timer of reported too) included
+    const whole = async () => (token !== undefined && typeof extra?.sendNotification === "function" ? reported(extra, token, run) : run());
+    const r = await (s.account ? withSecretOwner(s.account, whole) : whole());
     s.lastSeen = Date.now();
     return r;
   };
@@ -222,6 +222,8 @@ export function createServer(session = new Session()): McpServer {
   const server = new McpServer({ name: "data-analyst", version: VERSION },
     { instructions: hosted ? INSTRUCTIONS.replace(REOPEN_LINE, "") : INSTRUCTIONS });
   const s = session;
+  /** Redact text served outside a tool call (a prompt, a resource) as this session's account, as wrap does for tools. */
+  const redactOwn = (text: string) => (s.account ? withSecretOwner(s.account, () => redact(text)) : redact(text));
   // every key this machine has, and the server's own secrets, are redacted from the first call on
   rememberServerSecrets();
   knownKeys();
@@ -353,7 +355,7 @@ export function createServer(session = new Session()): McpServer {
     argsSchema: { question: z.string().describe("The question to answer") },
   }, ({ question }) => ({
     messages: [{ role: "user", content: { type: "text",
-      text: redact(`${fs.readFileSync(path.join(GUIDE_DIR, "WORKFLOW.md"), "utf8")}\n\n---\n\nQuestion: ${question}`) } }],
+      text: redactOwn(`${fs.readFileSync(path.join(GUIDE_DIR, "WORKFLOW.md"), "utf8")}\n\n---\n\nQuestion: ${question}`) } }],
   }));
 
   server.registerResource("source", new ResourceTemplate("source://{id}", {
@@ -362,11 +364,11 @@ export function createServer(session = new Session()): McpServer {
     const pid = String(id);
     if (!packIds().includes(pid)) throw new Error("unknown source id");
     return { contents: [{ uri: uri.href, mimeType: "text/markdown",
-      text: redact(fs.readFileSync(path.join(PACKS_DIR, pid, "source.md"), "utf8")) }] };
+      text: redactOwn(fs.readFileSync(path.join(PACKS_DIR, pid, "source.md"), "utf8")) }] };
   });
 
   server.registerResource("guide", "guide://workflow", { title: "Method guide", mimeType: "text/markdown" }, (uri) => ({
-    contents: [{ uri: uri.href, mimeType: "text/markdown", text: redact(fs.readFileSync(path.join(GUIDE_DIR, "WORKFLOW.md"), "utf8")) }],
+    contents: [{ uri: uri.href, mimeType: "text/markdown", text: redactOwn(fs.readFileSync(path.join(GUIDE_DIR, "WORKFLOW.md"), "utf8")) }],
   }));
 
   return server;
