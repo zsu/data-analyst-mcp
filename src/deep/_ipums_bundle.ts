@@ -79,10 +79,10 @@ export function webSection(collection: string, body: any): string {
   const structure = "hierarchical" in ds ? "Hierarchical" : "householdOnly" in ds ? "Household only"
     : ({ P: "Rectangular (person)", I: "Rectangular (injury)", R: "Rectangular (round)", A: "Rectangular (activity)" } as
       Record<string, string>)[on] ?? `Rectangular (${on})`;
-  return (texts().WEB_TEMPLATE as string).replaceAll("@STRUCTURE@", structure).replaceAll("@SITE@", site)
-    .replaceAll("@BROWSE@", browse).replaceAll("@MYDATA@", mydata).replaceAll("@SAMPLES@", samples)
-    .replaceAll("@VARIABLES@", variables).replaceAll("@CASES@", caseText).replaceAll("@OPTIONS_EXTRA@", extraText)
-    .replaceAll("@DESCRIPTION@", body.description ?? "");
+  return (texts().WEB_TEMPLATE as string).replaceAll("@STRUCTURE@", () => structure).replaceAll("@SITE@", () => site)
+    .replaceAll("@BROWSE@", () => browse).replaceAll("@MYDATA@", () => mydata).replaceAll("@SAMPLES@", () => samples)
+    .replaceAll("@VARIABLES@", () => variables).replaceAll("@CASES@", () => caseText).replaceAll("@OPTIONS_EXTRA@", () => extraText)
+    .replaceAll("@DESCRIPTION@", () => body.description ?? "");
 }
 
 /** The one command per system that runs the download script: from Downloads (a hand-download bundle), or from
@@ -128,9 +128,9 @@ export function writeDownloadScripts(d: string, collection: string, body: any, n
   for (const [kind, name] of Object.entries(DOWNLOAD_SCRIPTS)) {
     if (!fs.existsSync(path.join(src, name))) return {};
     let text = fs.readFileSync(path.join(src, name), "utf8").replace(/\r\n/g, "\n");
-    text = text.replaceAll("@COLLECTION_UPPER@", collection.toUpperCase()).replaceAll("@COLLECTION@", collection)
-      .replaceAll("@NUMBER@", number ? String(number) : "").replaceAll("@SPEC_ID@", specId)
-      .replaceAll("@SPEC_JSON@", spec); // last, so the spec text is never rewritten
+    text = text.replaceAll("@COLLECTION_UPPER@", () => collection.toUpperCase()).replaceAll("@COLLECTION@", () => collection)
+      .replaceAll("@NUMBER@", () => number ? String(number) : "").replaceAll("@SPEC_ID@", () => specId)
+      .replaceAll("@SPEC_JSON@", () => spec); // last, so the spec text is never rewritten
     // bash needs LF line ends even when written on Windows; PowerShell takes either
     if (kind === "powershell") text = text.replace(/\n/g, "\r\n");
     const p = path.join(d, name);
@@ -160,11 +160,11 @@ export function writeManualBundle(collection: string, body: any, out: string, re
   const note = number ? `\nAn extract was already submitted: number ${number}. The script uses it and does not ` +
     `submit a new one. With curl, skip step 1 and use ${number} in place of \`<NUMBER>\`.\n` : "";
   writeDownloadScripts(d, collection, body, number);
-  const sections = [webSection(collection, body), (t.API_TEMPLATE as string).replaceAll("@NUMBER_NOTE@", note).replaceAll("@RUN@", runBlock())];
+  const sections = [webSection(collection, body), (t.API_TEMPLATE as string).replaceAll("@NUMBER_NOTE@", () => note).replaceAll("@RUN@", () => runBlock())];
   if (hasKey) sections.reverse(); // a key exists: curl is the shorter way
-  const options = sections.map((s, i) => s.replaceAll("@LETTER@", "AB"[i])).join("") + t.UPLOAD_TEMPLATE;
-  const text = (t.MANUAL_HEAD as string).replaceAll("@OPTIONS@", options).replaceAll("@REASON@", t.REASON_TEXT[reason] ?? reason)
-    .replaceAll("@COLLECTION_UPPER@", collection.toUpperCase()).replaceAll("@COLLECTION@", collection);
+  const options = sections.map((s, i) => s.replaceAll("@LETTER@", () => "AB"[i])).join("") + t.UPLOAD_TEMPLATE;
+  const text = (t.MANUAL_HEAD as string).replaceAll("@OPTIONS@", () => options).replaceAll("@REASON@", () => t.REASON_TEXT[reason] ?? reason)
+    .replaceAll("@COLLECTION_UPPER@", () => collection.toUpperCase()).replaceAll("@COLLECTION@", () => collection);
   fs.writeFileSync(path.join(d, "INSTRUCTIONS.md"), text);
   const item = (name: string, filename: string, note2: string) => ({ source: SOURCE, name, filename, needs_key: true,
     key_env: KEY_ENV, signup_url: "https://account.ipums.org/api_keys", note: note2 });
@@ -185,10 +185,10 @@ export function writeReproduceBundle(collection: string, body: any, d: string): 
   fs.writeFileSync(path.join(d, "extract_spec.json"), pyIndent(body) + "\n");
   for (const f of fs.readdirSync(d)) if (f.startsWith("extract_number_")) fs.rmSync(path.join(d, f));
   writeDownloadScripts(d, collection, body);
-  const sections = [(t.API_TEMPLATE as string).replaceAll("@NUMBER_NOTE@", "").replaceAll("@RUN@", runBlock(true)),
+  const sections = [(t.API_TEMPLATE as string).replaceAll("@NUMBER_NOTE@", () => "").replaceAll("@RUN@", () => runBlock(true)),
     webSection(collection, body)];
-  const text = (t.REPRODUCE_HEAD + sections.map((s, i) => s.replaceAll("@LETTER@", "AB"[i])).join("") + t.REPRODUCE_TAIL)
-    .replaceAll("@COLLECTION_UPPER@", collection.toUpperCase()).replaceAll("@COLLECTION@", collection);
+  const text = (t.REPRODUCE_HEAD + sections.map((s, i) => s.replaceAll("@LETTER@", () => "AB"[i])).join("") + t.REPRODUCE_TAIL)
+    .replaceAll("@COLLECTION_UPPER@", () => collection.toUpperCase()).replaceAll("@COLLECTION@", () => collection);
   fs.writeFileSync(path.join(d, "DOWNLOAD.md"), text);
   return d;
 }
