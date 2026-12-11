@@ -61,6 +61,9 @@ const GOOD: any = {
     { parameter: "trend", value: "Linear", basis: "precedent", evidence: "The agency fits linear trends [@hb]." }],
   data_needs: [{ id: "longer", data: "A longer series", improves: ["trend"], effect: "a tighter slope", how_to_get: "the agency", from_user: false }],
 };
+// the exhibit as compute would leave it: its recipe's entry in exhibits/lineage.json keeps its hash
+const TREND = "year,slope\n2024,0.5\n";
+const trendLineage = (text = TREND) => ({ "exhibits/trend.csv": { packs: ["bls"], tool: "compute", sha256: sha(text) } });
 const FACTS: any = { slope: { value: 0.5, source: "exhibits/trend.csv", where: { year: "2024" }, column: "slope", pack: "bls", headline: true } };
 const ANSWER = "The 2024 slope was 0.5 (BLS, retrieved 2026-10-20; subject to revision), the same as the published figure. " +
   "BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.\n";
@@ -70,7 +73,8 @@ const P = (...p: string[]) => path.join(ws, ...p);
 function answerWorkspace(): string {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "da-harden-"));
   const j = (...p: string[]) => path.join(d, ...p);
-  write(j("exhibits", "trend.csv"), "year,slope\n2024,0.5\n");
+  write(j("exhibits", "trend.csv"), TREND);
+  write(j("exhibits", "lineage.json"), trendLineage());
   write(j("exhibits", "benchmark.csv"), "measure,period,computed,published,source\nslope,2024,0.5,0.5,Test Agency\n");
   write(j("decisions.json"), GOOD);
   write(j("facts.json"), FACTS);
@@ -120,12 +124,28 @@ describe("answer workspace", () => {
     expect(msgs(await auditAnswer(), "facts").some((m) => m.includes("est:"))).toBe(true);
     // an exhibit typed in with write_table is no evidence; one a recipe wrote (hash in lineage) is
     write(P("exhibits", "e.csv"), "x,y\na,98765\n");
-    write(P("exhibits", "lineage.json"), { "exhibits/e.csv": { packs: [], tool: "write_table", sha256: sha("x,y\na,98765\n") } });
+    write(P("exhibits", "lineage.json"), { ...trendLineage(), "exhibits/e.csv": { packs: [], tool: "write_table", sha256: sha("x,y\na,98765\n") } });
     F.est.derivation = "from exhibits/e.csv";
     write(P("facts.json"), F);
     expect(msgs(await auditAnswer(), "facts").some((m) => m.includes("est:"))).toBe(true);
-    write(P("exhibits", "lineage.json"), { "exhibits/e.csv": { packs: ["bls"], tool: "compute", sha256: sha("x,y\na,98765\n") } });
+    write(P("exhibits", "lineage.json"), { ...trendLineage(), "exhibits/e.csv": { packs: ["bls"], tool: "compute", sha256: sha("x,y\na,98765\n") } });
     expect(fails(await auditAnswer(), "facts")).toEqual([]);
+  });
+
+  // a table fact from exhibits/ rests on a table compute wrote, unchanged since (its hash in exhibits/lineage.json)
+  it("a table fact from an exhibit compute did not write, or that changed since, fails", async () => {
+    const fact = async () => msgs(await auditAnswer(), "facts").filter((m) => m.startsWith("slope:"));
+    write(P("exhibits", "lineage.json"), {});
+    expect((await fact()).some((m) => m.includes("not written by compute"))).toBe(true);
+    write(P("exhibits", "lineage.json"), { "exhibits/trend.csv": { packs: ["bls"], tool: "write_table", sha256: sha(TREND) } });
+    expect((await fact()).some((m) => m.includes("typed in with write_table"))).toBe(true);
+    write(P("exhibits", "lineage.json"), { "exhibits/trend.csv": ["bls"] });
+    expect((await fact()).some((m) => m.includes("no recorded hash"))).toBe(true);
+    write(P("exhibits", "lineage.json"), trendLineage());
+    write(P("exhibits", "trend.csv"), "year,slope\n2024,0.5\n2025,0.6\n");
+    expect((await fact()).some((m) => m.includes("changed after compute wrote it"))).toBe(true);
+    write(P("exhibits", "lineage.json"), trendLineage("year,slope\n2024,0.5\n2025,0.6\n"));
+    expect(await fact()).toEqual([]);
   });
 
   it("an expression derivation is computed again; a mistyped one is never read as prose", async () => {
@@ -144,6 +164,7 @@ describe("answer workspace", () => {
   it("a standard error must name the cell it came from", async () => {
     const F = structuredClone(FACTS);
     write(P("exhibits", "trend.csv"), "year,slope,se\n2024,0.5,0.04\n");
+    write(P("exhibits", "lineage.json"), trendLineage("year,slope,se\n2024,0.5,0.04\n"));
     F.slope.se = 0.04;
     write(P("facts.json"), F);
     expect(msgs(await auditAnswer(), "facts").some((m) => m.includes("names no source cell"))).toBe(true);
@@ -583,6 +604,16 @@ describe("report workspace", () => {
     expect(rec.tool).toBe("audit_report");
     expect(rec.bases.some((b: any) => b.basis === "clearance" || /clearance/.test(b.check + b.basis))).toBe(true);
     expect(res.report).toContain("replication: not run");
+  });
+
+  // every data/<id>/ folder is checked against its checksums.json, also one report.json "sources" does not list
+  it("checks a data folder that report.json does not list", async () => {
+    const o = copyOut();
+    write(path.join(o, "data", "gamma", "t.csv"), "x,y\na,1\n");
+    checksums(path.join(o, "data", "gamma"));
+    expect(fails(await auditOf(o))).toEqual([]);
+    write(path.join(o, "data", "gamma", "t.csv"), "x,y\na,2\n");
+    expect(msgs(await auditOf(o), "vintage").some((m) => m.includes("data/gamma/") && m.includes("t.csv (changed)"))).toBe(true);
   });
 
   // 1d: the facts are the workspace's facts.json, never another file

@@ -48,9 +48,8 @@ const SENS = "parameter,base,alternative,headline_base,headline_alt,conclusion_c
 const BENCH = "measure,period,computed,published,source\nslope,2024,0.5,0.5,Test Agency\n";
 const FACTS: any = {
   slope: { value: 0.5, source: "exhibits/trend.csv", where: { year: "2024" }, column: "slope", pack: "bls", headline: true },
-  // read from the sensitivity table's cell (a prose derivation with no checkable evidence fails the audit)
-  slope_incl: { value: 0.42, source: "exhibits/sensitivity.csv", where: { parameter: "top_code" }, column: "headline_alt",
-    pack: "bls" } };
+  // the alternative headline, read from the exhibit its recipe wrote (a typed-in table is no evidence for a fact)
+  slope_incl: { value: 0.42, source: "exhibits/trend_incl.csv", where: { year: "2024" }, column: "slope", pack: "bls" } };
 const HANDBOOK = "<html><body><h1>Handbook</h1><p>Wages are deflated with the CPI-U.</p></body></html>";
 const ANSWER = "The 2024 slope was 0.5 (BLS, retrieved 2026-10-20; subject to revision), the same as the published figure. " +
   "BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.\n";
@@ -84,6 +83,12 @@ beforeEach(() => {
   rerunStub.impl = null;
   out = fs.mkdtempSync(path.join(os.tmpdir(), "da-method-"));
   write(P("exhibits", "trend.csv"), "year,slope\n2024,0.5\n");
+  write(P("exhibits", "trend_incl.csv"), "year,slope\n2024,0.42\n");
+  // as compute leaves them: each recipe's entry in exhibits/lineage.json keeps the exhibit's hash
+  const sha = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
+  write(P("exhibits", "lineage.json"), {
+    "exhibits/trend.csv": { packs: ["bls"], tool: "compute", sha256: sha("year,slope\n2024,0.5\n") },
+    "exhibits/trend_incl.csv": { packs: ["bls"], tool: "compute", sha256: sha("year,slope\n2024,0.42\n") } });
   write(P("exhibits", "sensitivity.csv"), SENS);
   write(P("exhibits", "benchmark.csv"), BENCH);
   snapshot("https://example.org/hb", "cpi_hb", HANDBOOK);

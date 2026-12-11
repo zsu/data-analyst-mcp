@@ -757,7 +757,8 @@ async function auditIn(reportPath: string, htmlPath?: string, online = false, re
   }
 
   // ---- data: each folder as its fetch left it; tables read by hand, on their saved pages
-  for (const sid of Object.keys(policies)) results.push(...MA.checkDataFolder(base, sid));
+  // every data/<id>/ folder, listed in report.json sources or not: an exhibit or fact may rest on any of them
+  for (const sid of sorted(new Set([...Object.keys(policies), ...PS.dataFolders(base)]))) results.push(...MA.checkDataFolder(base, sid));
   for (const [, ok, msg] of MA.checkPublished(base)) res("vintage", ok, msg);
 
   // ---- secrets

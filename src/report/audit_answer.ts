@@ -2,7 +2,8 @@
  * Release gate for a quick answer (the default product): a port of report/audit_answer.py. Run it on the reply as
  * it will be sent. The same method rules as a report (method_audit.ts) on decisions.json, plus the parts of the
  * report audit that apply without a page. FAIL-level checks:
- *   facts        facts.json exists; every fact traced to a CSV cell matches that cell; others state a derivation
+ *   facts        facts.json exists; every fact traced to a CSV cell matches that cell (an exhibits/ cell only in a table
+ *                compute wrote, unchanged since: its hash in exhibits/lineage.json); others state a derivation
  *   answer       answer.md (the reply as it will be sent): every number in it is a registered fact as rounded in the
  *                text (a bound, "more than 3 percent" or "under 3 percent", only for a fact on that side; a table cell
  *                in the unit its column header states), or listed in decisions.json "audit_allow" with a reason; dollar amounts of different years

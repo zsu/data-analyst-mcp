@@ -852,6 +852,19 @@ function factValue(name: string, f: any, base: string, facts: Record<string, any
       return [false, `${name}: source ${f.source} is not in data/${dm[1]}/${CHECKSUMS}: it was added after the fetch; ` +
         "register facts from fetched tables or from exhibits compute wrote"];
     }
+    const rel = f.source.replaceAll("\\", "/").replace(/^\.\//, "");
+    if (rel.startsWith("exhibits/")) {         // an exhibit is evidence only as a compute recipe wrote it
+      const lin = readLineage(base)[rel];
+      const why = Array.isArray(lin) ? "has no recorded hash in exhibits/lineage.json (saved before hashes were kept)"
+        : !isObj(lin) ? "has no compute recipe in exhibits/lineage.json (it was not written by compute)"
+        : lin.tool === "write_table" ? "is a method table typed in with write_table, not computed from data"
+        : typeof lin.sha256 !== "string" ? "has no recorded hash in exhibits/lineage.json (saved before hashes were kept)"
+        : lin.sha256 !== sha256File(sp) ? "was changed after compute wrote it (its hash differs from exhibits/lineage.json)" : null;
+      if (why) {
+        return [false, `${name}: source ${f.source} ${why}: save the table with compute and register the fact again ` +
+          "(a figure read from an agency page goes in published/<name>.csv)"];
+      }
+    }
     const where = isObj(f.where) ? f.where : {};
     const rows = readCsv(sp)[1].filter((r) => Object.entries(where).every(([k, v]) => str(r[k]) === str(v)));
     if (rows.length !== 1) return [false, `${name}: ${rows.length} rows in ${f.source} match ${str(f.where ?? null)}`];

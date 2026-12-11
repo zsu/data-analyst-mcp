@@ -109,7 +109,9 @@ above 0) and one `df` column (PSUs minus strata, for a t-based interval or a rel
 
 ## Facts
 `facts` registers every number an answer or report cites.
-- A table fact (`add`) is one cell: `{name, table, where, column}`. Its value is read from the cell.
+- A table fact (`add`) is one cell: `{name, table, where, column}`. Its value is read from the cell. An `exhibits/`
+  table must be one compute saved and nobody changed since (the audits check its hash in `exhibits/lineage.json`); a
+  table typed in with `write_table` is no source for a fact.
 - A derived fact (`derived`) has a derivation. Written as an expression over fact names (`"d2024 / d2020 - 1"`),
   it is computed (leave value out) and the rerun recomputes it. An expression that names a fact that is not
   registered (a typo, a removed fact) is refused, never taken as prose. A prose derivation needs value.
