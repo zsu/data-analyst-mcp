@@ -4,7 +4,8 @@
  * report audit that apply without a page. FAIL-level checks:
  *   facts        facts.json exists; every fact traced to a CSV cell matches that cell; others state a derivation
  *   answer       answer.md (the reply as it will be sent): every number in it is a registered fact as rounded in the
- *                text, or listed in decisions.json "audit_allow" with a reason; dollar amounts of different years
+ *                text (a bound, "more than 3 percent" or "under 3 percent", only for a fact on that side; a table cell
+ *                in the unit its column header states), or listed in decisions.json "audit_allow" with a reason; dollar amounts of different years
  *                compared only with their basis stated (nominal or real), or "dollar_basis_ok" with a reason
  *   questions    one "Don't know" option per question, no "Skip"; skipped or unanswered = "Don't know", resolved;
  *                not asked only with reason_code no_user or settled_by_request (quoting the request)
@@ -42,7 +43,7 @@ export const CHECKS = ["facts", "answer", "policy", "questions", "literature", "
 type Facts = Record<string, any>;
 export type Num = { tok: string; num: number; unit: string; scale: number; tol: number; dec?: number; neg: boolean;
   dollar: boolean; plus?: boolean; line?: string; approx?: boolean; unit_after?: boolean; counts?: boolean; table?: boolean;
-  pos?: number };
+  pos?: number; bound?: "above" | "below"; colScale?: number };
 type Disp = [number, string, number | null];
 type Shown = [string, Disp, any];
 
@@ -148,6 +149,24 @@ function yearLike(t: string, m: M, text: string, tl: Lines, ol: Lines, sep: numb
 }
 
 const APPROX = rx(String.raw`(?i)\b(?:about|nearly|almost|roughly|approximately|around|some|close to|more than|less than|over|under)\s*\$?$`);
+// a bound: the fact lies on its side ("more than 3 percent" is never 2.6 percent), within the number's rounding
+const BOUND = rx(String.raw`(?i)\b(?:(more than|over)|(less than|under))\s*\$?$`);
+// the scale a table's column header states ("Revenue (thousands of dollars)", "$ billions"); "per thousand" is a rate
+const SCALE_WORD = rx(String.raw`(?i)(?<!\bper\s)\b(thousand|million|billion|trillion)s?\b`);
+
+/** The scale a table cell's column header states (1e3 for "thousands of dollars"), or undefined when it states none
+ * or more than one. pos is in the text tl holds; ol has the same lines as written. */
+function columnScale(tl: Lines, ol: Lines, sep: number[], pos: number): number | undefined {
+  const li = lineAt(tl, pos);
+  const line = tl.lines[li];
+  const k = li > 0 ? sep[li - 1] : -1;
+  if (!lstrip(line).startsWith("|") || k < 1) return undefined;
+  const cell = count(line.slice(0, pos - tl.starts[li]), "|") - 1;
+  const head = cellsOf(ol.lines[k - 1] ?? "");
+  if (cell < 1 || cell >= head.length) return undefined;
+  const words = new Set(finditer(SCALE_WORD, head[cell]).map((w) => w[1].toLowerCase()));
+  return words.size === 1 ? SCALE[[...words][0]] : undefined;
+}
 // a unit shared with the next number: "3.4 and 3.6 percent", "between 2.1 and 2.5 percent"
 const UNIT_AFTER = rx(String.raw`(?i)(?:\s*(?:,|and|or|to|–|-|~)\s*(?:[A-Za-z]+\s+){0,3}[-−+]?\d[\d,.]*)*\s*(?:%|percent|percentage points?|points?|pp\b|basis points?)`);
 const COUNT_NOUN = rx(String.raw`(?i)\s+(?:of\s+(?:the\s+)?\d|(?!percent|points?|pp\b|basis|in\b|and\b|or\b|to\b|vs\b|from\b|at\b|for\b|on\b|by\b)[a-z]{3,})`);
@@ -209,12 +228,15 @@ export function answerNumbers(text0: string): Num[] {
     const mant = sci ? num.split(/e/i)[0] : num;
     const dec = (mant.includes(".") ? mant.split(".")[1].length : 0) - (sci ? Number(num.split(/e/i)[1]) : 0);
     const line = lineOf(m.index);
+    const bound = search(BOUND, t.slice(Math.max(0, m.index - 25), m.index));
+    const colScale = lstrip(line).startsWith("|") ? columnScale(tl, ol, sep, m.index) : undefined;
     out.push({ tok: strip(m[0]), num: v, unit: kind, scale: SCALE[unit] ?? 1.0, tol: 0.5 * 10 ** -dec, dec,
       neg: !!g.neg, dollar: m[0].includes("$"), plus: !g.neg && t.slice(Math.max(0, m.index - 1), m.index) === "+", line,
       approx: !!search(APPROX, t.slice(Math.max(0, m.index - 25), m.index)),
       unit_after: !!match(UNIT_AFTER, ranged.slice(end(m), end(m) + 40)),
       counts: !num.includes(".") && !!match(COUNT_NOUN, t.slice(end(m), end(m) + 25)),
-      table: lstrip(line).startsWith("|"), pos: m.index });
+      table: lstrip(line).startsWith("|"), pos: m.index, ...(bound ? { bound: bound[1] ? "above" as const : "below" as const } : {}),
+      ...(colScale ? { colScale } : {}) });
   }
   for (const { m, v, den } of fractions) {
     const line = lineOf(m.index!);
@@ -280,12 +302,15 @@ export function matches(n: Num, shown: number, kind: string, digits: number | nu
   shown = Math.abs(shown);
   kind = kind === "money" ? "base" : kind;
   let x = n.num, tol = n.tol * 1.0001 + 1e-12;
+  // a bound ("more than 3 percent") holds only for a fact strictly on its side
+  const side = (c: number) => n.bound === "above" ? c - x > 1e-12 * Math.max(1, Math.abs(x))
+    : n.bound === "below" ? x - c > 1e-12 * Math.max(1, Math.abs(x)) : true;
   let cands: number[];
   if (["pubpct", "pubpp", "pubnum", "pub"].includes(kind)) {   // a published benchmark figure, as benchmark.csv writes it
     if (digits !== null && dec < digits) return false;          // quoted at its published precision
     const units = ({ pubpct: ["pct", ""], pubpp: ["pp", ""], pubnum: ["", "scaled"] } as Record<string, string[]>)[kind];
     const okUnit = (units === undefined || units.includes(n.unit)) && !(n.dollar && (kind === "pubpct" || kind === "pubpp"));
-    return okUnit && Math.abs(x - shown) <= tol;
+    return okUnit && Math.abs(x - shown) <= tol && side(shown);
   }
   if (n.unit === "pct" || n.unit === "pp") {    // a percent is not a percentage-point difference
     if ((kind === "pct" || kind === "pp") && digits !== null && dec < Math.max(digits, 0) && !n.approx) return false;
@@ -293,7 +318,7 @@ export function matches(n: Num, shown: number, kind: string, digits: number | nu
   } else if (n.unit === "bp") {
     cands = kind === "bp" ? [shown] : kind === "" ? [shown * 1e4, shown * 100] : [];
   } else if (n.unit === "scaled") {
-    if (kind === "" && Math.abs(x - shown) <= tol) return true;  // a published figure kept in its table's unit
+    if (kind === "" && Math.abs(x - shown) <= tol && side(shown)) return true;  // a published figure kept in its table's unit
     x *= n.scale;
     tol *= n.scale;
     cands = kind === "base" || kind === "" ? [shown] : [];
@@ -303,11 +328,13 @@ export function matches(n: Num, shown: number, kind: string, digits: number | nu
     return false;               // a bare "70" is not the fact shown as "70.4 percent"
   } else {
     if (kind === "base" && digits !== null && digits > 0 && dec < digits && !n.approx && Math.abs(x - shown) <= tol) return false;
-    const down = (n.tok.includes(".") || n.tok.includes(",")) && n.table ? [1e-3, 1e-6, 1e-9, 1e-12] : [];
-    cands = ["pct", "pp", "bp"].includes(kind) ? [shown] : kind === "base" ? [1, ...down].map((k) => shown * k)
+    // a table cell is in the unit its column header states; with none stated, at any of these scales
+    const S = n.table ? n.colScale : undefined;
+    const down = S ? [1 / S] : (n.tok.includes(".") || n.tok.includes(",")) && n.table ? [1e-3, 1e-6, 1e-9, 1e-12] : [];
+    cands = ["pct", "pp", "bp"].includes(kind) ? [shown] : kind === "base" ? (S ? down : [1, ...down]).map((k) => shown * k)
       : [1, 100, ...down].map((k) => shown * k);
   }
-  return cands.some((c) => Math.abs(x - c) <= tol);
+  return cands.some((c) => Math.abs(x - c) <= tol && side(c));
 }
 
 function norm(s: unknown): string {

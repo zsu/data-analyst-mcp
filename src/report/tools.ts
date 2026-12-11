@@ -199,7 +199,8 @@ export const TOOLS: ToolDef[] = [
     description: "The release gate for a quick answer: call it with the reply exactly as you will send it, after the facts, " +
       "decisions, references (cite) and exhibits/benchmark.csv are in the workspace. It saves the reply as answer.md and " +
       "checks that every number in it is a registered fact as its format prints it (or a credited published figure, or in " +
-      "decisions.json audit_allow), that directions, years, rows and names match those facts, that dollar comparisons " +
+      "decisions.json audit_allow), that directions, years, rows and names match those facts, that a bound (\"more than\", " +
+      "\"under\") holds for its fact and a table cell is in the unit its column header states, that dollar comparisons " +
       "across years state nominal or real, the method record (questions, literature, disclosures, references opened, " +
       "assumptions, sensitivity, data needs, benchmark), provenance, links (online: true requests them) and secrets; " +
       "rerun: true replays every exhibit recipe and fact. Returns one line per check, the failures with their messages " +
