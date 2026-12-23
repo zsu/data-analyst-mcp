@@ -1,10 +1,11 @@
-# Department of Labor (DOL Open Data API: OSHA, WHD, ETA unemployment claims, MSHA; OUI unemployment insurance trust fund files)
+# Department of Labor (DOL Open Data API: OSHA, WHD, ETA unemployment claims, MSHA; OUI unemployment insurance trust fund, claims and payments files)
 Depth: standard. Key: required for API data (DOL_API_KEY); the dataset catalog and the unemployment insurance
-trust fund files (oui.doleta.gov) are keyless. OSHA inspections, violations and accident investigations; Wage
+trust fund and claims files (oui.doleta.gov) are keyless. OSHA inspections, violations and accident investigations; Wage
 and Hour Division enforcement cases (back wages, penalties); weekly unemployment insurance claims (national and
 state); MSHA mines, inspections and violations; the other 45 datasets of the DOL API v4; and each state's
-unemployment trust fund by month (ETA 2112: balances, UI tax contributions, interest, benefits paid) with the
-quarterly UI Data Summary (Title XII loan balances, solvency measures).
+unemployment trust fund by month (ETA 2112: balances, UI tax contributions, interest, benefits paid), each state's
+claims and payments by month (ETA 5159: initial claims, weeks claimed, weeks compensated and the dollars paid,
+first payments, exhaustions) with the quarterly UI Data Summary (Title XII loan balances, solvency measures).
 
 ## When to use
 - Workplace safety enforcement: OSHA inspections by state, industry (NAICS/SIC), establishment, type;
@@ -15,7 +16,10 @@ quarterly UI Data Summary (Title XII loan balances, solvency measures).
 - Unemployment insurance trust fund finances (keyless): a state's trust fund balance by month since 1979, UI tax
   (contribution) receipts, Treasury interest credited, benefits paid, federal program flows (ETA 2112); the
   latest quarter's trust fund and Title XII loan balances, tax rates, reserve ratio and average high cost
-  multiple by state (UI Data Summary). The annual Trust Fund Solvency Report
+  multiple by state (UI Data Summary).
+- UI benefit cost drivers (keyless, ETA 5159, monthly by state since 1971): weeks compensated and the amount paid
+  for them (regular state UI, UCFE, UCX), so benefits = weeks x average weekly benefit; first payments (new
+  beneficiaries), average duration, final payments (exhaustions), initial claims and continued weeks claimed. The annual Trust Fund Solvency Report
   (https://oui.doleta.gov/unemploy/solvency.asp, PDF only, not fetched) is the published benchmark for solvency
   measures (average high cost multiple, reserve ratio, Title XII advances since 2020).
 - Not here: unemployment rate, payroll jobs, wages, CPI, injury and illness rates (bls); the
@@ -30,6 +34,7 @@ quarterly UI Data Summary (Title XII loan balances, solvency measures).
 | `datasets` | no | the 45-dataset catalog: agency, api_url, name, frequency, tags | none |
 | `dataset_info` | no | the field dictionary: column_name, data_type, column_desc | `dataset_id` (number or alias) |
 | `ui_trust_fund` | no | ETA 2112, one row per state and month (1979-01 on), dollars, 134 readable columns | `state` (code or list), `start`, `end` (YYYY-MM), `latest` (true: each state's newest month), `fields` |
+| `ui_claims` | no | ETA 5159, one row per state and month (1971-01 on), counts and dollars, 59 readable columns | same as `ui_trust_fund` |
 | `ui_data_summary` | no | UI Data Summary, latest calendar-year quarter, one row per state + United States | `sheet`: Financial (default), Wage and Tax Rate, Regular Benefits, Benefits and Duration, Labor Force |
 
 Main aliases (45 in all; `request_schema` with `search: "words"` finds them): `osha_inspection` (OSHA/inspection,
@@ -55,7 +60,14 @@ accounts), `balance_forward_*` (start of month), `deposits_*` and `disbursements
 `dep_treasury_interest_utf` (c14, interest credited by Treasury), `dep_reimb_*` (reimbursing employers),
 `dep_federal_share_eb_utf`, `dep_other_sources_1..5_*`, `dis_ui_benefits_total` (c51, net regular UI benefits),
 `dis_state_share_eb_total`, `dis_ucfe_*`, `dis_ucx_*`, pandemic programs (`dep_/dis_fpuc`, `pua`, `peuc`,
-`meuc`, `temporary_federal_comp`), `dis_other_*`, `withholding_*`. `ui_data_summary` Financial columns:
+`meuc`, `temporary_federal_comp`), `dis_other_*`, `withholding_*`. `ui_claims` columns (ETA 5159 data map, ET Handbook 402, table ar5159; codes c1..c99 mapped in `columns`):
+`ic_<program>_*` initial claims (`total` = new + additional intrastate + interstate filed from an agent state,
+`transitional`, `interstate_received_liable`), `er_*` eligibility reviews, `wc_<program>_*` continued weeks
+claimed, `weeks_comp_*` and `amount_comp_*` weeks compensated and dollars paid (`state_all` all regular state UI
+weeks, `state_total_unemployment` weeks of total unemployment, `state_interstate`, `ucfe_ucx_total`, `ucfe`,
+`ucx`, `self_employment`), `first_pay_*` (`state_total`, `state_intrastate`, `state_interstate`, `ucfe`, `ucx`)
+and `final_pay_*` (`state`, `ucfe`, `ucx`). Programs: `state` regular state UI, `ucfe` federal civilian workers
+with no state UI, `ucx` ex-service members only. `ui_data_summary` Financial columns:
 `cyq` (2026.2 = April-June 2026), `quarter_end`, `state`, `st`, `revenues_thousands`,
 `net_trust_fund_balance_thousands` (balance minus loans), `tf_balance_thousands`, `loan_balance_thousands`
 (Title XII), `interest_earned_thousands`, `current_taxable_wage_base` (dollars), `note`; Wage and Tax Rate:
@@ -86,6 +98,12 @@ accounts), `balance_forward_*` (start of month), `deposits_*` and `disbursements
    "fields": ["balance_close_utf", "dep_ui_contributions_total", "dep_treasury_interest_utf", "dis_ui_benefits_total"]}},
   {"name": "loans", "endpoint": "ui_data_summary", "params": {"sheet": "Financial"}},
   {"name": "solvency", "endpoint": "ui_data_summary", "params": {"sheet": "Wage and Tax Rate"}}]}
+```
+```json
+{"description": "UI claims and payments: weeks compensated, benefits paid and first payments, two states since 2024 (keyless)",
+ "requests": [{"name": "claims", "endpoint": "ui_claims", "params": {"state": ["CA", "TX"], "start": "2024-01",
+   "fields": ["ic_state_total", "weeks_comp_state_all", "amount_comp_state_all", "weeks_comp_state_total_unemployment",
+    "amount_comp_state_total_unemployment", "first_pay_state_total", "final_pay_state"]}}]}
 ```
 
 ## Data format and traps
@@ -127,6 +145,19 @@ accounts), `balance_forward_*` (start of month), `deposits_*` and `disbursements
   at month end; the report's own identities hold (balance_close = balance_forward + deposits - disbursements, per
   account). The map prints c23 twice on line 17; the report edits show the benefit payment account cell is c24
   (dep_interstate_benefits_bpa).
+- ETA 5159 (`ui_claims`): monthly by state since 1971 (53 jurisdictions), counts of claims, weeks and payments,
+  `amount_comp_*` in dollars; the file is replaced in place (9 MB, downloaded whole and filtered) and states
+  report with lags (use `latest`). Checked on the 2026-12 file: 2019 national regular state UI weeks compensated
+  76.0 million, amount 27.29 billion dollars, average weekly benefit for total unemployment 369 dollars
+  (amount_comp_state_total_unemployment / weeks_comp_state_total_unemployment), average duration 14.8 weeks
+  (weeks_comp_state_all / first_pay_state_total), about what the UI Data Summary's Benefits and Duration sheet
+  shows. The weekly benefit and duration measures are DOL's definitions in the UI Data Summary; DOL's exhaustion
+  rate divides 12 months of final payments by 12 months of first payments ending six months earlier.
+  `amount_comp_state_all` (5159, the amount paid for weeks compensated) is not `dis_ui_benefits_total` (2112, net
+  benefits charged to the state's fund): national 2019 27.29 billion vs 25.37 billion, 2023 32.66 vs 31.80
+  billion. Use the 5159 for weeks x weekly benefit and the 2112 for trust fund flows, and say which one you use. Pandemic programs (PUA, PEUC, FPUC) and extended
+  benefits are separate reports, not in this file. The self-employment columns (c94-c96) are blank for most
+  states.
 - Trust fund balance: `balance_close_utf` is the state's report of its Unemployment Trust Fund account. The Data
   Summary's `tf_balance_thousands` is Treasury's cash balance at quarter end (Bureau of the Public Debt, per its
   definitions) and can differ from the state's report (June 2026: equal for AK, AZ, AR, CA, CO, DC; WY 576.5
@@ -166,7 +197,8 @@ Manual route: `manual_download/INSTRUCTIONS.md` has one link per 1,000 rows with
 sources of the same data: the API Query Builder on each dataset page, https://www.osha.gov/data,
 https://enforcedata.dol.gov, https://oui.doleta.gov/unemploy/claims.asp (weekly claims).
 The unemployment insurance trust fund files need no key and never receive it (a separate client fetches them
-from oui.doleta.gov): `fetch` gets `ui_trust_fund` and `ui_data_summary` without a key. Manual: download https://oui.doleta.gov/unemploy/csv/ar2112.csv (listed on
+from oui.doleta.gov): `fetch` gets `ui_trust_fund`, `ui_claims` and `ui_data_summary` without a key. Manual: download
+https://oui.doleta.gov/unemploy/csv/ar2112.csv or https://oui.doleta.gov/unemploy/csv/ar5159.csv (listed on
 https://oui.doleta.gov/unemploy/DataDownloads.asp with its data map) or
 https://oui.doleta.gov/unemploy/data_summary/SummaryTables.xlsx (https://oui.doleta.gov/unemploy/data_summary/DataSum.asp),
 upload it unchanged, then `ingest` (the spec's state, month and field filters are applied then).
@@ -174,7 +206,8 @@ upload it unchanged, then `ingest` (the spec's state, month and field filters ar
 ## Citation and terms
 "U.S. Department of Labor, <agency> <dataset name>, DOL Open Data API, retrieved <date>." For the trust fund
 files: "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance,
-ETA 2112 UI Financial Transaction Summary (ar2112.csv) [or UI Data Summary, <quarter>], oui.doleta.gov,
+ETA 2112 UI Financial Transaction Summary (ar2112.csv) [or ETA 5159 Claims and Payment Activities (ar5159.csv), or
+UI Data Summary, <quarter>], oui.doleta.gov,
 retrieved <date>." Public domain;
 redistribution allowed. Enforcement records name employers: present them as DOL records (findings and
 citations can be contested). Not verified live in this pack's tests (no key): data columns and the

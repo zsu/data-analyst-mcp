@@ -41,6 +41,7 @@ Use `find_sources` with the question for a ranked suggestion.
 | House prices and conforming loan limits | fhfa | fred, hud | FHFA HPI flavors differ; loan limits by county and units. |
 | Mortgage lending volume: FHA, VA and USDA guaranteed originations, denials, refinancing | hmda | omb, fhfa, census | HMDA Data Browser (2018 on) by year, state, county or metro and loan type or purpose; omb Federal Credit Supplement for subsidy rates; reported lending, not the whole market. |
 | Unemployment insurance trust funds | dol | treasury | ETA 2112 state trust fund flows and balances; Treasury for Title XII advances and federal accounts. |
+| Unemployment insurance benefit costs (recipients, weeks, weekly benefit, duration) | dol | bls | ETA 5159 weeks compensated, amounts paid, first and final payments by state and month; BLS for unemployment and wages. |
 | TANF and child care program spending and caseloads | acf | usaspending, census | ACF files are manual downloads (the site refuses scripts). |
 | Health insurance, access to care, health care spending by group | ipums | census, cdc, cms | IPUMS NHIS (insurance, access, conditions) and MEPS (spending by payer); ACS tables for state coverage; CMS for Medicare program data. |
 | Federal spending by agency, program, place, recipient | usaspending | treasury, census | Obligations vs outlays differ; Treasury MTS for totals; Census population (not USAspending's) for per-person figures. |
@@ -152,7 +153,7 @@ Questions a pack does not answer, and the pack that does (each pack's policy.jso
 | cpsc | standard | none | consumer safety, product recalls, injuries, health | Consumer Product Safety Commission: product recalls and NEISS injury data |
 | dhs-ohss | standard | none | immigration, demographics | DHS Office of Homeland Security Statistics: Yearbook of Immigration Statistics |
 | doj-news | standard | none | justice, law enforcement, news releases | Department of Justice News (justice.gov press releases and blog) |
-| dol | standard | optional (DOL_API_KEY) | workplace safety, labor enforcement, unemployment insurance, labor, unemployment trust fund | Department of Labor (DOL Open Data API: OSHA, WHD, ETA unemployment claims, MSHA; OUI unemployment insurance trust fund files) |
+| dol | standard | optional (DOL_API_KEY) | workplace safety, labor enforcement, unemployment insurance, labor, unemployment trust fund | Department of Labor (DOL Open Data API: OSHA, WHD, ETA unemployment claims, MSHA; OUI unemployment insurance trust fund, claims and payments files) |
 | eia | standard | optional (EIA_API_KEY) | energy, prices, environment | EIA Open Data API v2 (U.S. Energy Information Administration) |
 | epa | standard | none | environment, pollution, regulation, enforcement | EPA Envirofacts and ECHO (TRI, GHGRP, SDWIS, Superfund, compliance and enforcement) |
 | epa-aqs | standard | required (AQS_API_KEY) | environment, air quality, health | EPA Air Quality System (AQS) Data Mart API |

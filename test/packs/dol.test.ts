@@ -211,6 +211,43 @@ describe("dol", () => {
       .toBe("invalid_request");
   });
 
+  it("reads ETA 5159 claims and payments without a key, columns renamed from the data map", async () => {
+    const s = newSession();
+    const r = await fetchOk(s, "dol", { requests: [
+      { name: "ca_2019", endpoint: "ui_claims", params: { state: "CA", start: "2019-01", end: "2019-12" } },
+      { name: "tx", endpoint: "ui_claims", params: { state: "Texas", start: "2024-06", end: "2024-06",
+        fields: ["ic_state_total", "c38", "amount_comp_state_all", "first_pay_state_total"] } },
+      { name: "first", endpoint: "ui_claims", params: { state: "AK", end: "1971-12", fields: ["c45"] } }] });
+    const ca = csv(s, "dol", "ca_2019");
+    expect(ca.length).toBe(12);
+    const sum = (k: string) => ca.reduce((t, x) => t + Number(x[k]), 0);
+    expect([sum("weeks_comp_state_all"), sum("amount_comp_state_all"), sum("first_pay_state_total"), sum("final_pay_state")])
+      .toEqual([15222339, 5004512874, 874839, 414702]);
+    // weekly benefit for total unemployment and duration, as the UI Data Summary defines them
+    expect(Math.round(sum("amount_comp_state_total_unemployment") / sum("weeks_comp_state_total_unemployment"))).toBe(335);
+    expect(sum("weeks_comp_state_all") / sum("first_pay_state_total")).toBeCloseTo(17.4, 1);
+    for (const x of ca) { // the data map's column 1 is the sum of columns 2-4
+      expect(Number(x.ic_state_total)).toBe(Number(x.ic_state_new_intrastate) + Number(x.ic_state_additional_intrastate) +
+        Number(x.ic_state_interstate_filed_agent));
+    }
+    expect(csv(s, "dol", "tx")).toEqual([{ st: "TX", rptdate: "2024-06-30", ic_state_total: "67590", weeks_comp_state_all: "500650",
+      amount_comp_state_all: "238590698", first_pay_state_total: "33975" }]);
+    expect(csv(s, "dol", "first")).toEqual([{ st: "AK", rptdate: "1971-01-31", amount_comp_state_all: "1550134" }]);
+    expect(r.notes.some((n: string) => n.includes("ETA 5159 (ar5159.csv)") && n.includes("average weekly benefit"))).toBe(true);
+  });
+
+  it("ETA 5159: bad fields are invalid_request, an HTML page is refused, manual link without a key", async () => {
+    const f = await fetchFail({ requests: [{ name: "x", endpoint: "ui_claims", params: { fields: ["benefits_paid"] } }] });
+    expect(f.code).toBe("invalid_request");
+    expect(f.message).toContain("weeks_comp_state_all");
+    const ad = await adapter();
+    expect(() => ad.tidyOui({ name: "x", endpoint: "ui_claims" }, { columns: {} }, {}, Buffer.from("<html>Error</html>"), "ar5159.csv"))
+      .toThrow(/expected the ETA 5159 CSV/);
+    const p = await pack();
+    const items = p.adapter!.manualItems!({ requests: [{ name: "c", endpoint: "ui_claims", params: { state: "WY" } }] }, p);
+    expect(items.map((i: any) => [i.url, i.needs_key])).toEqual([["https://oui.doleta.gov/unemploy/csv/ar5159.csv", false]]);
+  });
+
   it("the trust fund client sends no key and rejects an HTML page", async () => {
     const ad = await adapter();
     expect(() => ad.tidyOui({ name: "x", endpoint: "ui_trust_fund" }, { columns: {} }, {}, Buffer.from("<html>Error</html>"), "ar2112.csv"))

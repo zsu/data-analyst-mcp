@@ -23,6 +23,10 @@
  *   month since 1979, columns coded c1..c136, renamed from the data map (ET Handbook 402, table ar2112;
  *   endpoints.json "columns"): <line item>_<account>, account total, clearing, utf or bpa. The whole file (23 MB)
  *   is downloaded once per fetch and filtered here by state, month and fields.
+ * - ui_claims: ETA 5159 (claims and payment activities), /unemploy/csv/ar5159.csv, one row per state and month since
+ *   1971, columns coded c1..c99, renamed from the data map (ET Handbook 402, table ar5159): initial claims (ic_),
+ *   eligibility reviews (er_), continued weeks claimed (wc_), weeks and amounts compensated (weeks_comp_,
+ *   amount_comp_), first and final payments, for the state UI, UCFE and UCX programs. Read like ui_trust_fund.
  * - ui_data_summary: the UI Data Summary workbook (SummaryTables.xlsx, latest calendar-year quarter). Read from row
  *   1 so the quarter in the title row is kept (cyq); the header row is found by its first cell ("State").
  * These go to oui.doleta.gov with a client that has no credentials: the DOL API key is never sent there.
@@ -38,7 +42,23 @@ import { parsePyJson, pyFloatRepr, pyQuote, pyStr, pyUrlencode } from "../core/p
 import { readCsv, sheetRecords } from "../core/tabular.js";
 import { pyRepr, state, StateError } from "./_dol_states.js";
 
-const OUI = ["ui_trust_fund", "ui_data_summary"];
+const OUI = ["ui_trust_fund", "ui_claims", "ui_data_summary"];
+/** The OUI CSV files: report name, first month, example column names, and what the result note says. */
+const OUI_CSV: Record<string, { form: string; first: string; examples: string; note: string }> = {
+  ui_trust_fund: { form: "ETA 2112", first: "1979-01",
+    examples: "balance_close_utf, dep_ui_contributions_total, dis_ui_benefits_total, dep_treasury_interest_utf",
+    note: "amounts in dollars; the state's trust fund balance at month end is balance_close_utf (c87); " +
+      "<item>_total is the sum of the clearing, utf and bpa accounts (column C of the report)" },
+  ui_claims: { form: "ETA 5159", first: "1971-01",
+    examples: "ic_state_total, weeks_comp_state_all, amount_comp_state_all, first_pay_state_total, final_pay_state",
+    note: "claims, weeks and payments are counts, amount_comp_* are dollars paid for the weeks compensated; " +
+      "ic_<program>_total is new + additional intrastate + interstate filed from an agent state (transitional claims " +
+      "are separate); state = regular state UI, ucfe = federal civilian workers with no state UI, ucx = ex-service " +
+      "members only; average weekly benefit = amount_comp_state_total_unemployment / weeks_comp_state_total_unemployment, " +
+      "average duration in weeks = weeks_comp_state_all / first_pay_state_total, exhaustion rate = final_pay_state / " +
+      "first_pay_state_total (DOL lags first payments by six months for it)" },
+};
+const ouiCsv = (endpoint: unknown) => OUI_CSV[pyStr(endpoint)] ?? OUI_CSV.ui_trust_fund;
 const KEYLESS = ["datasets", "dataset_info", ...OUI];
 const OUI_BASE = "https://oui.doleta.gov";
 
@@ -312,8 +332,9 @@ function manualItems(spec: Spec, pack: Pack): any[] {
     const [ep, params, probs] = gr.resolve(pack, r);
     if (probs.length) continue;
     if (r.endpoint && OUI.includes(r.endpoint)) {
-      items.push({ name: `${r.name}#1`, request: r.name, url: ep.path, filename: String(ep.path).split("/").pop(), needs_key: false,
-        method: "GET", body: null, note: "the whole file (ar2112.csv is about 23 MB); the ingest filters it as the spec says" });
+      const fname = String(ep.path).split("/").pop();
+      items.push({ name: `${r.name}#1`, request: r.name, url: ep.path, filename: fname, needs_key: false,
+        method: "GET", body: null, note: `the whole file (${fname}); the ingest filters it as the spec says` });
       continue;
     }
     let ep2: any, q: Record<string, unknown>;
@@ -392,7 +413,7 @@ function fieldList(f: unknown): string[] {
 
 function checkOui(r: SpecRequest): string[] {
   const p: any = r.params || {}, name = pyRepr(r.name ?? null), probs: string[] = [];
-  if (r.endpoint !== "ui_trust_fund") return probs;
+  if (!r.endpoint || !(r.endpoint in OUI_CSV)) return probs;
   try {
     states(p.state);
   } catch (e) {
@@ -408,13 +429,12 @@ function checkOui(r: SpecRequest): string[] {
     }
   }
   if (p.fields) {
-    const cols = eps().endpoints.ui_trust_fund.columns;
+    const cols = eps().endpoints[r.endpoint].columns;
     const vals = new Set(Object.values(cols));
     const bad = fieldList(p.fields).map((x) => x.trim()).filter((x) => x && !(x in cols) && !vals.has(x) && x !== "st" && x !== "rptdate");
     if (bad.length) {
-      probs.push(`request ${name}: unknown field(s) ${bad.map(pyRepr).join(", ")}: ui_trust_fund columns are ` +
-        "<line item>_<account> names such as balance_close_utf, dep_ui_contributions_total, " +
-        "dis_ui_benefits_total, dep_treasury_interest_utf (endpoints.json 'columns' lists all), or the file's c-codes");
+      probs.push(`request ${name}: unknown field(s) ${bad.map(pyRepr).join(", ")}: ${r.endpoint} columns are ` +
+        `names such as ${OUI_CSV[r.endpoint].examples} (endpoints.json 'columns' lists all), or the file's c-codes`);
     }
   }
   return probs;
@@ -443,7 +463,7 @@ async function fetchOui(pack: Pack, r: SpecRequest, ep: any, params: Record<stri
   }
   if (!out[0].length && !r.allow_empty) {
     throw new DataError(`request ${pyRepr(r.name)} returned no rows: check state and the month range (the file runs ` +
-      "from 1979-01 to the latest month each state has reported)", "bad_request");
+      `from ${ouiCsv(r.endpoint).first} to the latest month each state has reported)`, "bad_request");
   }
   return out;
 }
@@ -455,7 +475,8 @@ export function tidyOui(req: SpecRequest, ep: any, params: Record<string, any>, 
   const text = new TextDecoder("utf-8").decode(body);
   const first = text.trim() ? text.slice(0, 200).split(/\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/)[0] : "";
   if ((!first.includes('"st"') && !first.startsWith("st,")) || !first.includes("rptdate")) {
-    throw new DataError(`${fname}: expected the ETA 2112 CSV (header st, rptdate, c1, ...), got something else (an HTML page?)`, "api");
+    throw new DataError(`${fname}: expected the ${ouiCsv(req.endpoint).form} CSV (header st, rptdate, c1, ...), got something ` +
+      "else (an HTML page?)", "api");
   }
   const cols: Record<string, string> = ep.columns || {};
   const sts = states(params.state);
@@ -493,9 +514,9 @@ export function tidyOui(req: SpecRequest, ep: any, params: Record<string, any>, 
   if (rows.length) {
     const ds = rows.map((x) => x.rptdate as string);
     const mn = ds.reduce((m, v) => (v < m ? v : m)), mx = ds.reduce((m, v) => (v > m ? v : m));
-    notes.push(`${req.name}: ETA 2112 (${fname}), ${fmt(rows.length)} state-months ${mn.slice(0, 7)} to ${mx.slice(0, 7)}; amounts in ` +
-      "dollars; the state's trust fund balance at month end is balance_close_utf (c87); " +
-      "<item>_total is the sum of the clearing, utf and bpa accounts (column C of the report)");
+    const info = ouiCsv(req.endpoint);
+    notes.push(`${req.name}: ${info.form} (${fname}), ${fmt(rows.length)} state-months ${mn.slice(0, 7)} to ${mx.slice(0, 7)}; ` +
+      info.note);
   }
   return [rows, notes];
 }

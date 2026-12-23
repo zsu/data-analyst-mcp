@@ -256,6 +256,104 @@
     "c97": "withholding_bpa"
    }
   },
+  "ui_claims": {
+   "path": "https://oui.doleta.gov/unemploy/csv/ar5159.csv",
+   "method": "GET",
+   "host": "oui",
+   "description": "ETA 5159 UI claims and payment activities (keyless; DOL Office of Unemployment Insurance): each state's regular UI program by month since 1971, with UCFE (federal civilian workers) and UCX (ex-service members): initial claims, continued weeks claimed, weeks compensated and the dollars paid for them (amount_comp_*), first payments and final payments (exhaustions), with readable column names (the file's c1..c99 codes, mapped in 'columns'). Average weekly benefit = amount_comp_state_total_unemployment / weeks_comp_state_total_unemployment; average duration = weeks_comp_state_all / first_pay_state_total. Filter by state and month after the download (one 9 MB CSV).",
+   "params": {
+    "state": {
+     "in": "spec",
+     "desc": "two-letter state code or a list (53 jurisdictions incl. DC, PR, VI)"
+    },
+    "start": {
+     "in": "spec",
+     "desc": "first month, YYYY-MM or YYYY-MM-DD (rptdate is the month's last day; the file starts in 1971)"
+    },
+    "end": {
+     "in": "spec",
+     "desc": "last month, YYYY-MM or YYYY-MM-DD"
+    },
+    "latest": {
+     "in": "spec",
+     "desc": "true: keep only each state's most recent month (states report with different lags)"
+    },
+    "fields": {
+     "in": "spec",
+     "desc": "columns to keep (readable names or c-codes; st and rptdate always kept); default all"
+    }
+   },
+   "records": "$csv",
+   "paging": {
+    "type": "none"
+   },
+   "max_rows": 100000,
+   "missing": [
+    "",
+    "NA"
+   ],
+   "columns": {
+    "c1": "ic_state_total",
+    "c2": "ic_state_new_intrastate",
+    "c3": "ic_state_additional_intrastate",
+    "c4": "ic_state_interstate_filed_agent",
+    "c5": "ic_state_transitional",
+    "c6": "ic_state_interstate_received_liable",
+    "c7": "ic_ucfe_total",
+    "c8": "ic_ucfe_new_intrastate",
+    "c9": "ic_ucfe_additional_intrastate",
+    "c10": "ic_ucfe_interstate_filed_agent",
+    "c11": "ic_ucfe_transitional",
+    "c12": "ic_ucfe_interstate_received_liable",
+    "c13": "ic_ucx_total",
+    "c14": "ic_ucx_new_intrastate",
+    "c15": "ic_ucx_additional_intrastate",
+    "c16": "ic_ucx_interstate_filed_agent",
+    "c17": "ic_ucx_transitional",
+    "c18": "ic_ucx_interstate_received_liable",
+    "c19": "er_state_intrastate",
+    "c20": "er_state_interstate_liable",
+    "c21": "wc_state_intrastate",
+    "c22": "wc_state_interstate_filed_agent",
+    "c24": "wc_state_interstate_received_liable",
+    "c25": "er_ucfe_intrastate",
+    "c26": "er_ucfe_interstate_liable",
+    "c27": "wc_ucfe_intrastate",
+    "c28": "wc_ucfe_interstate_filed_agent",
+    "c30": "wc_ucfe_interstate_received_liable",
+    "c31": "er_ucx_intrastate",
+    "c32": "er_ucx_interstate_liable",
+    "c33": "wc_ucx_intrastate",
+    "c34": "wc_ucx_interstate_filed_agent",
+    "c36": "wc_ucx_interstate_received_liable",
+    "c38": "weeks_comp_state_all",
+    "c39": "weeks_comp_state_total_unemployment",
+    "c40": "weeks_comp_state_interstate",
+    "c41": "weeks_comp_ucfe_ucx_total",
+    "c42": "weeks_comp_ucfe",
+    "c43": "weeks_comp_ucx",
+    "c45": "amount_comp_state_all",
+    "c46": "amount_comp_state_total_unemployment",
+    "c47": "amount_comp_state_interstate",
+    "c48": "amount_comp_ucfe_ucx_total",
+    "c49": "amount_comp_ucfe",
+    "c50": "amount_comp_ucx",
+    "c51": "first_pay_state_total",
+    "c52": "first_pay_state_intrastate",
+    "c53": "first_pay_state_interstate",
+    "c54": "first_pay_ucfe",
+    "c55": "first_pay_ucx",
+    "c56": "final_pay_state",
+    "c57": "final_pay_ucfe",
+    "c58": "final_pay_ucx",
+    "c94": "wc_self_employment_entering",
+    "c95": "weeks_comp_self_employment",
+    "c96": "amount_comp_self_employment",
+    "c97": "ic_state_interstate_taken_as_agent",
+    "c98": "ic_ucfe_interstate_taken_as_agent",
+    "c99": "ic_ucx_interstate_taken_as_agent"
+   }
+  },
   "ui_data_summary": {
    "path": "https://oui.doleta.gov/unemploy/data_summary/SummaryTables.xlsx",
    "method": "GET",
